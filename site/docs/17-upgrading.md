@@ -10,6 +10,13 @@ What you wrote does not, when a release changes how something is written. This p
 
 charter is before 1.0: a release may change how an app is written, and says so here. This page starts at 0.63; it does not cover what changed before that.
 
+## 0.90
+
+An app with the sign-in screen adds one table to `db/schema.sql`; `go tool charter check` names it until it has, and `check --fix` writes the migration.
+
+- **The table `messages`**: `id INTEGER PRIMARY KEY AUTOINCREMENT`, `recipient`, `subject`, `kind`, `outcome` (each `TEXT NOT NULL`), `detail TEXT NOT NULL DEFAULT ''`, `created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP`. It is where what the app wrote to people is noted, for [the admin's page of messages](15-admin.md#messages).
+- **The admin screen has a page of messages**: whether the app can write to people and draw its pages, a page tried as a PDF or sent to the admin, and the last messages with how each ended.
+
 ## 0.89
 
 Nothing of yours has to change. `go tool charter check --fix` brings the layout screen's letter parts.

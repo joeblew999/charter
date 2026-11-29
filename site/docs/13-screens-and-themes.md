@@ -87,6 +87,7 @@ What moves in the layout is gsxui's own components, as `gsxui add` brings and up
 | `LayoutPage` | a page of the app: a list, a form, signing in, the admin's pages | one column at a width that reads, the same on every one |
 | `LayoutDocs` | a page to read | gsxui's `Sidebar` with the pages, the page beside it, its sections at the other side |
 | `LayoutWorkspace` | the theme editor | the whole window under the header, no footer |
+| `LayoutLetter` | a page written to be a message | one narrow column and nothing around it, made of `LetterText`, `LetterButton` and `LetterNote` ([a page as a message](04-pages.md#a-page-as-a-pdf-and-as-a-message)) |
 
 | What | On a wide window | On a phone |
 |---|---|---|

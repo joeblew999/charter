@@ -135,6 +135,11 @@ type Accounts interface {
 	Look(ctx context.Context, id string) (string, error)
 	// Invitations are the invitations that can still be taken up, soonest to end first.
 	Invitations(ctx context.Context) ([]Invitation, error)
+	// RecordMessage notes a message the app is sending and gives the note's id; MessageOutcome says how it ended;
+	// Messages are the last of them, newest first.
+	RecordMessage(ctx context.Context, sent app.Sent) (int64, error)
+	MessageOutcome(ctx context.Context, id int64, outcome, detail string) error
+	Messages(ctx context.Context) ([]Message, error)
 }
 
 // newToken is a token and its hash.

@@ -514,18 +514,25 @@ func TestAnAddressGetsSomeoneBackIn(t *testing.T) {
 		t.Errorf("a page sent as a PDF came with %d bytes that begin %.8q", len(file), file)
 	}
 
+	// Whoever runs the app sees both on the admin's page of messages: what each was and how it ended, and of whom
+	// it went to only enough to know it by.
+	said := apptest.Get(t, at(screens.AdminMessages{}), "Authorization", "Bearer "+apptest.Secret(t, env.ADMIN_TOKEN))
+	if !strings.Contains(said, "n…@example.com") || strings.Contains(said, address) || !strings.Contains(said, "Confirm your address for") || !strings.Contains(said, "a PDF") {
+		t.Errorf("the admin's page of messages does not say what was sent, or says whom to in full:\n%.1500s", said[strings.Index(said, `id="admin-messages"`)+1:])
+	}
+
 	// Another browser, with an authenticator of its own and no passkey of theirs.
 	second := apptest.Browser(t)
 	second.Open(at(screens.SignInPage{}))
 	second.Type(el(screens.SignInPage.Recover)+` input[name=email]`, "nobody-"+address)
 	second.Click(el(screens.SignInPage.Recover) + ` button[type=submit]`)
-	said := second.Text("#recover-sent")
+	answered := second.Text("#recover-sent")
 	asked := time.Now()
 	second.Open(at(screens.SignInPage{}))
 	second.Type(el(screens.SignInPage.Recover)+` input[name=email]`, address)
 	second.Click(el(screens.SignInPage.Recover) + ` button[type=submit]`)
-	if again := second.Text("#recover-sent"); again != said {
-		t.Errorf("the page tells whose address is known: %q for one nobody gave, %q for one someone did", said, again)
+	if again := second.Text("#recover-sent"); again != answered {
+		t.Errorf("the page tells whose address is known: %q for one nobody gave, %q for one someone did", answered, again)
 	}
 	link := apptest.Mailed(t, address, asked)
 	if link == confirm {
@@ -555,6 +562,26 @@ func TestAnAddressGetsSomeoneBackIn(t *testing.T) {
 	}
 	// The account is the second browser's to delete now: the first one's passkey is gone.
 	second.Leave(at(screens.SignInPage{}))
+}
+
+// Whoever runs the app sees whether it can write to people and draw its pages, and tries a page as a PDF there:
+// nobody else does.
+func TestAnAdminSeesWhatTheAppCanSend(t *testing.T) {
+	t.Parallel()
+	if res := as(t, env.WRITE_TOKEN, "GET", at(screens.AdminMessages{}), "", nil); res.StatusCode != http.StatusForbidden {
+		t.Errorf("someone who may only write opened the admin's page of messages: HTTP %d", res.StatusCode)
+	}
+	page := apptest.Get(t, at(screens.AdminMessages{}), "Authorization", "Bearer "+apptest.Secret(t, env.ADMIN_TOKEN))
+	// The address the app writes from is its own: sign-in@ the name it is served under.
+	if !strings.Contains(page, `id="admin-abilities"`) || !strings.Contains(page, "sign-in@") {
+		t.Errorf("the admin's page of messages does not say whether the app writes to people, and as whom:\n%.800s", page)
+	}
+	res := as(t, env.ADMIN_TOKEN, "GET", at(screens.AdminTryPDF{})+"?page="+url.QueryEscape(at(pages.BuiltIndex{})), "", nil)
+	file, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	if res.StatusCode != http.StatusOK || res.Header.Get("Content-Type") != "application/pdf" || !bytes.HasPrefix(file, []byte("%PDF-")) {
+		t.Errorf("a page tried as a PDF: HTTP %d, %s, %d bytes that begin %.8q", res.StatusCode, res.Header.Get("Content-Type"), len(file), file)
+	}
 }
 
 // A page drawn as a document is light on a machine that prefers dark, from the moment it loads: it is never dark

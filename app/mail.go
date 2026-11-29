@@ -49,6 +49,113 @@ type Drawer interface {
 	DrawAs(r *http.Request, lasts time.Duration) (authorization string, err error)
 }
 
+// Recorder is an Auth that keeps a note of what the app writes to people, for whoever runs it (the admin screen's
+// messages): Noted is a message as it sets out, with the note's id (0: none is kept), and Ended is how it ended,
+// or how far it has got. api.Auth is one, for an app with people. What a message said is never noted, and of
+// whom it went to only enough to know it by.
+type Recorder interface {
+	Noted(r *http.Request, sent Sent) int64
+	Ended(r *http.Request, id int64, outcome, detail string)
+}
+
+// Sent is a message as it is noted.
+type Sent struct {
+	// To is whom it went to, shortened (Short): "g…@example.org".
+	To, Subject string
+	// Kind is what it is (KindWords, KindLetter, KindPDF), and Outcome how it stands (the Outcome… values).
+	Kind, Outcome, Detail string
+}
+
+// What a message is: its words, its words and a page it shows, or its words and a page that goes with it as a
+// PDF.
+const (
+	KindWords  = "words"
+	KindLetter = "letter"
+	KindPDF    = "pdf"
+)
+
+// How a message stands: it waits for its page to be drawn, it was sent, it was sent as its words because its page
+// could not be drawn or made a message's, or it was not sent.
+const (
+	OutcomeQueued = "queued"
+	OutcomeSent   = "sent"
+	OutcomeWords  = "words"
+	OutcomeFailed = "failed"
+)
+
+// Short is an address with the first letter of its name and its domain: enough to know it by on a page other
+// people see.
+func Short(address string) string {
+	name, domain, found := strings.Cut(address, "@")
+	if !found || name == "" {
+		return address
+	}
+	first := []rune(name)[0]
+	return string(first) + "…@" + domain
+}
+
+// Ability is whether an app can do one of the things here, and when it cannot, why (the Without… values).
+type Ability struct {
+	Can bool
+	Why string
+}
+
+// Why an app cannot: it has no mailer, it has no address to write from (it is under workers.dev), it has no
+// browser, it has no queue for the job.
+const (
+	WithoutMail    = "mail"
+	WithoutDomain  = "domain"
+	WithoutBrowser = "browser"
+	WithoutQueue   = "queue"
+)
+
+// Abilities is what the app answering r can do: write to people (and from which address), draw its pages as
+// PDFs, and send a page as what a message shows or as a PDF with it.
+func Abilities(r *http.Request) (writes Ability, from string, draws, letters Ability) {
+	a := siteOf(r)
+	if a == nil {
+		return Ability{Why: WithoutMail}, "", Ability{Why: WithoutBrowser}, Ability{Why: WithoutMail}
+	}
+	from = sender(r)
+	switch {
+	case a.Mail == nil:
+		writes.Why = WithoutMail
+	case from == "":
+		writes.Why = WithoutDomain
+	default:
+		writes.Can = true
+	}
+	if draws.Can = a.Browser.Name() != ""; !draws.Can {
+		draws.Why = WithoutBrowser
+	}
+	switch {
+	case !writes.Can:
+		letters.Why = writes.Why
+	case !draws.Can:
+		letters.Why = WithoutBrowser
+	case a.Queue.Name() == "":
+		letters.Why = WithoutQueue
+	default:
+		letters.Can = true
+	}
+	return writes, from, draws, letters
+}
+
+// noted has the app's Auth note a message, where it keeps notes.
+func (a *App) noted(r *http.Request, m Message, kind, outcome, detail string) int64 {
+	notes, ok := a.Auth.(Recorder)
+	if !ok {
+		return 0
+	}
+	return notes.Noted(r, Sent{To: Short(m.To), Subject: m.Subject, Kind: kind, Outcome: outcome, Detail: detail})
+}
+
+func (a *App) ended(r *http.Request, id int64, outcome, detail string) {
+	if notes, ok := a.Auth.(Recorder); ok && id != 0 {
+		notes.Ended(r, id, outcome, detail)
+	}
+}
+
 // Message is what an app writes to someone.
 type Message struct {
 	To, Subject string
@@ -95,18 +202,24 @@ func Send(w http.ResponseWriter, r *http.Request, m Message) error {
 	}
 	from := sender(r)
 	if m.Page == "" || a.Browser.Name() == "" || a.Queue.Name() == "" {
-		return a.Mail.Send(from, m.To, composed(a.Name, from, m.Subject, m, "", nil, time.Now()))
+		err := a.Mail.Send(from, m.To, composed(a.Name, from, m.Subject, m, "", nil, time.Now()))
+		if err != nil {
+			a.noted(r, m, KindWords, OutcomeFailed, err.Error())
+			return err
+		}
+		a.noted(r, m, KindWords, OutcomeSent, "")
+		return nil
 	}
-	as := DocumentLetter
+	as, kind := DocumentLetter, KindLetter
 	if m.File != "" {
-		as, m.File = DocumentPDF, fileName(m.File)
+		as, kind, m.File = DocumentPDF, KindPDF, fileName(m.File)
 	}
 	what, err := a.drawn(r, m.Page, as, letterLasts)
 	if err != nil {
 		return err
 	}
 	// The job is the whole message: what is to be drawn, and what goes with it when it has been.
-	carried, err := json.Marshal(letterOf{From: from, Message: m})
+	carried, err := json.Marshal(letterOf{From: from, Note: a.noted(r, m, kind, OutcomeQueued, ""), Message: m})
 	if err != nil {
 		return err
 	}
@@ -169,9 +282,10 @@ type draw struct {
 	Letter  string         `json:"letter,omitempty"`
 }
 
-// letterOf is a message as its job carries it.
+// letterOf is a message as its job carries it: whom it is from, the note that was made of it, and the message.
 type letterOf struct {
 	From string
+	Note int64
 	Message
 }
 
@@ -237,20 +351,27 @@ func (a *App) deliver(r *http.Request) error {
 		return err
 	}
 	html, file := "", []byte(nil)
+	// How it ends when it is sent: with its page, or as its words, and then why.
+	outcome, detail := OutcomeSent, ""
 	switch {
+	case len(drawn) == 0:
+		outcome, detail = OutcomeWords, "its page was not drawn"
 	case m.File != "":
 		file = drawn
-	case len(drawn) > 0:
+	default:
 		// The page as the browser drew it, with its own stylesheet written onto its elements in the CSS a mail
 		// program reads. One that cannot be made so goes as the message's words.
 		if html, err = letter.Inline(string(drawn), Origin(r)+m.Page, a.sheet); err != nil {
 			log.Printf("app: a message's page is not made a message's, and it goes as its words: %v", err)
-			html = ""
+			html, outcome, detail = "", OutcomeWords, err.Error()
 		}
 	}
 	if err := a.Mail.Send(m.From, m.To, composed(a.Name, m.From, m.Subject, m.Message, html, file, time.Now())); err != nil {
+		// Its job is given again: until then this is how it stands.
+		a.ended(r, m.Note, OutcomeFailed, err.Error())
 		return fmt.Errorf("to be sent from %s (%d bytes drawn): %w", m.From, len(drawn), err)
 	}
+	a.ended(r, m.Note, outcome, detail)
 	return nil
 }
 

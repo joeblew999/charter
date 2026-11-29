@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"github.com/joeblew999/charter/app"
 	"github.com/joeblew999/charter/cloud"
 	"net/http"
 	"net/http/httptest"
@@ -23,6 +24,7 @@ type fakeAccounts struct {
 	started  map[string]string
 	passkeys map[string][]Passkey
 	emails   map[string]string
+	messages []Message
 }
 
 func newFakeAccounts() *fakeAccounts {
@@ -82,6 +84,15 @@ func (m *fakeAccounts) RemovePasskey(_ context.Context, userID, id string) error
 	}
 	return ErrNoAccount
 }
+func (m *fakeAccounts) RecordMessage(_ context.Context, sent app.Sent) (int64, error) {
+	m.messages = append(m.messages, Message{ID: int64(len(m.messages) + 1), Sent: sent})
+	return int64(len(m.messages)), nil
+}
+func (m *fakeAccounts) MessageOutcome(_ context.Context, id int64, outcome, detail string) error {
+	m.messages[id-1].Outcome, m.messages[id-1].Detail = outcome, detail
+	return nil
+}
+func (m *fakeAccounts) Messages(context.Context) ([]Message, error) { return m.messages, nil }
 func (m *fakeAccounts) Email(_ context.Context, userID string) (string, error) {
 	return m.emails[userID], nil
 }

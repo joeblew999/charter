@@ -75,6 +75,18 @@ CREATE TABLE ceremonies (
   data TEXT NOT NULL,
   expires_at TEXT NOT NULL
 );
+
+-- What the app wrote to people and how each message ended, for whoever runs it (the admin screen's messages):
+-- never what a message said, and of whom it went to only enough to know it by.
+CREATE TABLE messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  recipient TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  outcome TEXT NOT NULL,
+  detail TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 ```
 
 What the example's database has, every table, column and statement, is [a page of its docs](https://charter-example.ubuntusoftware.net/docs/reference-database) that charter writes from this file. Your app gets the same.

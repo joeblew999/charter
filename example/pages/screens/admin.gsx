@@ -30,6 +30,9 @@ type Admin struct {
 	system   AdminSystem   `route:"GET /system AdminSystem"`
 	probe    AdminProbe    `route:"POST /system/{binding}/probe AdminProbe"`
 	database AdminDatabase `route:"GET /database AdminDatabase"`
+	messages AdminMessages `route:"GET /messages AdminMessages"`
+	tryPDF   AdminTryPDF   `route:"GET /messages/pdf AdminTryPDF"`
+	trySend  AdminTrySend  `route:"POST /messages/send AdminTrySend"`
 }
 
 // Needs is what every route here needs: the scope of whoever runs the app. Someone signed in without it gets a 403.
@@ -71,6 +74,7 @@ component AdminTabs(here string) {
 				{Href: adminURL(ctx, PeoplePage{}), Name: intl.Text(ctx, locales.ScreensPeople), Here: here == "people"},
 				{Href: adminURL(ctx, AdminSystem{}), Name: intl.Text(ctx, locales.ScreensAdminSystem), Here: here == "system"},
 				{Href: adminURL(ctx, AdminDatabase{}), Name: intl.Text(ctx, locales.ScreensAdminDatabase), Here: here == "database"},
+				{Href: adminURL(ctx, AdminMessages{}), Name: intl.Text(ctx, locales.ScreensAdminMessages), Here: here == "messages"},
 			}
 		}
 	/>
@@ -377,4 +381,201 @@ component (p AdminDatabase) Page(databases []api.Database) {
 			</Panel>
 		} }
 	</adminPage>
+}
+
+// AdminMessages is what the app writes to people, and its pages as documents (app.Send, app.PDF): whether it can,
+// and why not when it cannot; a page of the app tried as a PDF or sent to the admin themselves; and the last
+// messages it wrote, each with how it ended. That work is done out of sight, by a queue: this is where it is seen.
+// A message's words are never here, and of whom it went to only enough to know it by.
+type AdminMessages struct{}
+
+func (AdminMessages) Noindex() bool { return true }
+
+// AdminMessagesView is what the page shows.
+type AdminMessagesView struct {
+	// Whether the app writes to people (and from which address), draws its pages, and sends a page with a message.
+	Writes, Draws, Letters app.Ability
+	From                   string
+	// Email is where a page is sent when the admin tries one: the address they get back in by, "" for none.
+	Email string
+	// Sent: a page was sent there a moment ago.
+	Sent     bool
+	Messages []api.Message
+}
+
+func (AdminMessages) Props(r *http.Request, caller api.Caller, auth *api.Auth) (AdminMessagesView, error) {
+	v := AdminMessagesView{Sent: r.URL.Query().Get("sent") != ""}
+	v.Writes, v.From, v.Draws, v.Letters = app.Abilities(r)
+	if v.Writes.Can && caller.Scheme == api.SessionScheme {
+		v.Email, _ = auth.Email(r)
+	}
+	var err error
+	v.Messages, err = auth.Messages(r)
+	return v, err
+}
+
+// AdminTryPDF is a page of the app as a PDF, for the admin to look at: the page at the path they typed.
+type AdminTryPDF struct{}
+
+func (AdminTryPDF) ServeHTTP(w http.ResponseWriter, r *http.Request) error {
+	w.Header().Set("Content-Disposition", `inline; filename="page.pdf"`)
+	return app.PDF(w, r, r.URL.Query().Get("page"))
+}
+
+// AdminTrySend sends a page of the app to the admin themselves, as what a message shows, at the address they get
+// back in by: how a letter is looked at in a mail program.
+type AdminTrySend struct{}
+
+func (AdminTrySend) ServeHTTP(w http.ResponseWriter, r *http.Request, auth *api.Auth) error {
+	to, err := auth.Email(r)
+	if err != nil {
+		return err
+	}
+	if to == "" {
+		return app.Status(http.StatusUnprocessableEntity, "give an address on your account page first: a page is sent there")
+	}
+	page := r.PostFormValue("page")
+	if err := app.Send(w, r, app.Message{
+		To:      to,
+		Subject: app.Name(r.Context()) + " " + page,
+		Text:    api.Origin(r) + page,
+		Page:    page,
+	}); err != nil {
+		return err
+	}
+	back, err := structpages.URLFor(r.Context(), AdminMessages{})
+	if err != nil {
+		return err
+	}
+	return app.Redirect{To: back + "?sent=1"}
+}
+
+component (p AdminMessages) Page(v AdminMessagesView) {
+	<adminPage title={locales.ScreensAdminMessages} about={locales.ScreensAdminMessagesIntro} here="messages">
+		<Panel>
+			<Rows id="admin-abilities">
+				<adminAbility name={locales.ScreensAdminWrites} ability={v.Writes} from={v.From}/>
+				<adminAbility name={locales.ScreensAdminDraws} ability={v.Draws} from=""/>
+				<adminAbility name={locales.ScreensAdminLetters} ability={v.Letters} from=""/>
+			</Rows>
+		</Panel>
+		{ if v.Draws.Can {
+			// A file, and a form that leaves the page: page loads.
+			<Panel
+				title={locales.ScreensAdminTry |> text}
+				about={locales.ScreensAdminTryIntro |> text}
+				hx-boost:inherited="false"
+			>
+				<form id="admin-try" method="get" action={AdminTryPDF{} |> url} class="flex flex-wrap gap-2">
+					<ui.Input
+						name="page"
+						value="/"
+						class="flex-1"
+						required
+						autocomplete="off"
+						translate="no"
+						placeholder={locales.ScreensAdminTryPath}
+						aria-label={locales.ScreensAdminTryPath}
+					/>
+					<ui.Button type="submit" variant="outline" id="admin-try-pdf" translate="no">PDF</ui.Button>
+					{ if v.Letters.Can && v.Email != "" {
+						<ui.Button
+							type="submit"
+							variant="outline"
+							id="admin-try-send"
+							formmethod="post"
+							formaction={AdminTrySend{} |> url}
+						>
+							{ locales.ScreensAdminTrySend }
+						</ui.Button>
+					} }
+				</form>
+				{ if v.Sent && v.Email != "" {
+					<p id="admin-try-sent" role="status" class="text-sm">{ locales.ScreensAdminTrySent(v.Email) }</p>
+				} }
+				{ if v.Letters.Can && v.Email == "" {
+					<p class="text-sm text-muted-foreground">{ locales.ScreensAdminTryNoAddress }</p>
+				} }
+			</Panel>
+		} }
+		<Panel title={locales.ScreensAdminMessagesSent |> text}>
+			{ if len(v.Messages) == 0 {
+				<None id="admin-messages-none">{ locales.ScreensAdminMessagesNone }</None>
+			} }
+			<Rows id="admin-messages">
+				{ for _, message := range v.Messages {
+					<Row>
+						// On a line of its own where there is no room beside it: a subject is what a message is known by.
+						<span class="min-w-0 basis-full font-medium sm:flex-1 sm:basis-auto" dir="auto">{ message.Subject }</span>
+						<span class="text-muted-foreground" translate="no">{ message.To }</span>
+						<ui.Badge variant="secondary">{ messageKind(message.Kind) }</ui.Badge>
+						{ if message.Outcome == app.OutcomeSent {
+							<ui.Badge variant="secondary">{ messageOutcome(message.Outcome) }</ui.Badge>
+						} else if message.Outcome == app.OutcomeFailed {
+							<ui.Badge variant="destructive">{ messageOutcome(message.Outcome) }</ui.Badge>
+						} else {
+							<ui.Badge variant="outline">{ messageOutcome(message.Outcome) }</ui.Badge>
+						} }
+						<span class="text-muted-foreground">{ message.At |> since }</span>
+						{ if message.Detail != "" {
+							<span class="basis-full text-xs text-muted-foreground" dir="auto" translate="no">{ message.Detail }</span>
+						} }
+					</Row>
+				} }
+			</Rows>
+		</Panel>
+	</adminPage>
+}
+
+// adminAbility is one thing the app can do, or cannot and why: whom it writes as, where it can.
+component adminAbility(name intl.Msg, ability app.Ability, from string) {
+	<Row>
+		<span class="flex-1">{ name }</span>
+		{ if ability.Can {
+			{ if from != "" {
+				<span class="text-muted-foreground" translate="no">{ from }</span>
+			} }
+			<ui.Badge variant="secondary">{ locales.ScreensAdminCan }</ui.Badge>
+		} else {
+			<span class="text-sm text-muted-foreground">{ whyNot(ability.Why) }</span>
+			<ui.Badge variant="destructive">{ locales.ScreensAdminCannot }</ui.Badge>
+		} }
+	</Row>
+}
+
+// whyNot is why the app cannot, in words.
+func whyNot(why string) intl.Msg {
+	switch why {
+	case app.WithoutDomain:
+		return locales.ScreensAdminWithoutDomain
+	case app.WithoutBrowser:
+		return locales.ScreensAdminWithoutBrowser
+	case app.WithoutQueue:
+		return locales.ScreensAdminWithoutQueue
+	}
+	return locales.ScreensAdminWithoutMail
+}
+
+// messageKind is what a message is, in words.
+func messageKind(kind string) intl.Msg {
+	switch kind {
+	case app.KindLetter:
+		return locales.ScreensAdminKindLetter
+	case app.KindPDF:
+		return locales.ScreensAdminKindPdf
+	}
+	return locales.ScreensAdminKindWords
+}
+
+// messageOutcome is how a message stands, in words.
+func messageOutcome(outcome string) intl.Msg {
+	switch outcome {
+	case app.OutcomeQueued:
+		return locales.ScreensAdminOutcomeQueued
+	case app.OutcomeWords:
+		return locales.ScreensAdminOutcomeWords
+	case app.OutcomeFailed:
+		return locales.ScreensAdminOutcomeFailed
+	}
+	return locales.ScreensAdminOutcomeSent
 }

@@ -99,3 +99,19 @@ DELETE FROM ceremonies WHERE id = ? AND expires_at > CURRENT_TIMESTAMP RETURNING
 -- name: StartedLike :many
 -- StartedLike is everything started whose id is like a pattern, the first to expire first: the invitations.
 SELECT id, data, expires_at FROM ceremonies WHERE id LIKE ? AND expires_at > CURRENT_TIMESTAMP ORDER BY expires_at;
+
+-- name: RecordMessage :one
+-- RecordMessage notes a message the app is sending, and gives the note's id.
+INSERT INTO messages (recipient, subject, kind, outcome) VALUES (?, ?, ?, ?) RETURNING id;
+
+-- name: SetMessageOutcome :exec
+-- SetMessageOutcome says how a message ended, or how far it has got.
+UPDATE messages SET outcome = ?, detail = ? WHERE id = ?;
+
+-- name: ForgetOldMessages :exec
+-- ForgetOldMessages takes away the notes of the messages before one.
+DELETE FROM messages WHERE id < ?;
+
+-- name: Messages :many
+-- Messages is the last messages the app wrote, newest first.
+SELECT id, recipient, subject, kind, outcome, detail, created_at FROM messages ORDER BY id DESC LIMIT 100;

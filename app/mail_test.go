@@ -23,13 +23,24 @@ func (m *fakeMail) Send(from, to string, raw []byte) error {
 	return nil
 }
 
-// drawsAsAda is an Auth that lets everyone in, and has the app's browser ask as Ada.
-type drawsAsAda struct{ asked time.Duration }
+// drawsAsAda is an Auth that lets everyone in, has the app's browser ask as Ada, and keeps a note of what the app
+// writes.
+type drawsAsAda struct {
+	asked time.Duration
+	notes []Sent
+}
 
 func (*drawsAsAda) Allow(*http.Request, ...Scope) error { return nil }
 func (d *drawsAsAda) DrawAs(_ *http.Request, lasts time.Duration) (string, error) {
 	d.asked = lasts
 	return "Bearer ch_ada", nil
+}
+func (d *drawsAsAda) Noted(_ *http.Request, sent Sent) int64 {
+	d.notes = append(d.notes, sent)
+	return int64(len(d.notes))
+}
+func (d *drawsAsAda) Ended(_ *http.Request, id int64, outcome, detail string) {
+	d.notes[id-1].Outcome, d.notes[id-1].Detail = outcome, detail
 }
 
 // asked is a request to an app, as a page's handler has it: the app it is of is in its context.
@@ -212,6 +223,12 @@ func TestAMessageWithAPage(t *testing.T) {
 	raw = mail.sent[len(mail.sent)-1].raw
 	if !strings.Contains(raw, "multipart/mixed") || !strings.Contains(raw, `filename="no-tes.pdf"`) || part(raw, "application/pdf") != "%PDF-1.4 and the rest" {
 		t.Errorf("the message has not its PDF:\n%s", raw)
+	}
+
+	// Each was noted as it set out, and then how it ended: with its page, as its words when its page was not
+	// drawn (the same message came back twice here), and with its PDF. Of whom it went to, enough to know it by.
+	if len(who.notes) != 2 || who.notes[0] != (Sent{To: "a…@example.com", Subject: "Hallo", Kind: KindLetter, Outcome: OutcomeWords, Detail: "its page was not drawn"}) || who.notes[1] != (Sent{To: "a…@example.com", Subject: "Notizen", Kind: KindPDF, Outcome: OutcomeSent}) {
+		t.Errorf("what was noted: %+v", who.notes)
 	}
 
 	// An app with no queue for the job sends the words, at once.

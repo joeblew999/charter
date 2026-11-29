@@ -78,6 +78,22 @@ type CeremoniesRow struct {
 	ExpiresAt string `json:"expires_at"`
 }
 
+// RecordMessageRow is a row of RecordMessage.
+type RecordMessageRow struct {
+	ID int64 `json:"id"`
+}
+
+// MessagesRow is a row of the table messages.
+type MessagesRow struct {
+	ID        int64  `json:"id"`
+	Recipient string `json:"recipient"`
+	Subject   string `json:"subject"`
+	Kind      string `json:"kind"`
+	Outcome   string `json:"outcome"`
+	Detail    string `json:"detail"`
+	CreatedAt string `json:"created_at"`
+}
+
 const qPersonByToken = "SELECT users.id, users.name, users.role, tokens.scopes, tokens.kind FROM tokens JOIN users ON users.id = tokens.user_id WHERE tokens.hash = ? AND (tokens.expires_at IS NULL OR tokens.expires_at > CURRENT_TIMESTAMP)"
 
 // PersonByToken is whoever a token's hash is, with what the token is and may do, while it has not expired.
@@ -318,4 +334,43 @@ const qStartedLike = "SELECT id, data, expires_at FROM ceremonies WHERE id LIKE 
 // StartedLike is everything started whose id is like a pattern, the first to expire first: the invitations.
 func StartedLike(db cloud.DB, id string) ([]CeremoniesRow, error) {
 	return cloud.Query[CeremoniesRow](db, qStartedLike, id)
+}
+
+const qRecordMessage = "INSERT INTO messages (recipient, subject, kind, outcome) VALUES (?, ?, ?, ?) RETURNING id"
+
+// RecordMessage notes a message the app is sending, and gives the note's id.
+func RecordMessage(db cloud.DB, recipient string, subject string, kind string, outcome string) (int64, error) {
+	row, err := cloud.One[RecordMessageRow](db, qRecordMessage, recipient, subject, kind, outcome)
+	return row.ID, err
+}
+
+const qSetMessageOutcome = "UPDATE messages SET outcome = ?, detail = ? WHERE id = ?"
+
+// SetMessageOutcome says how a message ended, or how far it has got.
+func SetMessageOutcome(db cloud.DB, outcome string, detail string, id int64) error {
+	return cloud.Exec(db, qSetMessageOutcome, outcome, detail, id)
+}
+
+// SetMessageOutcomeStmt is SetMessageOutcome as a statement of a cloud.Batch.
+func SetMessageOutcomeStmt(outcome string, detail string, id int64) cloud.Statement {
+	return cloud.Stmt(qSetMessageOutcome, outcome, detail, id)
+}
+
+const qForgetOldMessages = "DELETE FROM messages WHERE id < ?"
+
+// ForgetOldMessages takes away the notes of the messages before one.
+func ForgetOldMessages(db cloud.DB, id int64) error {
+	return cloud.Exec(db, qForgetOldMessages, id)
+}
+
+// ForgetOldMessagesStmt is ForgetOldMessages as a statement of a cloud.Batch.
+func ForgetOldMessagesStmt(id int64) cloud.Statement {
+	return cloud.Stmt(qForgetOldMessages, id)
+}
+
+const qMessages = "SELECT id, recipient, subject, kind, outcome, detail, created_at FROM messages ORDER BY id DESC LIMIT 100"
+
+// Messages is the last messages the app wrote, newest first.
+func Messages(db cloud.DB) ([]MessagesRow, error) {
+	return cloud.Query[MessagesRow](db, qMessages)
 }

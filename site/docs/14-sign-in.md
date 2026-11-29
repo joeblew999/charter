@@ -173,7 +173,7 @@ People sign in with a passkey: the device keeps the key and asks its owner (a fi
 go tool charter add screen:sign-in
 ```
 
-That brings the sign-in page, the account page, the people page and their routes, built from your app's gsxui components, and writes four tables into `db/schema.sql`: users, their passkeys, their tokens, and what was started and not finished (a sign-in, an invitation, a device link, a confirmation).
+That brings the sign-in page, the account page, the people page and their routes, built from your app's gsxui components, and writes five tables into `db/schema.sql`: users, their passkeys, their tokens, what was started and not finished (a sign-in, an invitation, a device link, a confirmation), and a note of each message the app wrote ([the admin's messages](15-admin.md#messages)).
 
 ```go
 // pages/pages.go

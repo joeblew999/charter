@@ -139,7 +139,9 @@ How the repo works: the docs, which are `site/docs/*.md`, served by `site/` at h
   answer says what to draw, and `worker/go.mjs` asks. What need not be the answer (a message) is a job on a
   queue of charter's own (`App.Queue`), and the job is the whole message: never work left running after an answer,
   never a message kept somewhere else until its page comes. How long it takes holds nobody up, and it is tried
-  again. Where a drawn page is handed back is no address from outside.
+  again. Where a drawn page is handed back is no address from outside. What the
+  app wrote and how each message ended is noted (never what it said, and of whom it went to only enough to know
+  it by) and shown on the admin screen's messages: work done out of sight has a page where it is seen.
 - **A resource is its id.** `charter deploy` writes the database's and the KV namespace's ids into
   `wrangler.jsonc` and stops on a renamed bucket or queue (a new, empty one). `charter run delete` takes the whole
   app away, asked twice; nothing on Cloudflare is made or removed by hand.
