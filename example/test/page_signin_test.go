@@ -1,6 +1,7 @@
 package test
 
 import (
+	"bytes"
 	"fmt"
 	"io"
 	"net/http"
@@ -502,6 +503,15 @@ func TestAnAddressGetsSomeoneBackIn(t *testing.T) {
 		t.Errorf("the confirmation is no page a mail program shows as the app does (%d styles, %d classes):\n%.900s", strings.Count(page, `style="`), strings.Count(page, `class="`), page)
 	} else if !strings.Contains(page, name) || strings.Contains(page, "data-layout-header") {
 		t.Errorf("the confirmation's page does not say whose address it is, or has the app's header around it:\n%.600s", page)
+	}
+
+	// A page of the app goes to them as a PDF: a job on the app's queue, as a message with a page is.
+	posted := time.Now()
+	first.Open(at(pages.DocumentsPage{}))
+	first.Click("#documents [data-send-pdf]")
+	first.WaitText("#sent", address)
+	if file := apptest.MailedFile(t, address, posted); !bytes.HasPrefix(file, []byte("%PDF-")) || len(file) < 5000 {
+		t.Errorf("a page sent as a PDF came with %d bytes that begin %.8q", len(file), file)
 	}
 
 	// Another browser, with an authenticator of its own and no passkey of theirs.

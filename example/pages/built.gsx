@@ -322,6 +322,9 @@ component (p DocumentsPage) Page(v DocumentsView) {
 								<ui.Button type="submit" variant="outline" size="sm" data-send>
 									{ locales.BuiltDocumentsSend }
 								</ui.Button>
+								<ui.Button type="submit" name="as" value="pdf" variant="outline" size="sm" data-send-pdf>
+									{ locales.BuiltDocumentsSendPdf }
+								</ui.Button>
 							</form>
 						} }
 					</screens.Row>

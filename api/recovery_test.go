@@ -244,4 +244,23 @@ func TestAPageIsDrawnForItsReader(t *testing.T) {
 	if !strings.Contains(raw, base64.StdEncoding.EncodeToString([]byte("<p style=\"color: rgb(0, 0, 0)\">Hallo</p>"))[:40]) {
 		t.Errorf("the page drawn is not in the message:\n%s", raw)
 	}
+
+	// A page that goes with a message as a PDF: the same job, and what comes back is the file.
+	w = httptest.NewRecorder()
+	if err := auth.SendPDF(w, stranger, "ada@example.com", "Notizen", "Im Anhang", "/de/notes", `no"tes`); err != nil {
+		t.Fatal(err)
+	}
+	what = told(t, w)
+	if what.Action != "pdf" || what.Letter == "" || what.Queue != "QUEUE" {
+		t.Fatalf("a message with a PDF is to be drawn: %+v", what)
+	}
+	r := httptest.NewRequest("POST", "https://notes.example.com"+app.LetterPath, strings.NewReader("%PDF-1.4 and the rest"))
+	r.Header.Set(app.LetterHeader, what.Letter)
+	if err := auth.Deliver(r); err != nil {
+		t.Fatal(err)
+	}
+	raw = mail.sent[len(mail.sent)-1].raw
+	if !strings.Contains(raw, "multipart/mixed") || !strings.Contains(raw, `filename="no-tes.pdf"`) || !strings.Contains(raw, base64.StdEncoding.EncodeToString([]byte("%PDF-1.4 and the rest"))) {
+		t.Errorf("the message has not its PDF:\n%s", raw)
+	}
 }

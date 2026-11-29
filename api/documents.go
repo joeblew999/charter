@@ -119,8 +119,9 @@ func (a *Auth) drawn(r *http.Request, path, as string, lasts time.Duration, scri
 	}}, nil
 }
 
-// waiting is a message that waits for its page.
-type waiting struct{ From, To, Subject, Text string }
+// waiting is a message that waits for its page. File is the name of the file its page goes as, "" for a page
+// that is what the message shows.
+type waiting struct{ From, To, Subject, Text, File string }
 
 // lettered keeps a message until the page it shows has been drawn, and says on the answer what is to be drawn: its
 // reader is answered at once, and the message goes when its page comes back (Deliver).
@@ -143,6 +144,30 @@ func (a *Auth) lettered(w http.ResponseWriter, r *http.Request, m waiting, page 
 	}
 	what.Action, what.Then, what.Letter, what.Queue = "content", app.LetterPath, name, a.people.Queue.Name()
 	what.Options["viewport"] = map[string]any{"width": letterWidth, "height": 900}
+	return say(w, what)
+}
+
+// attached keeps a message until the page that goes with it as a PDF has been drawn: the same job, with a file
+// for a page.
+func (a *Auth) attached(w http.ResponseWriter, r *http.Request, m waiting, page string) error {
+	what, err := a.drawn(r, page, app.DocumentPDF, letterWaits, worker.Paper)
+	if err != nil {
+		return err
+	}
+	accounts, err := a.people.Accounts()
+	if err != nil {
+		return err
+	}
+	kept, err := json.Marshal(m)
+	if err != nil {
+		return err
+	}
+	name, _ := newToken()
+	if err := accounts.Begin(r.Context(), letterPrefix+hashOf(name), string(kept), time.Now().Add(letterWaits)); err != nil {
+		return err
+	}
+	what.Action, what.Then, what.Letter, what.Queue = "pdf", app.LetterPath, name, a.people.Queue.Name()
+	what.Options["pdfOptions"] = map[string]any{"format": "a4", "printBackground": true, "preferCSSPageSize": true}
 	return say(w, what)
 }
 
@@ -173,7 +198,12 @@ func (a *Auth) Deliver(r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	if err := a.people.Mail.Send(m.From, m.To, letter(a.people.Name, m.From, m.To, m.Subject, m.Text, string(page), time.Now())); err != nil {
+	// What came back is what the message shows, or the file that goes with it.
+	html, file := string(page), []byte(nil)
+	if m.File != "" {
+		html, file = "", page
+	}
+	if err := a.people.Mail.Send(m.From, m.To, letter(a.people.Name, m.From, m.To, m.Subject, m.Text, html, m.File, file, time.Now())); err != nil {
 		return fmt.Errorf("to be sent from %s (%d bytes of page): %w", m.From, len(page), err)
 	}
 	_, err = accounts.Take(r.Context(), id)

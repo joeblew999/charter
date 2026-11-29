@@ -107,12 +107,37 @@ func (a *Auth) Send(w http.ResponseWriter, r *http.Request, to, subject, text, p
 	if page != "" && a.Draws() {
 		return a.lettered(w, r, waiting{From: from, To: to, Subject: subject, Text: text}, page)
 	}
-	return a.people.Mail.Send(from, to, letter(a.people.Name, from, to, subject, text, "", time.Now()))
+	return a.people.Mail.Send(from, to, letter(a.people.Name, from, to, subject, text, "", "", nil, time.Now()))
+}
+
+// SendPDF sends one message from the app's address with a page of the app as a PDF that goes with it, under a
+// file's name ("notes.pdf"). It is a job on the app's queue, as a message with a page is: the reader is answered
+// at once, and the message goes when its PDF has been drawn. An app that draws no documents sends the words.
+func (a *Auth) SendPDF(w http.ResponseWriter, r *http.Request, to, subject, text, page, file string) error {
+	if !a.Mails(r) {
+		return errors.New("api: this app sends no mail: its People have no Mail, or it is served under workers.dev")
+	}
+	from := sender(r)
+	if !a.Draws() {
+		return a.people.Mail.Send(from, to, letter(a.people.Name, from, to, subject, text, "", "", nil, time.Now()))
+	}
+	// A file's name is a name: nothing that would end the header it is written in.
+	file = strings.Map(func(c rune) rune {
+		if c == '"' || c == '\\' || c == '/' || c < ' ' {
+			return '-'
+		}
+		return c
+	}, file)
+	if !strings.HasSuffix(strings.ToLower(file), ".pdf") {
+		file += ".pdf"
+	}
+	return a.attached(w, r, waiting{From: from, To: to, Subject: subject, Text: text, File: file}, page)
 }
 
 // letter is a message as RFC 5322 has it, its subject and text in UTF-8: its words, and with html the same as a
-// page, of which a mail program shows the one it can (multipart/alternative, the richer last).
-func letter(name, from, to, subject, text, html string, now time.Time) []byte {
+// page, of which a mail program shows the one it can (multipart/alternative, the richer last). With a file, that
+// goes with it (multipart/mixed): a PDF.
+func letter(name, from, to, subject, text, html, fileName string, file []byte, now time.Time) []byte {
 	word := func(s string) string { return "=?utf-8?B?" + base64.StdEncoding.EncodeToString([]byte(s)) + "?=" }
 	// A subject is one line in one direction: the marks that keep a name's direction apart inside a sentence
 	// (intl's isolates) are for a page, and show as boxes in a list of messages.
@@ -134,6 +159,21 @@ func letter(name, from, to, subject, text, html string, now time.Time) []byte {
 	// Sent by a program, to be answered by no one.
 	b.WriteString("Auto-Submitted: auto-generated\r\n")
 	b.WriteString("MIME-Version: 1.0\r\n")
+	if len(file) > 0 {
+		boundary := "charter-" + randomID()
+		b.WriteString("Content-Type: multipart/mixed; boundary=\"" + boundary + "\"\r\n\r\n")
+		b.WriteString("--" + boundary + "\r\n")
+		part(&b, "text/plain", text)
+		b.WriteString("--" + boundary + "\r\n")
+		b.WriteString("Content-Type: application/pdf; name=\"" + fileName + "\"\r\nContent-Disposition: attachment; filename=\"" + fileName + "\"\r\nContent-Transfer-Encoding: base64\r\n\r\n")
+		for body := base64.StdEncoding.EncodeToString(file); len(body) > 0; {
+			n := min(76, len(body))
+			b.WriteString(body[:n] + "\r\n")
+			body = body[n:]
+		}
+		b.WriteString("--" + boundary + "--\r\n")
+		return []byte(b.String())
+	}
 	if html == "" {
 		part(&b, "text/plain", text)
 		return []byte(b.String())

@@ -26,10 +26,13 @@ import (
 
 // sentMail is one message wrangler kept.
 type sentMail struct {
-	file                    string
+	source                  string
 	at                      int64
 	from, to, subject, text string
 	page                    string
+	// A file that went with it (a PDF), and its name.
+	fileName string
+	file     []byte
 }
 
 func mailSent(p *project.Project, args []string) {
@@ -58,25 +61,36 @@ func mailSent(p *project.Project, args []string) {
 	}
 	if all {
 		for _, m := range sent {
-			say("%-32s %s%s", m.to, m.subject, map[bool]string{true: "   (with a page)"}[m.page != ""])
+			say("%-32s %s%s%s", m.to, m.subject, map[bool]string{true: "   (with a page)"}[m.page != ""], map[bool]string{true: "   (with " + m.fileName + ")"}[len(m.file) > 0])
 		}
 		return
 	}
 	m := sent[0]
 	say("From:    %s\nTo:      %s\nSubject: %s\n\n%s", m.from, m.to, m.subject, strings.TrimSpace(m.text))
-	if m.page == "" {
-		say("\n(its words alone: no page was drawn for it)")
-		return
-	}
 	dir := filepath.Join(p.Root, ".charter", "sent")
 	check(os.MkdirAll(dir, 0o755))
-	page := filepath.Join(dir, strings.TrimSuffix(filepath.Base(m.file), ".eml")+".html")
+	show := func(file string) {
+		// Shown, where there is something to show it with: a look is the point.
+		if opener := map[string]string{"darwin": "open", "linux": "xdg-open"}[runtime.GOOS]; opener != "" && os.Getenv("CI") == "" {
+			exec.Command(opener, file).Start()
+		}
+	}
+	if len(m.file) > 0 {
+		file := filepath.Join(dir, strings.TrimSuffix(filepath.Base(m.source), ".eml")+"-"+filepath.Base(m.fileName))
+		check(os.WriteFile(file, m.file, 0o644))
+		say("\nWith it, %s (%d bytes):\n  %s", m.fileName, len(m.file), file)
+		show(file)
+	}
+	if m.page == "" {
+		if len(m.file) == 0 {
+			say("\n(its words alone: no page was drawn for it)")
+		}
+		return
+	}
+	page := filepath.Join(dir, strings.TrimSuffix(filepath.Base(m.source), ".eml")+".html")
 	check(os.WriteFile(page, []byte(m.page), 0o644))
 	say("\nIts page, as a mail program is given it (%d bytes, no stylesheet, no script):\n  %s", len(m.page), page)
-	// Shown, where there is something to show it with: a look is the point.
-	if opener := map[string]string{"darwin": "open", "linux": "xdg-open"}[runtime.GOOS]; opener != "" && os.Getenv("CI") == "" {
-		exec.Command(opener, page).Start()
-	}
+	show(page)
 }
 
 var mailBoundary = regexp.MustCompile(`boundary="([^"]+)"`)
@@ -91,7 +105,7 @@ func readSent(file string) (sentMail, bool) {
 	}
 	raw := strings.ReplaceAll(string(b), "\r\n", "\n")
 	head, body, _ := strings.Cut(raw, "\n\n")
-	m := sentMail{file: file, at: info.ModTime().UnixNano()}
+	m := sentMail{source: file, at: info.ModTime().UnixNano()}
 	word := new(mime.WordDecoder)
 	for _, line := range strings.Split(head, "\n") {
 		name, value, _ := strings.Cut(line, ": ")
@@ -123,6 +137,11 @@ func readSent(file string) (sentMail, bool) {
 		h, b, ok := strings.Cut(strings.TrimSpace(each), "\n\n")
 		switch {
 		case !ok:
+		case strings.Contains(h, "application/pdf"):
+			if name := regexp.MustCompile(`filename="([^"]+)"`).FindStringSubmatch(h); name != nil {
+				m.fileName = name[1]
+			}
+			m.file, _ = base64.StdEncoding.DecodeString(strings.Join(strings.Fields(b), ""))
 		case strings.Contains(h, "text/html"):
 			m.page = part(h, b)
 		case strings.Contains(h, "text/plain"):

@@ -14,6 +14,7 @@ charter is before 1.0: a release may change how an app is written, and says so h
 
 Nothing of yours has to change.
 
+- **A page goes with a message as a PDF**: `auth.SendPDF(w, r, to, subject, text, path, file)`, a job on the app's queue as a message with a page is.
 - **What the app sent is seen on your machine**: `go tool charter run mail:sent` shows the newest message the local Worker sent, its words in the terminal and its page in your browser ([on your machine](10-deploy.md#on-your-machine)).
 - **Under `charter dev` the Worker knows the dev loop's front door as its address.** It took its own port for it: a passkey made at the front door was refused, and a link in a message led to the wrong door.
 

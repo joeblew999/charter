@@ -244,6 +244,7 @@ charter.People{Name: "Notes", Accounts: charter.D1Accounts(env.DB), Roles: Roles
 |---|---|---|
 | A page as a PDF, for whoever asks | `auth.PDF(w, r, path)` in a handler | The answer is the PDF |
 | A page as what a message shows | `auth.Send(w, r, to, subject, text, path)` | The reader is answered at once; the message is a job on the app's queue, which has the page drawn and sends it with its words and the page |
+| A page as a PDF that goes with a message | `auth.SendPDF(w, r, to, subject, text, path, file)` | The same job: the message goes with its words and the PDF, under the file's name |
 
 What follows from the browser drawing the page itself:
 

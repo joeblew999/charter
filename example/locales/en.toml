@@ -84,6 +84,7 @@ mail_wait = "The next may be sent {when}."
 documents_title = "Documents"
 documents_about = "Any page of the app as a PDF, and as a message sent to you: Cloudflare's browser draws the page itself, as you, in the language you read it in."
 documents_send = "Send it to me"
+documents_send_pdf = "Send it as a PDF"
 documents_sent = "Sent to {to}."
 documents_no_address = "To have a page sent to you, give an address on your account page."
 # Limits and cache (a rate limit, the Cache API).

@@ -173,6 +173,29 @@ func MailedPage(t testing.TB, to string, since time.Time) string {
 	return ""
 }
 
+// MailedFile is the file that went with the newest message the local Worker sent to an address after the moment
+// since (a page of the app as a PDF): nil for a message with none.
+func MailedFile(t testing.TB, to string, since time.Time) []byte {
+	t.Helper()
+	for start := time.Now(); time.Since(start) < 30*time.Second; time.Sleep(100 * time.Millisecond) {
+		raw, at := newestMail(t, to)
+		if !at.After(since) {
+			continue
+		}
+		raw = strings.ReplaceAll(raw, "\r\n", "\n")
+		_, rest, found := strings.Cut(raw, "Content-Type: application/pdf")
+		if !found {
+			return nil
+		}
+		_, body, _ := strings.Cut(rest, "\n\n")
+		body, _, _ = strings.Cut(body, "\n--")
+		file, _ := base64.StdEncoding.DecodeString(strings.Join(strings.Fields(body), ""))
+		return file
+	}
+	t.Fatalf("the Worker sent no message to %s since %s", to, since.Format(time.TimeOnly))
+	return nil
+}
+
 // mailFiles is where wrangler dev keeps what the app sent.
 func mailFiles(t testing.TB) []string {
 	t.Helper()

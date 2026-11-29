@@ -152,7 +152,7 @@ go tool charter run mail:sent              # the newest message the Worker here 
 go tool charter run mail:sent --all        # every message it has kept, newest first
 ```
 
-So what a message says and how it looks is seen a moment after the app sent it. A test reads the same files (`apptest.Mailed`, `apptest.MailedPage`).
+So what a message says and how it looks is seen a moment after the app sent it, and a PDF that went with it is opened too. A test reads the same files (`apptest.Mailed`, `apptest.MailedPage`).
 
 ## Email
 

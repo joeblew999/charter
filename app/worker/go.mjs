@@ -438,7 +438,8 @@ export function goWorker({ createRuntimeContext, loadModule } = build, size = 64
 		if (typeof browser?.quickAction !== "function") {
 			return new Response(`no browser binding called ${ask.binding} in wrangler.jsonc`, { status: 500 });
 		}
-		if (ask.action === "pdf") {
+		// A PDF that is the answer names no message; one that goes with a message is a job, as the message is.
+		if (ask.action === "pdf" && !ask.letter) {
 			await response.body?.cancel();
 			const pdf = await browser.quickAction("pdf", ask.options);
 			if (!pdf.ok) return new Response(await pdf.text(), { status: 502 });
@@ -446,7 +447,7 @@ export function goWorker({ createRuntimeContext, loadModule } = build, size = 64
 			headers.delete("content-length");
 			return new Response(pdf.body, { status: 200, headers });
 		}
-		const job = { charter: JOB, binding: ask.binding, options: ask.options, then: new URL(ask.then, request.url).href, letter: ask.letter };
+		const job = { charter: JOB, binding: ask.binding, action: ask.action, options: ask.options, then: new URL(ask.then, request.url).href, letter: ask.letter };
 		if (typeof env[ask.queue]?.send === "function") await env[ask.queue].send(job);
 		else ctx?.waitUntil?.(lettered(job, env, ctx, true).catch(error => console.log(JSON.stringify({ charter: "a message was not sent", error: String(error) }))));
 		return new Response(response.body, { status: response.status, headers });
@@ -456,15 +457,17 @@ export function goWorker({ createRuntimeContext, loadModule } = build, size = 64
 	// A page that could not be drawn fails the job, which its queue then gives again; on the last try Go is handed
 	// nothing, and sends the message's words: a way back in is not lost to how it looks.
 	async function lettered(job, env, ctx, last) {
+		// What the page is drawn as: what the message shows (its HTML), or a file that goes with it (a PDF).
+		const file = job.action === "pdf";
 		let page = "";
 		try {
-			const content = await env[job.binding].quickAction("content", job.options);
-			if (content.ok) page = (await content.json()).result ?? "";
+			const drawn = await env[job.binding].quickAction(file ? "pdf" : "content", job.options);
+			if (drawn.ok) page = file ? await drawn.arrayBuffer() : ((await drawn.json()).result ?? "");
 		} catch (error) {
 			console.log(JSON.stringify({ charter: "a message's page was not drawn", last, error: String(error) }));
 		}
-		if (!page && !last) throw new Error("the page was not drawn");
-		const sent = await serve(new Request(job.then, { method: "POST", headers: { "content-type": "text/html; charset=utf-8", [LETTER]: job.letter }, body: page }), env, ctx);
+		if (!(file ? page.byteLength : page) && !last) throw new Error("the page was not drawn");
+		const sent = await serve(new Request(job.then, { method: "POST", headers: { "content-type": file ? "application/pdf" : "text/html; charset=utf-8", [LETTER]: job.letter }, body: page }), env, ctx);
 		// 404: the message went already, and there is nothing to do. Anything else that is no success is a message
 		// still to go.
 		if (!sent.ok && sent.status !== 404) throw new Error(`the message was not sent: HTTP ${sent.status}`);

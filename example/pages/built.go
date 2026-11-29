@@ -242,8 +242,14 @@ func (PageSend) ServeHTTP(w http.ResponseWriter, r *http.Request, auth *charter.
 	if to == "" {
 		return app.Status(http.StatusUnprocessableEntity, "give an address on your account page first: a page is sent there")
 	}
-	page := r.PostFormValue("page")
-	if err := auth.Send(w, r, to, r.PostFormValue("title"), charter.Origin(r)+page, page); err != nil {
+	page, title := r.PostFormValue("page"), r.PostFormValue("title")
+	// As what the message shows, or as a PDF that goes with it: either is a job on the app's queue.
+	if r.PostFormValue("as") == "pdf" {
+		err = auth.SendPDF(w, r, to, title, charter.Origin(r)+page, page, title)
+	} else {
+		err = auth.Send(w, r, to, title, charter.Origin(r)+page, page)
+	}
+	if err != nil {
 		return err
 	}
 	back, err := structpages.URLFor(r.Context(), DocumentsPage{})
