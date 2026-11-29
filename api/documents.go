@@ -58,7 +58,7 @@ func (a *Auth) Draws() bool { return a.people != nil && a.people.Browser.Name() 
 // PDF answers with the page at a path of the app (with its language's prefix, and its query) as a PDF, for whoever
 // asks. It writes the whole answer: a handler returns what it returns.
 func (a *Auth) PDF(w http.ResponseWriter, r *http.Request, path string) error {
-	what, err := a.drawn(r, path, app.DocumentPDF, documentLasts, worker.Paper)
+	what, err := a.drawn(r, path, app.DocumentPDF, documentLasts)
 	if err != nil {
 		return err
 	}
@@ -126,7 +126,7 @@ type waiting struct{ From, To, Subject, Text, File string }
 // lettered keeps a message until the page it shows has been drawn, and says on the answer what is to be drawn: its
 // reader is answered at once, and the message goes when its page comes back (Deliver).
 func (a *Auth) lettered(w http.ResponseWriter, r *http.Request, m waiting, page string) error {
-	what, err := a.drawn(r, page, app.DocumentLetter, letterWaits, worker.Paper, worker.Letter)
+	what, err := a.drawn(r, page, app.DocumentLetter, letterWaits, worker.Letter)
 	if err != nil {
 		return err
 	}
@@ -150,7 +150,7 @@ func (a *Auth) lettered(w http.ResponseWriter, r *http.Request, m waiting, page 
 // attached keeps a message until the page that goes with it as a PDF has been drawn: the same job, with a file
 // for a page.
 func (a *Auth) attached(w http.ResponseWriter, r *http.Request, m waiting, page string) error {
-	what, err := a.drawn(r, page, app.DocumentPDF, letterWaits, worker.Paper)
+	what, err := a.drawn(r, page, app.DocumentPDF, letterWaits)
 	if err != nil {
 		return err
 	}

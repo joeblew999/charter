@@ -107,7 +107,9 @@ component theme() {
 			};
 			try {
 				var chosen = localStorage.getItem("theme");
-				if (chosen === "dark" || (!chosen && matchMedia("(prefers-color-scheme: dark)").matches)) root.classList.add("dark");
+				// A page drawn as a document (a PDF, a message: app.Document) is light, whatever the machine that
+				// draws it prefers: paper is white, and a mail program's window is its reader's to colour.
+				if (!root.dataset.document && (chosen === "dark" || (!chosen && matchMedia("(prefers-color-scheme: dark)").matches))) root.classList.add("dark");
 			} catch (e) {}
 			chosenTheme();
 			document.addEventListener("charter:preset", chosenTheme);

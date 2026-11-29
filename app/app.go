@@ -498,8 +498,16 @@ func (a *App) entry() string {
 	return a.Entry
 }
 
-// HTML is <html>'s attributes: the page's language and direction (<html { HTML(ctx)... }>).
-func HTML(ctx context.Context) gsx.Attrs { return intl.HTML(ctx) }
+// HTML is <html>'s attributes: the page's language and direction (<html { HTML(ctx)... }>), and what it is drawn
+// as when it is asked for as a document.
+func HTML(ctx context.Context) gsx.Attrs {
+	attrs := intl.HTML(ctx)
+	// What the page is drawn as, for the script that chooses light or dark as it loads (head.gsx).
+	if as := Document(ctx); as != "" {
+		attrs = append(attrs, gsx.Attr{Key: "data-document", Value: as})
+	}
+	return attrs
+}
 
 // Body is <body>'s attributes (<body class="…" { Body()... }>): a link to another page of the app, and a form, shows
 // the next page with no page load. The document stays (its scripts, its stylesheet, its theme) and htmx puts the

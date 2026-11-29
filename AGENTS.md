@@ -166,7 +166,7 @@ How the repo works: the docs, which are `site/docs/*.md`, served by `site/` at h
 - **Checks:** `go test ./...` at the top, then in `example/` and in `site/`: `go tool charter check && go tool charter test`, and
   `go tool charter test --deployed` after a deploy. Work is on `main`. CI is one Linux job per push.
 - **Needs the owner's OK:** anything on another owner's repository.
-- JavaScript only in `app/worker/` (the glue that runs Go, the hub's Durable Object, the Worker in front, and the two
-  scripts Cloudflare's browser runs in a page that is to be a document), `internal/intlkit/js`,
+- JavaScript only in `app/worker/` (the glue that runs Go, the hub's Durable Object, the Worker in front, and the
+  script Cloudflare's browser runs in a page that is to be a message), `internal/intlkit/js`,
   `internal/themes/js` (what connects gsxui's own theme editor to an app, and nothing that chooses or resolves a
   theme: that is gsxui's) and the apps' `web/`. Keep it logic-free.
