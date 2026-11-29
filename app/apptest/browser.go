@@ -7,8 +7,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/chromedp/cdproto/emulation"
+	"github.com/chromedp/cdproto/network"
 	"github.com/chromedp/cdproto/webauthn"
 	"github.com/chromedp/chromedp"
+
+	"github.com/joeblew999/charter/app"
 )
 
 // Page is a tab of a real browser (Chrome, headless) on the Worker under test: what a reader sees and does. A test of
@@ -272,6 +276,34 @@ func (p *Page) Open(path string) {
 		p.t.Fatalf("open %s: %v", path, err)
 	}
 	p.until("body")
+}
+
+// PrefersDark has the tab say its machine prefers dark, as a reader's does who set theirs so; AsDocument has every
+// request the tab makes ask for its page as a document (app.DocumentPDF, app.DocumentLetter), as the app's own
+// browser does when it draws one. For a test of what a page is on such a machine, and as such a document.
+func (p *Page) PrefersDark() {
+	p.t.Helper()
+	err := chromedp.Do(p.ctx, chromedp.Func(func(ctx context.Context, _ *chromedp.Target) error {
+		_, err := chromedp.Call(ctx, emulation.SetEmulatedMedia, emulation.SetEmulatedMediaParams{Features: []*emulation.MediaFeature{{Name: "prefers-color-scheme", Value: "dark"}}})
+		return err
+	}))
+	if err != nil {
+		p.t.Fatalf("the tab does not say its machine prefers dark: %v", err)
+	}
+}
+
+func (p *Page) AsDocument(as string) {
+	p.t.Helper()
+	err := chromedp.Do(p.ctx, chromedp.Func(func(ctx context.Context, _ *chromedp.Target) error {
+		if _, err := chromedp.Call(ctx, network.Enable, network.EnableParams{}); err != nil {
+			return err
+		}
+		_, err := chromedp.Call(ctx, network.SetExtraHTTPHeaders, network.SetExtraHTTPHeadersParams{Headers: network.Headers{app.DocumentHeader: as}})
+		return err
+	}))
+	if err != nil {
+		p.t.Fatalf("the tab does not ask for its pages as a document: %v", err)
+	}
 }
 
 // Type puts text into the field a CSS selector names, as typing does: the field's value, then its input event.

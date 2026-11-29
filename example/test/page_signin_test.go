@@ -557,6 +557,33 @@ func TestAnAddressGetsSomeoneBackIn(t *testing.T) {
 	second.Leave(at(screens.SignInPage{}))
 }
 
+// A page drawn as a document is light on a machine that prefers dark, from the moment it loads: it is never dark
+// and then light again, which is what was read as a message's colours part of the way between the two. The same
+// page for a reader on that machine is dark.
+func TestADocumentIsLightOnADarkMachine(t *testing.T) {
+	t.Parallel()
+	dark := `String(document.documentElement.classList.contains("dark"))`
+	reader := apptest.Browser(t)
+	reader.PrefersDark()
+	reader.Open(at(pages.BuiltIndex{}))
+	if reader.JS(dark) != "true" {
+		t.Fatal("a reader whose machine prefers dark is not shown the page dark: the test proves nothing")
+	}
+	drawing := apptest.Browser(t)
+	drawing.PrefersDark()
+	drawing.AsDocument(app.DocumentLetter)
+	// Told as the page's own script runs, before anything of it is drawn: whether it was ever dark.
+	drawing.Open(at(pages.BuiltIndex{}))
+	if drawing.JS(dark) != "false" || drawing.JS(`document.documentElement.dataset.document`) != app.DocumentLetter {
+		t.Error("a page drawn as a document on a machine that prefers dark is dark")
+	}
+	// And it looks it at once: its ground is not the dark one the reader on the same machine has.
+	ground := `getComputedStyle(document.body).backgroundColor`
+	if drawing.JS(ground) == reader.JS(ground) {
+		t.Errorf("a document's ground on a machine that prefers dark is the dark one: %s", drawing.JS(ground))
+	}
+}
+
 // A page of the app is a document: a PDF for whoever is signed in, drawn by Cloudflare's browser as them, and the
 // page with nothing around it for the browser that asks for it as one. Nobody is drawn none, and a page that was
 // asked for as a document is not what the next reader is given.
