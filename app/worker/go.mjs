@@ -408,13 +408,23 @@ export function goWorker({ createRuntimeContext, loadModule } = build, size = 64
 		// app.Serve says by calling the binding's "ended" (by then every byte it wrote is in the answer's
 		// stream). A program that serves without app.Run never says so: its runtimes are not offered again,
 		// as workers-go itself starts one for each request.
-		const ended = new Promise(resolve => (runtime.binding.ended = resolve)).then(() => done(runtime));
+		// over: this request's handler has returned. The runtime then serves another, which is not this one's to end.
+		let over = false;
+		const left = () => {
+			if (!over) runtime.binding.cancel?.();
+		};
+		const ended = new Promise(resolve => (runtime.binding.ended = resolve)).then(() => {
+			over = true;
+			request.signal?.removeEventListener("abort", left);
+			return done(runtime);
+		});
 		ctx?.waitUntil?.(ended);
 		// If the reader goes away first (a closed event stream), Cloudflare says so on request.signal, and Go is told:
 		// app.Serve ends the request's context, so a handler that waits returns. Cloudflare gives that signal
 		// from compatibility date 2026-11-17, or with the flag enable_request_signal before it; without it the
 		// handler is left waiting until Cloudflare ends the invocation, some 30 seconds later.
-		const left = () => runtime.binding.cancel?.();
+		// A reader also goes away after they were answered (a tab closed, a connection dropped), and Cloudflare says
+		// that too, when the runtime may be serving someone else: only a request still being handled is ended.
 		if (request.signal?.aborted) left();
 		else request.signal?.addEventListener("abort", left, { once: true });
 		// If this throws, the runtime is not offered again, and what it held is not counted.
@@ -422,6 +432,7 @@ export function goWorker({ createRuntimeContext, loadModule } = build, size = 64
 		try {
 			response = await runtime.binding.handleRequest(request);
 		} catch (error) {
+			over = true;
 			retire(runtime);
 			throw error;
 		}
