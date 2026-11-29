@@ -100,10 +100,25 @@ func addressed(p *project.Project, env string) {
 	say("✓ Cloudflare sends mail for %s: the app writes to its people from sign-in@%s", host, host)
 }
 
-// here is what tells wrangler dev that the Worker on this machine is at localhost. With a domain among its routes
-// wrangler would have the Worker see its requests as that domain's: a passkey would be asked for a name the
-// browser is not at, the mail would be written from the deployed app's address, and a seed, which runs for this
-// machine alone, would be refused.
+// localConfig is the Worker's configuration for this machine: wrangler.jsonc without the app's address.
+const localConfig = "wrangler.local.built.json"
+
+// onThisMachine is what wrangler dev is given to run the Worker here: its configuration without its routes. With a
+// domain among them wrangler has the Worker see every request as that domain's, whatever address the developer's
+// browser is at: a passkey would be asked for a name the browser is not at, the mail would be written from the
+// deployed app's address, and a seed, which runs for this machine alone, would be refused. Without them the
+// Worker is where it is asked: localhost, at the dev loop's port or the tests'.
+func onThisMachine(p *project.Project) []string {
+	c, err := declaredConfig(p)
+	check(err)
+	delete(c, "routes")
+	delete(c, "route")
+	check(writeConfig(p, localConfig, c))
+	return []string{"--config", localConfig}
+}
+
+// here tells wrangler dev that a Worker run from another configuration (one with a binding that is the deployed
+// one: test.go) is at localhost too.
 func here(port string) []string {
 	return []string{"--local-upstream", "localhost:" + port, "--upstream-protocol", "http"}
 }

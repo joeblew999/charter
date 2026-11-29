@@ -9,9 +9,9 @@ func Preview(args []string) {
 	check(migrate(p, nil, "--local"))
 	bin, err := npm(p, "wrangler")
 	check(err)
-	// At localhost, as charter dev is (address.go), unless it was told where.
-	if !slices.Contains(args, "--port") && !slices.Contains(args, "--local-upstream") {
-		args = append(here("8787"), args...)
+	// At localhost, as charter dev is (address.go), unless it was given another configuration.
+	if !slices.Contains(args, "--config") {
+		args = append(onThisMachine(p), args...)
 	}
 	check(passthrough(p, bin, append([]string{"dev"}, args...)...))
 }

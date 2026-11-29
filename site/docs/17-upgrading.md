@@ -10,6 +10,13 @@ What you wrote does not, when a release changes how something is written. This p
 
 charter is before 1.0: a release may change how an app is written, and says so here. This page starts at 0.63; it does not cover what changed before that.
 
+## 0.85
+
+Nothing of yours has to change.
+
+- **What the app sent is seen on your machine**: `go tool charter run mail:sent` shows the newest message the local Worker sent, its words in the terminal and its page in your browser ([on your machine](10-deploy.md#on-your-machine)).
+- **Under `charter dev` the Worker knows the dev loop's front door as its address.** It took its own port for it: a passkey made at the front door was refused, and a link in a message led to the wrong door.
+
 ## 0.83
 
 An app that calls `auth.Send` or `apptest.Mailed` changes those calls; the compiler names each.

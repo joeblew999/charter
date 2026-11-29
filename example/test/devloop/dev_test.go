@@ -109,6 +109,9 @@ func TestDev(t *testing.T) {
 		}
 	}
 
+	// The Worker is behind the front door, and knows that door as its address: a passkey is made for the address
+	// the browser is at, and a link in a message the app sends leads back here.
+	until("the Worker knows the address it is at", "/sign-in/", `rel="canonical" href="`+base+`/sign-in/"`)
 	until("charter dev serves the page", "/", ">Notes</h1>")
 	if fresh {
 		until("a new local database is seeded", "/", "Grace, moderating")

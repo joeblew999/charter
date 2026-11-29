@@ -157,6 +157,10 @@ How the repo works: the docs, which are `site/docs/*.md`, served by `site/` at h
 - **Upstream's tools, upstream's way.** gsx, gsxui and structpages-lint are the app's own Go tools, driven by the
   verb where a developer already is (`dev`, `check`, `add`, `run ui:`). Their skills stay true in a charter app:
   `skills/charter/SKILL.md` has the one table that says what each of their commands is here. Keep it complete.
+- **Nothing is deployed to be worked on.** Every binding has wrangler's own on a developer's machine (a queue, the
+  browser, mail, which is kept as files), and the app's code is the same there and deployed. What is hard to see
+  locally gets a command that shows it (`charter run mail:sent`), never a deploy. A deploy is for what only
+  Cloudflare can say: that a message reaches a mailbox, how a page does from far away.
 - **`charter dev` stays running.** A command is not done until it has been run beside a live `charter dev`
   (`example/test/devloop`).
 - **Checks:** `go test ./...` at the top, then in `example/` and in `site/`: `go tool charter check && go tool charter test`, and

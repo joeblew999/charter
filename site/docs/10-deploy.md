@@ -136,7 +136,23 @@ An app made with `charter create` has the line written out and commented, with a
 
 Choose the domain before people sign up. A passkey belongs to the host name it was made under: people who made theirs at `workers.dev` cannot use them at the domain the app moves to later, and deploy says so when it sees an app with the sign-in screen and no domain, and again as the address changes. Whoever signed up before the move gets back in by a link (`run people:device`).
 
-Under `charter dev` the address is `localhost`, passkeys work there, and mail is not sent: wrangler keeps each message as a file under `.wrangler/` and says where, which is where a test reads it (`apptest.Mailed`).
+### On your machine
+
+Nothing here needs a deploy to work on. Under `charter dev` and `charter test` every binding is wrangler's own, on your machine, and the app's code is the same:
+
+| What | Deployed | Under `charter dev` and `charter test` |
+|---|---|---|
+| The app's address | its domain | `localhost`, at the dev loop's front door: a passkey is made for it, a link in a message leads to it |
+| A queue | Cloudflare's | wrangler's, with the same consumer |
+| The browser that draws a page | Cloudflare's | a Chrome wrangler fetches once |
+| Mail | sent | kept: each message is a file under `.wrangler/` for as long as wrangler runs |
+
+```sh
+go tool charter run mail:sent              # the newest message the Worker here sent: its words, and its page opened in your browser
+go tool charter run mail:sent --all        # every message it has kept, newest first
+```
+
+So what a message says and how it looks is seen a moment after the app sent it. A test reads the same files (`apptest.Mailed`, `apptest.MailedPage`).
 
 ## Email
 

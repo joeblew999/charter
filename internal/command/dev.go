@@ -10,6 +10,7 @@ import (
 	intlconfig "github.com/joeblew999/charter/intl/config"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -202,10 +203,17 @@ func devWorker() {
 		check(err)
 		// --test-scheduled: a Cron Trigger can be fired by hand, GET /__scheduled?cron=*+*+*+*+*
 		args := []string{"dev", "--port", port, "--inspector-port", strconv.Itoa(inspector), "--show-interactive-dev-session=false", "--test-scheduled"}
-		args = append(args, here(port)...)
+		args = append(args, onThisMachine(p)...)
 		vite := os.Getenv("VITE_DEV_URL")
 		if vite != "" {
 			args = append(args, "--var", "VITE_DEV_URL:"+vite)
+			// The Worker is behind Vite's front door, which is the address the developer's browser is at: it is told
+			// so. It would otherwise take its own port for its address, and a passkey made at the front door would
+			// be refused as made somewhere else, a link in a message would lead to the wrong door, and Cloudflare's
+			// browser would draw a page without the styles the front door serves.
+			if door, err := url.Parse(vite); err == nil && door.Host != "" {
+				args = append(args, "--local-upstream", door.Host, "--upstream-protocol", "http")
+			}
 		}
 		pid, err := run.Detached(p.Root, map[string]string{devBuilt: "1", "WRANGLER_SEND_METRICS": "false"}, log, bin, args...)
 		check(err)
