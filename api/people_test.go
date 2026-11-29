@@ -64,7 +64,7 @@ func (m *fakeAccounts) Person(_ context.Context, id string) (Person, error) {
 	}
 	return p, nil
 }
-func (m *fakeAccounts) Create(_ context.Context, p Person) error                 { m.people[p.ID] = p; return nil }
+func (m *fakeAccounts) Create(_ context.Context, p Person) error           { m.people[p.ID] = p; return nil }
 func (m *fakeAccounts) Passkeys(context.Context, string) ([]string, error) { return nil, nil }
 func (m *fakeAccounts) AddPasskey(_ context.Context, userID, id, _, name string) error {
 	m.passkeys[userID] = append(m.passkeys[userID], Passkey{ID: id, Name: name})
