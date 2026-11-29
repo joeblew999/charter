@@ -77,20 +77,23 @@ func TestEachStep(t *testing.T) {
 		t.Errorf("defaults: %q", got)
 	}
 	for in, want := range map[string]string{
-		"color: oklch(97% 0 0)":                          "color: rgb(245, 245, 245)",
-		"color: oklch(14.5% 0 0)":                        "color: rgb(10, 10, 10)",
-		"color: oklch(57.7% .245 27.325)":                "color: rgb(231, 0, 11)",
-		"border-color: oklch(1 0 0 / 10%)":               "border-color: rgba(255, 255, 255, 0.1)",
-		"gap: calc(.25rem * 4)":                          "gap: 16px",
-		"line-height: calc(2 / 1.5)":                     "line-height: 1.333",
-		"border-radius: calc(.625rem - 2px)":             "border-radius: 8px",
-		"width: calc(100% - 2rem)":                       "",
-		"padding-inline: 1rem":                           "padding-left: 16px; padding-right: 16px",
-		"margin-inline-start: 4px":                       "margin-left: 4px",
-		"--tw-shadow: 0 0 #0000; transition: all .15s":   "",
-		"border-style: var(--tw-border-style)":           "",
-		"font-family: \"Geist Variable\", a;b: c":        "font-family: \"Geist Variable\", a; b: c",
-		"background-image: url(data:image/png;base64,A)": "background-image: url(data:image/png;base64,A)",
+		"color: oklch(97% 0 0)":              "color: rgb(245, 245, 245)",
+		"color: oklch(14.5% 0 0)":            "color: rgb(10, 10, 10)",
+		"color: oklch(57.7% .245 27.325)":    "color: rgb(231, 0, 11)",
+		"border-color: oklch(1 0 0 / 10%)":   "border-color: rgba(255, 255, 255, 0.1)",
+		"gap: calc(.25rem * 4)":              "gap: 16px",
+		"line-height: calc(2 / 1.5)":         "line-height: 1.333",
+		"border-radius: calc(.625rem - 2px)": "border-radius: 8px",
+		"width: calc(100% - 2rem)":           "",
+		"padding-inline: 1rem":               "padding-left: 16px; padding-right: 16px",
+		"min-height: 100svh; color: red":     "color: red",
+		"display: inline-flex; height: 2rem; line-height: 1.4; align-items: center": "display: inline-block; height: 32px; align-items: center; line-height: 32px",
+		"display: inline-flex; gap: 4px":                                            "display: inline-block; gap: 4px",
+		"margin-inline-start: 4px":                                                  "margin-left: 4px",
+		"--tw-shadow: 0 0 #0000; transition: all .15s":                              "",
+		"border-style: var(--tw-border-style)":                                      "",
+		"font-family: \"Geist Variable\", a;b: c":                                   "font-family: \"Geist Variable\", a; b: c",
+		"background-image: url(data:image/png;base64,A)":                            "background-image: url(data:image/png;base64,A)",
 	} {
 		if got := lowered(in, false); got != want {
 			t.Errorf("%s\n\tis %q, want %q", in, got, want)

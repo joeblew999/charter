@@ -23,6 +23,9 @@ import (
 //	charter run mail:sent              the newest message the local Worker sent: its words, and its page opened
 //	charter run mail:sent ada@x.org    the newest one to that address
 //	charter run mail:sent --all        every message there is, newest first, one line each
+//	charter run mail:sent --send you@example.org
+//	                                   the newest message, sent for real to that address from the app's own
+//	                                   domain: how it looks in a mail program, with nothing deployed
 
 // sentMail is one message wrangler kept.
 type sentMail struct {
@@ -36,15 +39,19 @@ type sentMail struct {
 }
 
 func mailSent(p *project.Project, args []string) {
-	all, to := false, ""
-	for _, arg := range args {
+	all, to, real := false, "", ""
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
 		switch {
 		case arg == "--all":
 			all = true
+		case arg == "--send" && i+1 < len(args) && strings.Contains(args[i+1], "@"):
+			i++
+			real = args[i]
 		case strings.Contains(arg, "@") && to == "":
 			to = arg
 		default:
-			check(errors.New("usage: charter run mail:sent [address] [--all]   (what the Worker on this machine sent: under charter dev, nothing leaves it)"))
+			check(errors.New("usage: charter run mail:sent [address] [--all] [--send <address>]   (what the Worker on this machine sent: under charter dev, nothing leaves it)"))
 		}
 	}
 	files, _ := filepath.Glob(filepath.Join(p.Root, ".wrangler", "tmp", "email", "*", "email", "*.eml"))
@@ -66,6 +73,10 @@ func mailSent(p *project.Project, args []string) {
 		return
 	}
 	m := sent[0]
+	if real != "" {
+		sendForReal(p, m, real)
+		return
+	}
 	say("From:    %s\nTo:      %s\nSubject: %s\n\n%s", m.from, m.to, m.subject, strings.TrimSpace(m.text))
 	dir := filepath.Join(p.Root, ".charter", "sent")
 	check(os.MkdirAll(dir, 0o755))
@@ -149,4 +160,40 @@ func readSent(file string) (sentMail, bool) {
 		}
 	}
 	return m, true
+}
+
+// sendForReal sends a message the local Worker kept to a real address, as it stands, from the app's own domain:
+// Cloudflare's Email Sending, asked by wrangler from this machine. It is how a message is looked at in a mail
+// program (Gmail, Outlook) while it is being worked on, with nothing deployed. Its links still lead to this
+// machine, where it was made.
+func sendForReal(p *project.Project, m sentMail, to string) {
+	host := ownAddress(p, "")
+	if host == "" {
+		check(errors.New(`a message is sent from the app's own domain, and wrangler.jsonc names none: "routes": [{ "pattern": "notes.example.com", "custom_domain": true }]`))
+	}
+	from := "sign-in@" + host
+	raw, err := os.ReadFile(m.source)
+	check(err)
+	head, body, _ := strings.Cut(strings.ReplaceAll(string(raw), "\r\n", "\n"), "\n\n")
+	var lines []string
+	for _, line := range strings.Split(head, "\n") {
+		switch name, _, _ := strings.Cut(line, ":"); strings.ToLower(name) {
+		case "from":
+			// Whom it is from as the app wrote it, at the address it has deployed.
+			display, _, _ := strings.Cut(strings.TrimSpace(strings.TrimPrefix(line, name+":")), "<")
+			line = "From: " + display + "<" + from + ">"
+		case "to":
+			line = "To: <" + to + ">"
+		case "message-id":
+			continue // Cloudflare gives it one of the domain it is sent from
+		}
+		lines = append(lines, line)
+	}
+	dir := filepath.Join(p.Root, ".charter", "sent")
+	check(os.MkdirAll(dir, 0o755))
+	file := filepath.Join(dir, "to-send.eml")
+	check(os.WriteFile(file, []byte(strings.ReplaceAll(strings.Join(lines, "\n")+"\n\n"+body, "\n", "\r\n")), 0o600))
+	defer os.Remove(file)
+	check(cloudflare(p, []string{"email", "sending", "send-raw", "--from", from, "--to", to, "--mime-file", file}, nil))
+	say("✓ %q was sent to %s from %s: look at it there. Its links lead to this machine, where it was made.", m.subject, to, from)
 }

@@ -24,11 +24,49 @@ func lowered(style string, rtl bool) string {
 		if strings.Contains(value, "var(") || strings.Contains(value, "calc(") || strings.Contains(value, "color-mix(") || strings.Contains(value, "oklch(") {
 			continue
 		}
+		// A length of the window it is read in is a browser's to work out.
+		if viewport.MatchString(value) {
+			continue
+		}
 		for _, side := range sides(name, rtl) {
 			out = append(out, side+": "+value)
 		}
 	}
-	return strings.Join(out, "; ")
+	return strings.Join(button(out), "; ")
+}
+
+var viewport = regexp.MustCompile(`\d(?:svh|dvh|lvh|vh|svw|dvw|lvw|vw)\b`)
+
+// button says what sits in a line with a height of its own (a button, a badge) in the way every mail program
+// draws: a block in the line, with its words set in the middle of its height by the height of their line. As
+// the page has it (a row that centres what is in it) only some do.
+func button(declarations []string) []string {
+	height, inline := "", false
+	for _, d := range declarations {
+		switch name, value, _ := strings.Cut(d, ": "); {
+		case name == "display" && value == "inline-flex":
+			inline = true
+		case name == "height":
+			height = value
+		}
+	}
+	if !inline {
+		return declarations
+	}
+	out := declarations[:0:0]
+	for _, d := range declarations {
+		switch name, _, _ := strings.Cut(d, ": "); {
+		case name == "display":
+			out = append(out, "display: inline-block")
+		case name == "line-height" && height != "":
+		default:
+			out = append(out, d)
+		}
+	}
+	if height != "" {
+		out = append(out, "line-height: "+height)
+	}
+	return out
 }
 
 // declarations splits a style at its semicolons, but not at one inside brackets or a quoted string.

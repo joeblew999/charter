@@ -150,7 +150,10 @@ Nothing here needs a deploy to work on. Under `charter dev` and `charter test` e
 ```sh
 go tool charter run mail:sent              # the newest message the Worker here sent: its words, and its page opened in your browser
 go tool charter run mail:sent --all        # every message it has kept, newest first
+go tool charter run mail:sent --send you@example.org   # the newest, sent for real from the app's own domain
 ```
+
+The last is how a message is looked at in a mail program (Gmail, Outlook) while it is worked on: wrangler hands the message the local Worker made to Cloudflare from your machine, as it stands. Its links still lead to your machine.
 
 So what a message says and how it looks is seen a moment after the app sent it, and a PDF that went with it is opened too. A test reads the same files (`apptest.Mailed`, `apptest.MailedPage`).
 
