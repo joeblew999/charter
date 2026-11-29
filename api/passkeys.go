@@ -398,7 +398,10 @@ func keep(r *http.Request, accounts Accounts, userID string, credential *webauth
 	if err != nil {
 		return err
 	}
-	return accounts.AddPasskey(r.Context(), userID, protocol.URLEncodedBase64(credential.ID).String(), string(kept), deviceName(r.UserAgent()))
+	// Every value of the header, joined: workers-go hands Go a header split at its commas, and a browser's
+	// User-Agent has one ("(KHTML, like Gecko)"), so the first value alone stops before the browser's name.
+	agent := strings.Join(r.Header.Values("User-Agent"), ", ")
+	return accounts.AddPasskey(r.Context(), userID, protocol.URLEncodedBase64(credential.ID).String(), string(kept), deviceName(agent))
 }
 
 // signIn issues a session for who and gives it to the browser.

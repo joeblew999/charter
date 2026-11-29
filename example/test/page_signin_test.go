@@ -516,10 +516,10 @@ func TestAnAddressGetsSomeoneBackIn(t *testing.T) {
 	second.Click("#sign-up button[type=submit]")
 	second.WaitText("#role", "member")
 
-	// Two passkeys now, each with the day it was made; the one on the device that is gone is taken away, and the
-	// last one stays.
+	// Two passkeys now, each named by the browser that made it; the one on the device that is gone is taken away,
+	// and the last one stays.
 	second.Open(at(screens.AccountPage{}))
-	second.WaitText("#passkeys", "20")
+	second.WaitText("#passkeys", "Chrome")
 	if n := second.JS(`String(document.querySelectorAll("#passkeys [data-remove]").length)`); n != "2" {
 		t.Fatalf("the account lists %s passkeys that can be taken away, want 2", n)
 	}
