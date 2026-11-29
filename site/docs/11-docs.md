@@ -56,7 +56,7 @@ What the app *has* is already written down once, in the files that make it. char
 
 A page is there when its source is: an app with no API has no API page. Nobody keeps them in step, because there is nothing to keep: rename a column and the database's page has the new name at the next save. They are pages like any other: listed, searched, given to language models as Markdown, and their "edit" link goes to the file they are written from. Link to one by its address: `[the API](reference-api)`.
 
-[The example's](https://github.com/joeblew999/charter/tree/main/example) are live: [its API](https://charter-example.gedw99.workers.dev/docs/reference-api), [its database](https://charter-example.gedw99.workers.dev/docs/reference-database), [what it is bound to](https://charter-example.gedw99.workers.dev/docs/reference-bindings).
+[The example's](https://github.com/joeblew999/charter/tree/main/example) are live: [its API](https://charter-example.ubuntusoftware.net/docs/reference-api), [its database](https://charter-example.ubuntusoftware.net/docs/reference-database), [what it is bound to](https://charter-example.ubuntusoftware.net/docs/reference-bindings).
 
 charter's own site has none of the first two, and says so: it has no API and no database. Its pages explain how charter works; for what an app made with it looks like, they point at the example.
 

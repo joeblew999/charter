@@ -77,7 +77,7 @@ func (c *Client) List(
 			c.options.Environment,
 			"Base",
 		),
-		"https://charter-example.gedw99.workers.dev",
+		"https://charter-example.ubuntusoftware.net",
 	)
 	endpointURL := baseURL + "/api/notes"
 	queryParams, err := internal.QueryValues(request)
@@ -186,7 +186,7 @@ func (c *Client) Watch(
 			c.options.Environment,
 			"Base",
 		),
-		"https://charter-example.gedw99.workers.dev",
+		"https://charter-example.ubuntusoftware.net",
 	)
 	endpointURL := baseURL + "/api/notes/watch"
 	queryParams, err := internal.QueryValues(request)

@@ -398,7 +398,7 @@ func keep(r *http.Request, accounts Accounts, userID string, credential *webauth
 	if err != nil {
 		return err
 	}
-	return accounts.AddPasskey(r.Context(), userID, protocol.URLEncodedBase64(credential.ID).String(), string(kept))
+	return accounts.AddPasskey(r.Context(), userID, protocol.URLEncodedBase64(credential.ID).String(), string(kept), deviceName(r.UserAgent()))
 }
 
 // signIn issues a session for who and gives it to the browser.

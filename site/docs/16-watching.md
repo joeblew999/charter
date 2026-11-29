@@ -96,7 +96,7 @@ go tool charter run load                                     # wrangler dev: how
 ```
 
 ```
-https://charter-example.gedw99.workers.dev: 30 pages asked 20 at once for 10s, with 10 streams held open
+https://charter-example.ubuntusoftware.net: 30 pages asked 20 at once for 10s, with 10 streams held open
 3,326 requests, 330 a second: half answered within 37ms, 99% within 503ms
 ✓ every request was answered
 charter-example, while it was loaded: 3,222 requests

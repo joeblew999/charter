@@ -12,10 +12,12 @@ package apptest
 import (
 	"bufio"
 	"context"
+	"encoding/base64"
 	"io"
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -133,4 +135,45 @@ func Events(t testing.TB, path string, header http.Header) (next func() string) 
 			return ""
 		}
 	}
+}
+
+// Mailed is the link in the newest message the local Worker sent to an address, as a path of the app: for a test of
+// what an app sends (a way back in, a confirmation). wrangler dev sends nothing: it keeps each message as a file
+// under the app's .wrangler, which is where this reads it. A deployed Worker's mail goes to its reader alone.
+func Mailed(t testing.TB, to string) string {
+	t.Helper()
+	root, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for ; ; root = filepath.Dir(root) {
+		if _, err := os.Stat(filepath.Join(root, "wrangler.jsonc")); err == nil {
+			break
+		}
+		if root == filepath.Dir(root) {
+			t.Fatal("no wrangler.jsonc above the test: where the app's mail is kept is not known")
+		}
+	}
+	link := regexp.MustCompile(`https?://[^/\s]+(/\S+)`)
+	for start := time.Now(); time.Since(start) < 10*time.Second; time.Sleep(100 * time.Millisecond) {
+		files, _ := filepath.Glob(filepath.Join(root, ".wrangler", "tmp", "email", "*", "email", "*.eml"))
+		newest, found := time.Time{}, ""
+		for _, file := range files {
+			info, err := os.Stat(file)
+			raw, _ := os.ReadFile(file)
+			head, body, _ := strings.Cut(string(raw), "\r\n\r\n")
+			if err != nil || !strings.Contains(head, "To: <"+to+">") || !info.ModTime().After(newest) {
+				continue
+			}
+			text, _ := base64.StdEncoding.DecodeString(strings.ReplaceAll(body, "\r\n", ""))
+			if m := link.FindStringSubmatch(string(text)); m != nil {
+				newest, found = info.ModTime(), m[1]
+			}
+		}
+		if found != "" {
+			return found
+		}
+	}
+	t.Fatalf("the Worker sent no message with a link to %s", to)
+	return ""
 }

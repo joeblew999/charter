@@ -7,7 +7,7 @@ engines, in one Worker.
 
 **The docs:** https://charter.gedw99.workers.dev/docs/
 
-**The example, running:** https://charter-example.gedw99.workers.dev
+**The example, running:** https://charter-example.ubuntusoftware.net
 
 Both are charter apps in this repository. [`site/`](site) is the docs: the Markdown in [`site/docs/`](site/docs),
 which is where to read them on GitHub. [`example/`](example) is the one app that uses all of charter: its notes are

@@ -202,6 +202,7 @@ func devWorker() {
 		check(err)
 		// --test-scheduled: a Cron Trigger can be fired by hand, GET /__scheduled?cron=*+*+*+*+*
 		args := []string{"dev", "--port", port, "--inspector-port", strconv.Itoa(inspector), "--show-interactive-dev-session=false", "--test-scheduled"}
+		args = append(args, here(port)...)
 		vite := os.Getenv("VITE_DEV_URL")
 		if vite != "" {
 			args = append(args, "--var", "VITE_DEV_URL:"+vite)

@@ -48,7 +48,7 @@ func (r *RawClient) Hello(
 			r.options.Environment,
 			"Base",
 		),
-		"https://charter-example.gedw99.workers.dev",
+		"https://charter-example.ubuntusoftware.net",
 	)
 	endpointURL := baseURL + "/api/hello"
 	headers := internal.MergeHeaders(

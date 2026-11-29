@@ -30,7 +30,7 @@ func (Home) Shared() bool { return true }
 // Where the site points: the repository, and the example running.
 const (
 	Repo    = "https://github.com/joeblew999/charter"
-	Example = "https://charter-example.gedw99.workers.dev"
+	Example = "https://charter-example.ubuntusoftware.net"
 )
 
 // start is the three commands that make a new app.

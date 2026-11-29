@@ -105,7 +105,7 @@
   },
   "servers": {
     "production": {
-      "host": "charter-example.gedw99.workers.dev",
+      "host": "charter-example.ubuntusoftware.net",
       "protocol": "wss"
     }
   }

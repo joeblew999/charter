@@ -13,7 +13,7 @@ An app has one answer to "who is asking, and may they?", for its pages and for i
 | Before a push | `check` | a scope is made only where it is declared; your schema still has the sign-in's tables as charter uses them; the role new people get is one of your roles |
 | Before a push | `test` | signing up and in with a passkey in a real browser, as each role, on the pages and through the API |
 
-**Checked before the app runs:** every scope a page, an operation or a rule names (a scope is a value: a misspelt one does not compile); the tables charter's sign-in reads and writes.
+**Checked before the app runs:** every scope a page, an operation or a rule names (a scope is a value: a misspelt one does not compile); the tables charter's sign-in reads and writes, column by column.
 
 **Not checked until it runs:** that a role grants what you meant it to, which is your decision and what the tests of each role are for. A role's name is still a word (`"moderator"`): only the one new people get is checked, when the app starts.
 
@@ -168,7 +168,7 @@ People sign in with a passkey: the device keeps the key and asks its owner (a fi
 go tool charter add screen:sign-in
 ```
 
-That brings the sign-in page, the account page, the people page and their routes, built from your app's gsxui components, and writes four tables into `db/schema.sql`: users, their passkeys, their tokens, and sign-ins that were started.
+That brings the sign-in page, the account page, the people page and their routes, built from your app's gsxui components, and writes four tables into `db/schema.sql`: users, their passkeys, their tokens, and what was started and not finished (a sign-in, an invitation, a device link, a confirmation).
 
 ```go
 // pages/pages.go
@@ -191,7 +191,7 @@ Someone signed in has a session: a token the app issued, kept by their browser a
 At the foot of the account page someone can delete their account: asked twice, the second time with what goes. Their passkeys, sessions and tokens go with it, and so does what your app keeps of theirs, which you say once:
 
 ```go
-charter.People{Name: "Notes", Accounts: charter.D1Accounts(env.DB), Roles: Roles, Role: "member", Leaving: Leaving},
+charter.People{Name: "Notes", Accounts: charter.D1Accounts(env.DB), Roles: Roles, Role: "member", Leaving: Leaving, Mail: env.MAIL},
 ```
 
 The example takes away the notes they wrote, what the activity page recorded of those, and the files they attached. Only the person can do this, signed in on the page: a program with one of their tokens cannot.
@@ -202,13 +202,16 @@ A passkey belongs to a host name. Under `charter dev` that is `localhost`; an IP
 
 A passkey stays with the device that made it, or with the devices of one maker: Apple's keychain takes it to that person's other Apple devices, Google's to their Android phones and their Chrome, and one a Windows computer made is usually that computer's alone. So someone who signed up on a Windows computer has nothing to sign in with on their iPhone, and an account that could only ever have the passkey it was made with would be an account for one device.
 
-An account has as many passkeys as it has been given devices:
+An account has as many passkeys as it has been given devices, and there is a way to the next one from wherever someone is:
 
 | Where they are | What they do | What happens |
 |---|---|---|
 | Signed in on one device, wanting another | "Another device" on their account page makes a link; they open it on the other device (Share hands it to the phone's own share sheet) | That device makes a passkey of its own for the account, and is signed in |
 | At a computer that is not theirs, phone in hand | Sign in, and choose the phone in the browser's own dialog (a QR code) | Signed in with the phone's passkey; nothing is kept on the computer |
-| With no device left | An admin presses the key on their row of the people page, or you run `people:device` | The same link, made for them: it is shown once, to hand to them |
+| With no device left, having given an address | "No device to sign in with?" on the sign-in page, and their address | The same link, sent to that address |
+| With no device left, and no address | An admin presses the key on their row of the people page, or you run `people:device` | The same link, made for them: it is shown once, to hand to them |
+
+The account page lists the account's passkeys, each with the browser and the system that made it ("Chrome, Windows"), the day it was made and the day it last signed in. One on a device that is gone is taken away there. The last one stays: without it there is no signing in, and an account is deleted as a whole.
 
 ```sh
 go tool charter run people:device Ada              # under charter dev
@@ -217,7 +220,20 @@ go tool charter run people:device Ada --deployed   # on the deployed Worker
 
 A device link is kept as an invitation is: by the SHA-256 of its code, once, for an hour. Whoever opens it is signed in as that person, so it is shown once, to whoever asked for it, and an admin who makes one for someone else can be them: that is what a way back in is, and why only whoever may manage people has it. A device that already holds a passkey of the account says so and makes no second.
 
-No address is asked for and no email is sent. A code by email makes the mailbox the way into every account and needs a domain to send from, which an app at `workers.dev` does not have; the link does the same job with what the app already has.
+### An address to get back in by
+
+Someone may give an email address on their account page ("A way back in"). It is for one thing: with no device left, the link is sent there. It is no name to sign in with, the sign-in page never asks for it first, and it is shown to no one, an admin included.
+
+| What | How |
+|---|---|
+| The address is theirs | A confirmation goes to it, and it is kept once its link is opened. An address mistyped would otherwise be a stranger's way in |
+| Nobody learns whose address is known | The sign-in page answers the same for an address someone gave and for one nobody did |
+| Nobody fills an inbox from here | One confirmation and one way back in go to an address in five minutes |
+| The message is in their language | It is written by the sign-in screen, from the app's catalogs, in the language of the page that sent it |
+
+The app sends it through its `send_email` binding, which you hand to its people: `Mail: env.MAIL`, in the line above that says what the app's people are. It writes from `sign-in@` the name it is served under, so this is there once the app is on [a domain of its own](10-deploy.md#your-own-domain), which `charter deploy` has Cloudflare send mail for. Under `workers.dev` an app has no address to write from: the account page has no such panel, and the sign-in page says to ask whoever runs the app.
+
+In a test, what the app sent is read where wrangler dev keeps it: `apptest.Mailed(t, address)` is the link in the newest message to an address. The example's `TestAnAddressGetsSomeoneBackIn` goes the whole way: an address given and confirmed, a link asked for from a browser that has never been there, and the old passkey taken away.
 
 ## Testing it
 
@@ -235,5 +251,5 @@ Every client Fern generates is run against the Worker itself (`go tool charter p
 
 ## What is left to you
 
-- **Taking one passkey away.** An account's passkeys are not listed, and one on a device that was lost stays good until the account is deleted. A lost device is locked by its owner's finger, face or PIN, which is what a passkey asks for.
+- **Someone with no device, no address and no admin to ask.** There is nothing of theirs left to know them by. Say so where people sign up, if your app's people would not think to give an address.
 - **More than one role each, groups, teams.** A person has one role. Anything richer is your app's own tables and its own rule, written as `MayRemove` is.

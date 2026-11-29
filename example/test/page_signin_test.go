@@ -1,6 +1,7 @@
 package test
 
 import (
+	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -466,6 +467,74 @@ func TestAnAdminGivesSomeoneAWayBackIn(t *testing.T) {
 	found.WaitText("h1", "Lost my phone")
 	found.Click("#sign-up button[type=submit]")
 	found.WaitText("#role", "member")
+}
+
+// Someone gives an address to get back in by, which is kept once its mailbox answered. With no device left they ask
+// for a link on the sign-in page, open it on a new device, and are in: that device has a passkey of the account,
+// and the one that is gone is taken away. An address nobody gave is answered the same, and sent nothing.
+func TestAnAddressGetsSomeoneBackIn(t *testing.T) {
+	t.Parallel()
+	if !apptest.Local() {
+		t.Skip("what the app sends is read where wrangler dev keeps it")
+	}
+	name := "No phone left"
+	address := fmt.Sprintf("no-phone-%d@example.com", time.Now().UnixNano())
+	first := apptest.Browser(t)
+	first.SignUp(at(screens.SignInPage{}), name)
+	first.Open(at(screens.AccountPage{}))
+	first.Type(el(screens.AccountPage.Recovery)+` input[name=email]`, address)
+	first.Click(el(screens.AccountPage.Recovery) + ` button[type=submit]`)
+	first.WaitText("#recovery-pending", address)
+	confirm := apptest.Mailed(t, address)
+	first.Open(at(screens.AccountPage{}))
+	if strings.Contains(first.Text(el(screens.AccountPage.Recovery)), address) {
+		t.Error("an address is kept before its mailbox answered")
+	}
+	first.Open(confirm)
+	first.WaitText("#email-confirmed", name)
+	first.Open(at(screens.AccountPage{}))
+	first.WaitText("#recovery-email", address)
+
+	// Another browser, with an authenticator of its own and no passkey of theirs.
+	second := apptest.Browser(t)
+	second.Open(at(screens.SignInPage{}))
+	second.Type(el(screens.SignInPage.Recover)+` input[name=email]`, "nobody-"+address)
+	second.Click(el(screens.SignInPage.Recover) + ` button[type=submit]`)
+	said := second.Text("#recover-sent")
+	second.Open(at(screens.SignInPage{}))
+	second.Type(el(screens.SignInPage.Recover)+` input[name=email]`, address)
+	second.Click(el(screens.SignInPage.Recover) + ` button[type=submit]`)
+	if again := second.Text("#recover-sent"); again != said {
+		t.Errorf("the page tells whose address is known: %q for one nobody gave, %q for one someone did", said, again)
+	}
+	link := apptest.Mailed(t, address)
+	if link == confirm {
+		t.Fatal("no way back in was sent")
+	}
+	second.Open(link)
+	second.WaitText("h1", name)
+	second.Click("#sign-up button[type=submit]")
+	second.WaitText("#role", "member")
+
+	// Two passkeys now, each with the day it was made; the one on the device that is gone is taken away, and the
+	// last one stays.
+	second.Open(at(screens.AccountPage{}))
+	second.WaitText("#passkeys", "20")
+	if n := second.JS(`String(document.querySelectorAll("#passkeys [data-remove]").length)`); n != "2" {
+		t.Fatalf("the account lists %s passkeys that can be taken away, want 2", n)
+	}
+	second.JS(`(window.confirm = function () { return true }, "")`)
+	second.Click("#passkeys [data-remove]")
+	for start := time.Now(); second.JS(`String(document.querySelectorAll("#passkeys li").length)`) != "1"; time.Sleep(50 * time.Millisecond) {
+		if time.Since(start) > 10*time.Second {
+			t.Fatal("the passkey was not taken away")
+		}
+	}
+	if n := second.JS(`String(document.querySelectorAll("#passkeys [data-remove]").length)`); n != "0" {
+		t.Error("someone's last passkey can be taken away")
+	}
+	// The account is the second browser's to delete now: the first one's passkey is gone.
+	second.Leave(at(screens.SignInPage{}))
 }
 
 // An admin makes an invitation on the people page and shares it: the button hands the link to the device's share

@@ -19,7 +19,7 @@ A charter app runs on Cloudflare and nowhere else. Locally that is `wrangler dev
 
 ## See it running
 
-[The example](https://charter-example.gedw99.workers.dev) is one app that uses all of charter: its notes are the live feed, people sign in with a passkey and have roles, and each thing Cloudflare gives a Worker does one job in it, on a page of its own. Its source is [`example/`](https://github.com/joeblew999/charter/tree/main/example) in charter's repository, and it is what `charter create` copies.
+[The example](https://charter-example.ubuntusoftware.net) is one app that uses all of charter: its notes are the live feed, people sign in with a passkey and have roles, and each thing Cloudflare gives a Worker does one job in it, on a page of its own. Its source is [`example/`](https://github.com/joeblew999/charter/tree/main/example) in charter's repository, and it is what `charter create` copies.
 
 This site is a charter app too: [`site/`](https://github.com/joeblew999/charter/tree/main/site), a front page and these docs, which are Markdown files in its `docs/` folder. The pages that show them are charter's own, the same ones [your app's docs](11-docs.md) get.
 
@@ -61,6 +61,6 @@ The docs follow what a developer does, in order: start an app, write it beside `
 
 These pages explain charter. For what an app has, look at the example, whose reference pages nobody wrote: charter writes them from the app itself.
 
-- [Its API](https://charter-example.gedw99.workers.dev/docs/reference-api), from its contract.
-- [Its database](https://charter-example.gedw99.workers.dev/docs/reference-database), from its schema and queries.
-- [What its Worker is bound to](https://charter-example.gedw99.workers.dev/docs/reference-bindings), from `wrangler.jsonc`.
+- [Its API](https://charter-example.ubuntusoftware.net/docs/reference-api), from its contract.
+- [Its database](https://charter-example.ubuntusoftware.net/docs/reference-database), from its schema and queries.
+- [What its Worker is bound to](https://charter-example.ubuntusoftware.net/docs/reference-bindings), from `wrangler.jsonc`.

@@ -1,7 +1,7 @@
 # The example
 
 The one app that uses all of charter, and what `go tool charter create` copies. Deployed at
-https://charter-example.gedw99.workers.dev. charter's docs: https://charter.gedw99.workers.dev/docs/.
+https://charter-example.ubuntusoftware.net. charter's docs: https://charter.gedw99.workers.dev/docs/.
 
 `npm install` at the repo's top, then here:
 

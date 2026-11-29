@@ -48,6 +48,10 @@ type People struct {
 	// Leaving is what the app does when someone deletes their account (Auth.Leave), before the account goes: its
 	// own rows that are theirs, such as what they wrote. An error keeps the account.
 	Leaving func(ctx context.Context, who Person) error
+	// Mail is what the app sends email through (env.MAIL, its send_email binding): with it, someone who gave an
+	// address is sent a way back in when they have no device left (recovery.go). Without it, an admin gives them
+	// one.
+	Mail Sender
 }
 
 // scopes are what a role may do; a role that is no longer one of them is the one new people get.
@@ -112,9 +116,17 @@ type Accounts interface {
 	SetRole(ctx context.Context, id, role string) error
 	// Remove takes a user away, with their passkeys, sessions and tokens.
 	Remove(ctx context.Context, id string) error
-	// Passkeys are a user's passkeys, each as it was kept; AddPasskey keeps one, and again when it was used.
+	// Passkeys are a user's passkeys, each as it was kept; AddPasskey keeps one under the name its device is known
+	// by, and again when it was used. PasskeyList is them as their owner sees them; RemovePasskey takes one away.
 	Passkeys(ctx context.Context, userID string) ([]string, error)
-	AddPasskey(ctx context.Context, userID, id, credential string) error
+	AddPasskey(ctx context.Context, userID, id, credential, name string) error
+	PasskeyList(ctx context.Context, userID string) ([]Passkey, error)
+	RemovePasskey(ctx context.Context, userID, id string) error
+	// Email is the address a user gets back in by ("" none), SetEmail keeps it ("" forgets it), and ByEmail is
+	// whoever gets back in by one.
+	Email(ctx context.Context, userID string) (string, error)
+	SetEmail(ctx context.Context, userID, email string) error
+	ByEmail(ctx context.Context, email string) ([]Person, error)
 	// Issue keeps a token's hash for a user; Tokens are those a user made for programs; Revoke takes one away
 	// (a session by its hash, a program's token by its id).
 	Issue(ctx context.Context, userID, kind, name, hash string, scopes []string, expires time.Time) error
@@ -225,6 +237,14 @@ func NewAuth(setting func(name string) string, trusted ...Trusted) *Auth {
 		}
 	}
 	return &Auth{g: g, people: g.people}
+}
+
+// Name is what the app's People call it: what a passkey is kept under, and whom its mail is from.
+func (a *Auth) Name() string {
+	if a.people == nil {
+		return ""
+	}
+	return a.people.Name
 }
 
 // Caller is who the request comes from: the request arg a page's Props asks for by its type. A request with no
@@ -391,8 +411,58 @@ func (a d1Accounts) Passkeys(_ context.Context, userID string) ([]string, error)
 	return accounts.Passkeys(a.db, userID)
 }
 
-func (a d1Accounts) AddPasskey(_ context.Context, userID, id, credential string) error {
-	return accounts.AddPasskey(a.db, id, userID, credential)
+func (a d1Accounts) AddPasskey(_ context.Context, userID, id, credential, name string) error {
+	return accounts.AddPasskey(a.db, id, userID, credential, name)
+}
+
+// moment is a time as SQLite's CURRENT_TIMESTAMP wrote it.
+func moment(at string) time.Time {
+	t, _ := time.Parse("2006-01-02 15:04:05", at)
+	return t
+}
+
+func (a d1Accounts) PasskeyList(_ context.Context, userID string) ([]Passkey, error) {
+	rows, err := accounts.PasskeyList(a.db, userID)
+	out := make([]Passkey, len(rows))
+	for i, row := range rows {
+		out[i] = Passkey{ID: row.ID, Name: row.Name, Created: moment(row.CreatedAt)}
+		if row.UsedAt != nil {
+			out[i].Used = moment(*row.UsedAt)
+		}
+	}
+	return out, err
+}
+
+func (a d1Accounts) RemovePasskey(_ context.Context, userID, id string) error {
+	n, err := accounts.RemovePasskey(a.db, userID, id)
+	if err == nil && n == 0 {
+		return ErrNoAccount
+	}
+	return err
+}
+
+func (a d1Accounts) Email(_ context.Context, userID string) (string, error) {
+	email, err := accounts.Email(a.db, userID)
+	if email == nil {
+		return "", none(err)
+	}
+	return *email, none(err)
+}
+
+func (a d1Accounts) SetEmail(_ context.Context, userID, email string) error {
+	if email == "" {
+		return accounts.SetEmail(a.db, nil, userID)
+	}
+	return accounts.SetEmail(a.db, &email, userID)
+}
+
+func (a d1Accounts) ByEmail(_ context.Context, email string) ([]Person, error) {
+	rows, err := accounts.PeopleByEmail(a.db, &email)
+	out := make([]Person, len(rows))
+	for i, row := range rows {
+		out[i] = Person{ID: row.ID, Name: row.Name, Role: row.Role}
+	}
+	return out, err
 }
 
 func (a d1Accounts) Issue(_ context.Context, userID, kind, name, hash string, scopes []string, expires time.Time) error {

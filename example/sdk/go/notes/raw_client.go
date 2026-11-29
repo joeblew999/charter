@@ -49,7 +49,7 @@ func (r *RawClient) Create(
 			r.options.Environment,
 			"Base",
 		),
-		"https://charter-example.gedw99.workers.dev",
+		"https://charter-example.ubuntusoftware.net",
 	)
 	endpointURL := baseURL + "/api/notes"
 	headers := internal.MergeHeaders(
@@ -101,7 +101,7 @@ func (r *RawClient) Delete(
 			r.options.Environment,
 			"Base",
 		),
-		"https://charter-example.gedw99.workers.dev",
+		"https://charter-example.ubuntusoftware.net",
 	)
 	endpointURL := internal.EncodeURL(
 		baseURL+"/api/notes/%v",

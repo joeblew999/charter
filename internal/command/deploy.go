@@ -64,6 +64,8 @@ func Deploy(args []string) {
 	if whole {
 		handOver(p, envName)
 	}
+	// The app's address, and what follows from it (address.go).
+	addressed(p, envName)
 	// The Go Worker first (split.go): the Worker in front hands it what it does not keep, so it is there before.
 	var said bytes.Buffer
 	check(cloudflareTo(&said, p, append([]string{"deploy"}, env...), args))

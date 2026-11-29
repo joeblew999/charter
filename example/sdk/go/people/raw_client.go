@@ -48,7 +48,7 @@ func (r *RawClient) List(
 			r.options.Environment,
 			"Base",
 		),
-		"https://charter-example.gedw99.workers.dev",
+		"https://charter-example.ubuntusoftware.net",
 	)
 	endpointURL := baseURL + "/api/people"
 	headers := internal.MergeHeaders(
@@ -98,7 +98,7 @@ func (r *RawClient) SetRole(
 			r.options.Environment,
 			"Base",
 		),
-		"https://charter-example.gedw99.workers.dev",
+		"https://charter-example.ubuntusoftware.net",
 	)
 	endpointURL := internal.EncodeURL(
 		baseURL+"/api/people/%v/role",

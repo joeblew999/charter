@@ -105,6 +105,29 @@ device_add_intro = "Your device makes a passkey and keeps it. From then on you s
 device_add_button = "Add this device"
 device_has = "This device already has a passkey for this account: sign in with it."
 person_device = "A link for {name} to sign in on a new device"
+# Getting back in with no device: the sign-in page's form, the account page's address and list of passkeys, and
+# the two messages the app sends ({app} is the app's name, {name} a person's, {address} an email address).
+recover = "No device to sign in with?"
+recover_ask = "Ask whoever runs this app for a link: it adds the device that opens it to your account."
+recover_intro = "If you gave an address on your account page, a link is sent there. It adds the device that opens it to your account."
+recover_send = "Send me a link"
+recover_sent = "If an account gets back in by that address, a link is on its way. It works once, within the hour."
+email = "Email address"
+email_confirmed = "The address is confirmed: {name} can get back in by it."
+recovery = "A way back in"
+recovery_intro = "With no device left to sign in with, you are sent a link at this address. It is used for nothing else and shown to no one."
+recovery_add = "Send a confirmation"
+recovery_pending = "Open the link sent to {address} to confirm it is yours."
+recovery_wait = "A message went there a moment ago. Try again in a few minutes."
+remove = "Remove"
+passkey = "A passkey"
+passkey_used = "Last used"
+passkey_remove_confirm = "Remove this passkey? The device that has it can no longer sign in with it."
+mail_recover_subject = "Sign in to {app}"
+mail_recover_text = "Open this link on the device you want to sign in with. It adds that device to the account of {name}. It works once, within the hour."
+mail_ignore = "If you did not ask for this, ignore this message: nothing changes."
+mail_confirm_subject = "Confirm your address for {app}"
+mail_confirm_text = "Open this link to confirm that {name} gets back in by this address."
 
 # The admin screen: its pages' names and what each says it is, then the words of its rows. "set" and "not set" are
 # of a variable or a secret; "answers", "does not answer" and "bound" are of a binding that was asked one small thing.

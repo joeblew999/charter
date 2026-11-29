@@ -46,14 +46,17 @@ CREATE TABLE users (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
   role TEXT NOT NULL, -- was: scopes
-  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  email TEXT
 );
 
 CREATE TABLE passkeys (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL REFERENCES users (id),
   credential TEXT NOT NULL,
-  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  name TEXT NOT NULL DEFAULT '',
+  used_at TEXT
 );
 
 CREATE TABLE tokens (
@@ -74,7 +77,7 @@ CREATE TABLE ceremonies (
 );
 ```
 
-What the example's database has, every table, column and statement, is [a page of its docs](https://charter-example.gedw99.workers.dev/docs/reference-database) that charter writes from this file. Your app gets the same.
+What the example's database has, every table, column and statement, is [a page of its docs](https://charter-example.ubuntusoftware.net/docs/reference-database) that charter writes from this file. Your app gets the same.
 
 ## With the commands
 
@@ -86,7 +89,7 @@ What the example's database has, every table, column and statement, is [a page o
 | Before a push | `check --fix` | writes the migration (`--drop` for one that loses data) |
 | You ship | `deploy` | applies the migrations that have not run, before the code that needs them |
 | By hand | `run db:status`, `db:seed`, `db:reset`, `db:execute`, `db:export` | the local database, or the deployed one with `--deployed` |
-| Nothing | | the docs' page of the database is written from these two files: [the example's](https://charter-example.gedw99.workers.dev/docs/reference-database) |
+| Nothing | | the docs' page of the database is written from these two files: [the example's](https://charter-example.ubuntusoftware.net/docs/reference-database) |
 
 **Checked before the app runs:** every column a statement names and its type; the arguments and rows of its Go function; the API's row, which is the same type; that the migrations are what the schema says.
 

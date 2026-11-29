@@ -118,6 +118,12 @@ How the repo works: the docs, which are `site/docs/*.md`, served by `site/` at h
   the Worker starts. A check that costs seconds does not go into `check`, `test` or `deploy`.
   Workers Logs are on, and `charter run logs --since` reads them. A failure is one
   JSON line with a reference, and never has what a request sent.
+- **An app's address is said once, in `wrangler.jsonc`.** A custom domain among its `routes` is the app's own
+  domain: `charter deploy` makes it `charter.toml`'s `url` and has Cloudflare send mail for it, and the app writes
+  to its people from `sign-in@` that name (`internal/command/address.go`, `api/recovery.go`). Nothing else names
+  the domain, and nothing takes an address to send from. A passkey belongs to the host it was made under, so the
+  domain is chosen before people sign up, and the example is on one. An email address is never a name to sign in
+  with: it is where a way back in is sent, kept once its mailbox answered, and shown to no one.
 - **A resource is its id.** `charter deploy` writes the database's and the KV namespace's ids into
   `wrangler.jsonc` and stops on a renamed bucket or queue (a new, empty one). `charter run delete` takes the whole
   app away, asked twice; nothing on Cloudflare is made or removed by hand.

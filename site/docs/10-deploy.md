@@ -115,9 +115,32 @@ With `--keep-data` the database, namespace, bucket and queue stay, and the file 
 
 Cloudflare never gives a secret back. So while the Worker has a secret that fnox does not, delete stops and names it.
 
+## Your own domain
+
+A new app is at `<name>.<account>.workers.dev`, which Cloudflare gives it for nothing and which is enough to build with. An app people sign in to belongs on a domain of its own, on a zone of your account. It is said once, in `wrangler.jsonc`, as wrangler has it:
+
+```jsonc
+"routes": [{ "pattern": "charter-example.ubuntusoftware.net", "custom_domain": true }],
+```
+
+From that line `charter deploy` does the rest:
+
+| What | Who does it |
+|---|---|
+| The DNS record and the certificate for that name | Cloudflare, as wrangler deploys the Worker in front there |
+| `charter.toml`'s `url` is that address | deploy writes it: the specs, the tests and every command with `--deployed` ask it |
+| Cloudflare sends mail for that name, when the Worker has a `send_email` binding | deploy asks Cloudflare (Email Sending, on the Workers Paid plan), which adds the records |
+| The app writes to its people from `sign-in@` that name | charter, for a way back in and for confirming an address ([another device](14-sign-in.md#another-device)) |
+
+An app made with `charter create` has the line written out and commented, with a name to change.
+
+Choose the domain before people sign up. A passkey belongs to the host name it was made under: people who made theirs at `workers.dev` cannot use them at the domain the app moves to later, and deploy says so when it sees an app with the sign-in screen and no domain, and again as the address changes. Whoever signed up before the move gets back in by a link (`run people:device`).
+
+Under `charter dev` the address is `localhost`, passkeys work there, and mail is not sent: wrangler keeps each message as a file under `.wrangler/` and says where, which is where a test reads it (`apptest.Mailed`).
+
 ## Email
 
-A Worker sends email through its `send_email` binding. To an address verified on your account it sends as it is. To anyone, the domain it sends from is onboarded once (Cloudflare Email Sending, on the Workers Paid plan):
+A Worker sends email through its `send_email` binding. To an address verified on your account it sends as it is. To anyone, the domain it sends from is onboarded once (Cloudflare Email Sending, on the Workers Paid plan). For the app's own domain, deploy does that. For another:
 
 ```sh
 go tool charter run mail                           # the domains that send, in the account
@@ -140,4 +163,4 @@ An environment of `wrangler.jsonc` is deployed with `go tool charter deploy stag
 
 ## Everything Cloudflare gives a Worker
 
-workers-go's own packages work as its docs say (the example's package `built` uses each for one job, with a page that shows it): KV, R2, Queues, D1, Cron Triggers, the Cache API, Durable Objects, sockets and fetch. charter adds what it lacks: D1 as typed rows, rate limits and email. [The example's pages for what it is built with](https://charter-example.gedw99.workers.dev/built/) use each one, each on a page of its own, with a test for each.
+workers-go's own packages work as its docs say (the example's package `built` uses each for one job, with a page that shows it): KV, R2, Queues, D1, Cron Triggers, the Cache API, Durable Objects, sockets and fetch. charter adds what it lacks: D1 as typed rows, rate limits and email. [The example's pages for what it is built with](https://charter-example.ubuntusoftware.net/built/) use each one, each on a page of its own, with a test for each.

@@ -33,6 +33,26 @@ type PasskeysRow struct {
 	Credential string `json:"credential"`
 }
 
+// PasskeyListRow is a row of PasskeyList.
+type PasskeyListRow struct {
+	ID        string  `json:"id"`
+	Name      string  `json:"name"`
+	CreatedAt string  `json:"created_at"`
+	UsedAt    *string `json:"used_at"`
+}
+
+// EmailRow is a row of Email.
+type EmailRow struct {
+	Email *string `json:"email"`
+}
+
+// PeopleByEmailRow is a row of PeopleByEmail.
+type PeopleByEmailRow struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	Role string `json:"role"`
+}
+
 // TokensRow is a row of Tokens.
 type TokensRow struct {
 	ID        int64  `json:"id"`
@@ -151,16 +171,63 @@ func Passkeys(db cloud.DB, userID string) ([]string, error) {
 	return values, err
 }
 
-const qAddPasskey = "INSERT INTO passkeys (id, user_id, credential) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET credential = excluded.credential"
+const qAddPasskey = "INSERT INTO passkeys (id, user_id, credential, name) VALUES (?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET credential = excluded.credential, used_at = CURRENT_TIMESTAMP"
 
-// AddPasskey keeps a passkey, or what it is now when it is kept already.
-func AddPasskey(db cloud.DB, id string, userID string, credential string) error {
-	return cloud.Exec(db, qAddPasskey, id, userID, credential)
+// AddPasskey keeps a passkey under the name its device is known by, or, when it is kept already, what it is now
+// and that it was used.
+func AddPasskey(db cloud.DB, id string, userID string, credential string, name string) error {
+	return cloud.Exec(db, qAddPasskey, id, userID, credential, name)
 }
 
 // AddPasskeyStmt is AddPasskey as a statement of a cloud.Batch.
-func AddPasskeyStmt(id string, userID string, credential string) cloud.Statement {
-	return cloud.Stmt(qAddPasskey, id, userID, credential)
+func AddPasskeyStmt(id string, userID string, credential string, name string) cloud.Statement {
+	return cloud.Stmt(qAddPasskey, id, userID, credential, name)
+}
+
+const qPasskeyList = "SELECT id, name, created_at, used_at FROM passkeys WHERE user_id = ? ORDER BY created_at, id"
+
+// PasskeyList is someone's passkeys as their account page lists them, the first made first.
+func PasskeyList(db cloud.DB, userID string) ([]PasskeyListRow, error) {
+	return cloud.Query[PasskeyListRow](db, qPasskeyList, userID)
+}
+
+const qRemovePasskey = "DELETE FROM passkeys WHERE user_id = ? AND id = ?"
+
+// RemovePasskey takes one of someone's passkeys away, and says whether there was such a one.
+func RemovePasskey(db cloud.DB, userID string, id string) (int64, error) {
+	return cloud.ExecRows(db, qRemovePasskey, userID, id)
+}
+
+// RemovePasskeyStmt is RemovePasskey as a statement of a cloud.Batch.
+func RemovePasskeyStmt(userID string, id string) cloud.Statement {
+	return cloud.Stmt(qRemovePasskey, userID, id)
+}
+
+const qEmail = "SELECT email FROM users WHERE id = ?"
+
+// Email is the address someone gets back in by, when they gave one.
+func Email(db cloud.DB, id string) (*string, error) {
+	row, err := cloud.One[EmailRow](db, qEmail, id)
+	return row.Email, err
+}
+
+const qSetEmail = "UPDATE users SET email = ? WHERE id = ?"
+
+// SetEmail keeps the address someone gets back in by, or none.
+func SetEmail(db cloud.DB, email *string, id string) error {
+	return cloud.Exec(db, qSetEmail, cloud.OrNull(email), id)
+}
+
+// SetEmailStmt is SetEmail as a statement of a cloud.Batch.
+func SetEmailStmt(email *string, id string) cloud.Statement {
+	return cloud.Stmt(qSetEmail, cloud.OrNull(email), id)
+}
+
+const qPeopleByEmail = "SELECT id, name, role FROM users WHERE email = ? ORDER BY created_at, id LIMIT 5"
+
+// PeopleByEmail is whoever gets back in by an address.
+func PeopleByEmail(db cloud.DB, email *string) ([]PeopleByEmailRow, error) {
+	return cloud.Query[PeopleByEmailRow](db, qPeopleByEmail, cloud.OrNull(email))
 }
 
 const qIssueToken = "INSERT INTO tokens (hash, user_id, kind, name, scopes, expires_at) VALUES (?, ?, ?, ?, ?, ?)"

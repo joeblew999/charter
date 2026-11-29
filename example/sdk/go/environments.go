@@ -16,7 +16,7 @@ var Environments = struct {
 	Default Environment
 }{
 	Default: Environment{
-		Base:       "https://charter-example.gedw99.workers.dev",
-		Production: "wss://charter-example.gedw99.workers.dev",
+		Base:       "https://charter-example.ubuntusoftware.net",
+		Production: "wss://charter-example.ubuntusoftware.net",
 	},
 }

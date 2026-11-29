@@ -19,8 +19,10 @@ type fakeAccounts struct {
 		scopes           []string
 		id               int64
 	}
-	next    int64
-	started map[string]string
+	next     int64
+	started  map[string]string
+	passkeys map[string][]Passkey
+	emails   map[string]string
 }
 
 func newFakeAccounts() *fakeAccounts {
@@ -28,7 +30,7 @@ func newFakeAccounts() *fakeAccounts {
 		user, kind, name string
 		scopes           []string
 		id               int64
-	}{}}
+	}{}, passkeys: map[string][]Passkey{}, emails: map[string]string{}}
 }
 
 func (m *fakeAccounts) ByToken(_ context.Context, hash string) (Person, string, []string, error) {
@@ -63,8 +65,38 @@ func (m *fakeAccounts) Person(_ context.Context, id string) (Person, error) {
 	return p, nil
 }
 func (m *fakeAccounts) Create(_ context.Context, p Person) error                 { m.people[p.ID] = p; return nil }
-func (m *fakeAccounts) Passkeys(context.Context, string) ([]string, error)       { return nil, nil }
-func (m *fakeAccounts) AddPasskey(context.Context, string, string, string) error { return nil }
+func (m *fakeAccounts) Passkeys(context.Context, string) ([]string, error) { return nil, nil }
+func (m *fakeAccounts) AddPasskey(_ context.Context, userID, id, _, name string) error {
+	m.passkeys[userID] = append(m.passkeys[userID], Passkey{ID: id, Name: name})
+	return nil
+}
+func (m *fakeAccounts) PasskeyList(_ context.Context, userID string) ([]Passkey, error) {
+	return m.passkeys[userID], nil
+}
+func (m *fakeAccounts) RemovePasskey(_ context.Context, userID, id string) error {
+	for i, k := range m.passkeys[userID] {
+		if k.ID == id {
+			m.passkeys[userID] = append(m.passkeys[userID][:i:i], m.passkeys[userID][i+1:]...)
+			return nil
+		}
+	}
+	return ErrNoAccount
+}
+func (m *fakeAccounts) Email(_ context.Context, userID string) (string, error) {
+	return m.emails[userID], nil
+}
+func (m *fakeAccounts) SetEmail(_ context.Context, userID, email string) error {
+	m.emails[userID] = email
+	return nil
+}
+func (m *fakeAccounts) ByEmail(_ context.Context, email string) (out []Person, err error) {
+	for id, kept := range m.emails {
+		if kept == email && email != "" {
+			out = append(out, m.people[id])
+		}
+	}
+	return out, nil
+}
 func (m *fakeAccounts) Issue(_ context.Context, userID, kind, name, hash string, scopes []string, _ time.Time) error {
 	m.next++
 	m.tokens[hash] = struct {

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/joeblew999/charter/internal/project"
 	"github.com/joeblew999/charter/internal/run"
 	"github.com/joeblew999/charter/internal/tools"
 	"github.com/joeblew999/charter/internal/version"
@@ -56,6 +57,8 @@ func Create(args []string) {
 		check(errors.New("this charter has no example/ to start from"))
 	}
 	oldModule, oldName := "github.com/joeblew999/charter/example", "charter-example"
+	// The example's own domain, which is its owner's.
+	templateHost := ownAddress(&project.Project{Root: src}, "")
 	check(filepath.WalkDir(src, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -78,6 +81,9 @@ func Create(args []string) {
 		text = strings.ReplaceAll(text, oldName, name)
 		// The template's own address on Cloudflare is its owner's: the new app gets a place to write its own.
 		text = templateURL.ReplaceAllString(text, "https://"+name+".example.workers.dev")
+		if templateHost != "" {
+			text = strings.ReplaceAll(text, "https://"+strings.ReplaceAll(templateHost, oldName, name), "https://"+name+".example.workers.dev")
+		}
 		switch rel {
 		case "go.mod":
 			// The example builds against the checkout beside it; an app, against the release.
@@ -95,6 +101,10 @@ func Create(args []string) {
 			// and writes their ids here.
 			text = regexp.MustCompile(`,?\s*"(database_id|id)":\s*"[0-9a-f-]{32,36}"`).ReplaceAllString(text, "")
 			text = strings.ReplaceAll(text, `"../../node_modules/wrangler/config-schema.json"`, `"node_modules/wrangler/config-schema.json"`)
+			// The example's domain is its owner's, and so is the address it writes from: a new app starts at
+			// workers.dev, with the line that gives it a domain of its own written out and waiting.
+			text = regexp.MustCompile(`(?m)^(\s*)("routes": \[\{ "pattern": ")[^"]*(", "custom_domain": true \}\],)$`).ReplaceAllString(text, "$1// $2"+name+".example.com$3")
+			text = regexp.MustCompile(`("MAIL_FROM": ")[^"@]*@[^"]*"`).ReplaceAllString(text, "${1}"+name+`@example.com"`)
 		}
 		return os.WriteFile(to, []byte(text), 0o644)
 	}))

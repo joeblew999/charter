@@ -40,8 +40,29 @@ DELETE FROM users WHERE id = ?;
 SELECT credential FROM passkeys WHERE user_id = ?;
 
 -- name: AddPasskey :exec
--- AddPasskey keeps a passkey, or what it is now when it is kept already.
-INSERT INTO passkeys (id, user_id, credential) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET credential = excluded.credential;
+-- AddPasskey keeps a passkey under the name its device is known by, or, when it is kept already, what it is now
+-- and that it was used.
+INSERT INTO passkeys (id, user_id, credential, name) VALUES (?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET credential = excluded.credential, used_at = CURRENT_TIMESTAMP;
+
+-- name: PasskeyList :many
+-- PasskeyList is someone's passkeys as their account page lists them, the first made first.
+SELECT id, name, created_at, used_at FROM passkeys WHERE user_id = ? ORDER BY created_at, id;
+
+-- name: RemovePasskey :execrows
+-- RemovePasskey takes one of someone's passkeys away, and says whether there was such a one.
+DELETE FROM passkeys WHERE user_id = ? AND id = ?;
+
+-- name: Email :one
+-- Email is the address someone gets back in by, when they gave one.
+SELECT email FROM users WHERE id = ?;
+
+-- name: SetEmail :exec
+-- SetEmail keeps the address someone gets back in by, or none.
+UPDATE users SET email = ? WHERE id = ?;
+
+-- name: PeopleByEmail :many
+-- PeopleByEmail is whoever gets back in by an address.
+SELECT id, name, role FROM users WHERE email = ? ORDER BY created_at, id LIMIT 5;
 
 -- name: IssueToken :exec
 -- IssueToken keeps a session or a token by its hash, never itself.

@@ -17,6 +17,10 @@
   // charter build writes dist/ (Vite) and build/ (the Wasm, and the JavaScript that runs it). Under charter dev the
   // Worker stays running across builds: charter writes into watch_dir when there is a new one, and wrangler takes it.
   "build": { "command": "go tool charter build", "watch_dir": ".charter/built" },
+  // The app's own domain, on a zone of the account: Cloudflare makes its DNS record and its certificate, and charter
+  // deploy makes it charter.toml's url and has Cloudflare send mail for it, so the app writes to its people from
+  // sign-in@ this name. A passkey belongs to this name: it is chosen before people sign up.
+  "routes": [{ "pattern": "charter-example.ubuntusoftware.net", "custom_domain": true }],
   // Vite's output, served before the Worker runs.
   "assets": { "directory": "dist" },
   // MAIL_FROM is whom the email card writes as: an address on a domain of the account with Email Routing on. Whom

@@ -216,6 +216,7 @@ func servingWith(p *project.Project, how served, body func(base string, port int
 	// By name, not by number: a passkey belongs to a host name, and a page with sign-in is tested at one.
 	base := "http://localhost:" + strconv.Itoa(ports[0])
 	command := []string{bin, "dev", "--port", strconv.Itoa(ports[0]), "--inspector-port", strconv.Itoa(ports[1]), "--show-interactive-dev-session=false", "--test-scheduled"}
+	command = append(command, here(strconv.Itoa(ports[0]))...)
 	if how.config != "" {
 		command = append(command, "--config", how.config)
 	}

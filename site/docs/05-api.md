@@ -10,7 +10,7 @@ The API is written once, as a contract in Go (`api/contract.go`). Its OpenAPI an
 | Before a push | `check --fix` | writes `fern/openapi.json` and `fern/asyncapi.json` from the Go types; `check` fails while the committed ones are behind |
 | Before a push | `test` | the API called through its own generated Go SDK, on a real Worker |
 | Before a release | `pack --prove` | a client in each language, written by Fern from the spec, proven by calling the Worker |
-| Nothing | | the docs' page of the API is written from the spec: [the example's](https://charter-example.gedw99.workers.dev/docs/reference-api) |
+| Nothing | | the docs' page of the API is written from the spec: [the example's](https://charter-example.ubuntusoftware.net/docs/reference-api) |
 
 **Checked before the app runs:** what an operation takes and answers (Huma writes the spec from the Go types, never the other way); the scopes it needs (values); its limit, whose binding, calls and seconds are `wrangler.jsonc`'s, said once.
 
@@ -30,7 +30,7 @@ The API is written once, as a contract in Go (`api/contract.go`). Its OpenAPI an
 
 `charter check --fix` writes `fern/openapi.json` and `fern/asyncapi.json` from the contract; `charter check` fails when they are behind it.
 
-This site has no API of its own. The example's is live: [every operation of it, written from its contract](https://charter-example.gedw99.workers.dev/docs/reference-api), [its OpenAPI document](https://charter-example.gedw99.workers.dev/api/openapi.json), and [its notes](https://charter-example.gedw99.workers.dev/api/notes).
+This site has no API of its own. The example's is live: [every operation of it, written from its contract](https://charter-example.ubuntusoftware.net/docs/reference-api), [its OpenAPI document](https://charter-example.ubuntusoftware.net/api/openapi.json), and [its notes](https://charter-example.ubuntusoftware.net/api/notes).
 
 An app's docs get that page without anyone writing it: [what charter writes](11-docs.md#what-you-write-and-what-charter-writes).
 

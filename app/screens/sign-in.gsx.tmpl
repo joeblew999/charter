@@ -32,6 +32,7 @@ type SignIn struct {
 	inFinish SignInFinish `route:"POST /finish SignInFinish"`
 	out      SignOut      `route:"POST /out SignOut"`
 	accept   InviteAccept `route:"POST /accept InviteAccept"`
+	recover  SignInRecover `route:"POST /recover SignInRecover"`
 }
 
 // SignInPage is the page: sign in, or make an account.
@@ -49,6 +50,11 @@ type SignInView struct {
 	// Device is whose account the link adds a passkey to, when the code is a device link's (api.Auth's Device):
 	// the device that opened it makes one, and is signed in as them.
 	Device string
+	// Confirmed is whose address the link confirmed, when the code is a confirmation's (api.Auth's EmailBegin).
+	Confirmed string
+	// Mails is whether the app sends a way back in to an address (api.Auth's Mails), and Asked that someone asked
+	// for one a moment ago.
+	Mails, Asked bool
 }
 
 // Noindex keeps the page out of the sitemap and of search engines: it is a door, not something to find.
@@ -58,12 +64,14 @@ func (SignInPage) Noindex() bool { return true }
 func (SignInPage) FullLoad() bool { return true }
 
 func (SignInPage) Props(r *http.Request, caller api.Caller, auth *api.Auth) (SignInView, error) {
-	v := SignInView{Caller: caller, Return: intl.SafeReturn(r.URL.Query().Get("return"))}
+	v := SignInView{Caller: caller, Return: intl.SafeReturn(r.URL.Query().Get("return")), Mails: auth.Mails(r)}
 	if code := r.URL.Query().Get("invite"); code != "" {
 		if role, ok := auth.Invited(r, code); ok {
 			v.Invite, v.InviteRole = code, role
 		} else if who, ok := auth.Linked(r, code); ok {
 			v.Invite, v.Device = code, who.Name
+		} else if who, ok := auth.EmailConfirm(r, code); ok {
+			v.Confirmed = who.Name
 		} else {
 			v.InviteGone = true
 		}
@@ -95,6 +103,29 @@ func (SignInBegin) ServeHTTP(w http.ResponseWriter, r *http.Request, auth *api.A
 
 func (SignInFinish) ServeHTTP(w http.ResponseWriter, r *http.Request, auth *api.Auth) error {
 	return auth.SignInFinish(w, r)
+}
+
+// SignInRecover sends a way back in to an address someone gave on their account page, and answers the same
+// whether or not anyone did: the page tells no one whose address is known here. What it sends is a device link
+// for each account that gets back in by that address, in the language of the page.
+type SignInRecover struct{}
+
+func (SignInRecover) ServeHTTP(w http.ResponseWriter, r *http.Request, auth *api.Auth) error {
+	ctx := r.Context()
+	to, ways, err := auth.Recover(r, r.PostFormValue("email"))
+	if err != nil {
+		return err
+	}
+	if len(ways) > 0 {
+		text := ""
+		for _, way := range ways {
+			text += intl.Text(ctx, locales.ScreensMailRecoverText(way.Person.Name)) + "\n\n" + api.Origin(r) + app.InvitePath + "?code=" + way.Code + "\n\n"
+		}
+		if err := auth.Send(r, to, intl.Text(ctx, locales.ScreensMailRecoverSubject(auth.Name())), text+intl.Text(ctx, locales.ScreensMailIgnore)); err != nil {
+			return err
+		}
+	}
+	return structpages.RenderComponent(SignInPage{}.Recover(SignInView{Mails: true, Asked: true}))
 }
 
 // InviteAccept gives whoever is signed in what an invitation says, and goes to their account, which shows it.
@@ -132,6 +163,9 @@ component (p SignInPage) Page(v SignInView) {
 		<Panel hx-boost:inherited="false">
 			{ if v.InviteGone {
 				<p id="invite-gone" role="alert" class="text-sm text-destructive">{ locales.ScreensInviteGone }</p>
+			} }
+			{ if v.Confirmed != "" {
+				<p id="email-confirmed" role="status" class="text-sm">{ locales.ScreensEmailConfirmed(v.Confirmed) }</p>
 			} }
 			// A device link is for whoever opens it, signed in or not: this device has no passkey of the account yet.
 			{ if v.Caller.SignedIn() && v.Device == "" {
@@ -185,9 +219,49 @@ component (p SignInPage) Page(v SignInView) {
 					<p id="sign-in-error" role="alert" class="text-sm text-destructive" hidden></p>
 				</div>
 				<signInScript/>
+				// With no device to sign in with: not by an invitation or a device link, which are ways in already.
+				{ if v.Invite == "" {
+					<ui.Separator/>
+					<p.Recover v={v}/>
+				} }
 			} }
 		</Panel>
 	</Layout>
+}
+
+// Recover is the way back in for someone with no device to sign in with: a region of the page that changes by
+// itself. Where the app sends mail, a link goes to the address they gave on their account page; where it does
+// not, it says who can give them one.
+component (p SignInPage) Recover(v SignInView) {
+	<div id={SignInPage.Recover |> id} class="flex flex-col gap-2">
+		<p class="text-sm font-medium">{ locales.ScreensRecover }</p>
+		{ if !v.Mails {
+			<p class="text-sm text-muted-foreground">{ locales.ScreensRecoverAsk }</p>
+		} else if v.Asked {
+			<p id="recover-sent" role="status" class="text-sm text-muted-foreground">{ locales.ScreensRecoverSent }</p>
+		} else {
+			<p class="text-sm text-muted-foreground">{ locales.ScreensRecoverIntro }</p>
+			<form
+				class="flex flex-wrap gap-2"
+				hx-post={SignInRecover{} |> url}
+				hx-target={SignInPage.Recover |> target}
+				hx-swap="outerHTML"
+			>
+				<ui.Input
+					type="email"
+					name="email"
+					class="flex-1"
+					required
+					maxlength="254"
+					autocomplete="email"
+					dir="auto"
+					placeholder={locales.ScreensEmail}
+					aria-label={locales.ScreensEmail}
+				/>
+				<ui.Button type="submit" variant="outline">{ locales.ScreensRecoverSend }</ui.Button>
+			</form>
+		} }
+	</div>
 }
 
 // signInHeading is what the page is: signing in, or, by an invitation's link, what the invitation is to.
@@ -320,6 +394,9 @@ type Account struct {
 	create TokenCreate `route:"POST /tokens TokenCreate"`
 	revoke TokenRevoke `route:"POST /tokens/{token}/revoke TokenRevoke"`
 	device DeviceLink  `route:"POST /device DeviceLink"`
+	forget PasskeyRemove `route:"POST /passkeys/{passkey}/remove PasskeyRemove"`
+	email  EmailAdd    `route:"POST /email EmailAdd"`
+	noMail EmailRemove `route:"POST /email/remove EmailRemove"`
 	leave  AccountLeave `route:"POST /leave AccountLeave"`
 	people People      `route:"/people People"`
 }
@@ -339,6 +416,13 @@ type AccountView struct {
 	MayManage bool
 	// Link is a device link made a moment ago, shown this once.
 	Link string
+	// Passkeys are the passkeys the account has: one for each device, or each maker's devices, it signs in on.
+	Passkeys []api.Passkey
+	// Mails is whether the app sends a way back in to an address; Email is the address they gave for that, and
+	// Pending one a confirmation went to a moment ago (Waiting: one went there too recently for another).
+	Mails          bool
+	Email, Pending string
+	Waiting        bool
 }
 
 // Noindex keeps the page out of the sitemap and of search engines: it is one person's.
@@ -349,7 +433,22 @@ func (AccountPage) FullLoad() bool { return true }
 
 func (AccountPage) Props(r *http.Request, caller api.Caller, auth *api.Auth) (AccountView, error) {
 	tokens, err := auth.Tokens(r)
-	return AccountView{Caller: caller, Tokens: tokens, MayManage: caller.May(People{}.Needs()...)}, err
+	if err != nil {
+		return AccountView{}, err
+	}
+	v, err := devices(r, caller, auth)
+	v.Tokens, v.MayManage = tokens, caller.May(People{}.Needs()...)
+	if err != nil || !v.Mails {
+		return v, err
+	}
+	v.Email, err = auth.Email(r)
+	return v, err
+}
+
+// devices is what the account page's list of passkeys shows.
+func devices(r *http.Request, caller api.Caller, auth *api.Auth) (AccountView, error) {
+	passkeys, err := auth.Passkeys(r)
+	return AccountView{Caller: caller, Passkeys: passkeys, Mails: auth.Mails(r)}, err
 }
 
 // TokenCreate makes a token and answers with the list again, the new token shown once.
@@ -394,7 +493,56 @@ func (DeviceLink) ServeHTTP(w http.ResponseWriter, r *http.Request, caller api.C
 	if err != nil {
 		return err
 	}
-	return structpages.RenderComponent(AccountPage{}.Devices(AccountView{Caller: caller, Link: api.Origin(r) + app.InvitePath + "?code=" + code}))
+	v, err := devices(r, caller, auth)
+	if err != nil {
+		return err
+	}
+	v.Link = api.Origin(r) + app.InvitePath + "?code=" + code
+	return structpages.RenderComponent(AccountPage{}.Devices(v))
+}
+
+// PasskeyRemove takes one of the account's passkeys away (the one on a device that is gone) and answers with the
+// list again.
+type PasskeyRemove struct{}
+
+func (PasskeyRemove) ServeHTTP(w http.ResponseWriter, r *http.Request, caller api.Caller, auth *api.Auth) error {
+	if err := auth.RemovePasskey(r, r.PathValue("passkey")); err != nil {
+		return err
+	}
+	v, err := devices(r, caller, auth)
+	if err != nil {
+		return err
+	}
+	return structpages.RenderComponent(AccountPage{}.Devices(v))
+}
+
+// EmailAdd sends a confirmation to an address someone wants to get back in by: the address is kept once its link
+// is opened, which shows the mailbox is theirs.
+type EmailAdd struct{}
+
+func (EmailAdd) ServeHTTP(w http.ResponseWriter, r *http.Request, caller api.Caller, auth *api.Auth) error {
+	ctx := r.Context()
+	to, code, ok, err := auth.EmailBegin(r, r.PostFormValue("email"))
+	if err != nil {
+		return err
+	}
+	if ok {
+		text := intl.Text(ctx, locales.ScreensMailConfirmText(caller.Name())) + "\n\n" + api.Origin(r) + app.InvitePath + "?code=" + code + "\n\n" + intl.Text(ctx, locales.ScreensMailIgnore)
+		if err := auth.Send(r, to, intl.Text(ctx, locales.ScreensMailConfirmSubject(auth.Name())), text); err != nil {
+			return err
+		}
+	}
+	return structpages.RenderComponent(AccountPage{}.Recovery(AccountView{Caller: caller, Mails: true, Pending: to, Waiting: !ok}))
+}
+
+// EmailRemove forgets the address, and answers with the form again.
+type EmailRemove struct{}
+
+func (EmailRemove) ServeHTTP(w http.ResponseWriter, r *http.Request, caller api.Caller, auth *api.Auth) error {
+	if err := auth.EmailRemove(r); err != nil {
+		return err
+	}
+	return structpages.RenderComponent(AccountPage{}.Recovery(AccountView{Caller: caller, Mails: true}))
 }
 
 // AccountLeave deletes the account of whoever is signed in, with what the app keeps of theirs, and goes to the
@@ -431,6 +579,7 @@ component (p AccountPage) Page(v AccountView) {
 			</div>
 		</Panel>
 		<p.Devices v={v}/>
+		<p.Recovery v={v}/>
 		<p.Tokens v={v}/>
 		// Leaving: asked twice, the second time with what goes, in gsxui's Dialog.
 		<Panel id="leave" about={locales.ScreensAccountLeaveIntro |> text} hx-boost:inherited="false">
@@ -459,10 +608,44 @@ component (p AccountPage) Page(v AccountView) {
 	</Layout>
 }
 
-// Devices is how the account comes to another device: a link that device opens, to make a passkey of its own. A
-// region of the page that changes by itself.
+// Devices is the passkeys the account has, and how it comes to another device: a link that device opens, to make
+// a passkey of its own. One on a device that is gone is taken away here, down to the last. A region of the page
+// that changes by itself.
 component (p AccountPage) Devices(v AccountView) {
 	<Panel id={AccountPage.Devices |> id} title={locales.ScreensDevice |> text} about={locales.ScreensDeviceIntro |> text}>
+		<Rows id="passkeys">
+			{ for _, passkey := range v.Passkeys {
+				<Row>
+					<icon.KeyRound class="size-4 text-muted-foreground"/>
+					<span class="flex-1" dir="auto">
+						{ if passkey.Name != "" {
+							{ passkey.Name }
+						} else {
+							{ locales.ScreensPasskey }
+						} }
+					</span>
+					<span class="text-muted-foreground">{ passkey.Created |> date("dateStyle", "medium") }</span>
+					{ if !passkey.Used.IsZero() {
+						<span class="text-muted-foreground">{ locales.ScreensPasskeyUsed } { passkey.Used |> date("dateStyle", "medium") }</span>
+					} }
+					// The last one stays: without it there is no signing in.
+					{ if len(v.Passkeys) > 1 {
+						<ui.Button
+							type="button"
+							variant="ghost"
+							size="sm"
+							data-remove
+							hx-post={PasskeyRemove{} |> url(map[string]any{"passkey": passkey.ID})}
+							hx-confirm={locales.ScreensPasskeyRemoveConfirm |> text}
+							hx-target={AccountPage.Devices |> target}
+							hx-swap="outerHTML"
+						>
+							{ locales.ScreensRemove }
+						</ui.Button>
+					} }
+				</Row>
+			} }
+		</Rows>
 		{ if v.Link != "" {
 			<Once label={locales.ScreensDeviceOnce |> text} value={v.Link} id="device-link">
 				<shareLink link={v.Link} id="device-share"/>
@@ -472,6 +655,58 @@ component (p AccountPage) Devices(v AccountView) {
 			<ui.Button type="submit" variant="outline">{ locales.ScreensInviteNew }</ui.Button>
 		</form>
 	</Panel>
+}
+
+// Recovery is the address someone is sent a way back in at, when they have no device left: a region of the page
+// that changes by itself. It is there where the app sends mail (api.Auth's Mails), and kept once its mailbox
+// answered.
+component (p AccountPage) Recovery(v AccountView) {
+	{ if v.Mails {
+		<Panel id={AccountPage.Recovery |> id} title={locales.ScreensRecovery |> text} about={locales.ScreensRecoveryIntro |> text}>
+			{ if v.Email != "" {
+				<Rows>
+					<Row>
+						<span id="recovery-email" class="flex-1" translate="no" dir="auto">{ v.Email }</span>
+						<ui.Button
+							type="button"
+							variant="ghost"
+							size="sm"
+							hx-post={EmailRemove{} |> url}
+							hx-target={AccountPage.Recovery |> target}
+							hx-swap="outerHTML"
+						>
+							{ locales.ScreensRemove }
+						</ui.Button>
+					</Row>
+				</Rows>
+			} else {
+				{ if v.Waiting {
+					<p id="recovery-waiting" role="status" class="text-sm">{ locales.ScreensRecoveryWait }</p>
+				} else if v.Pending != "" {
+					<p id="recovery-pending" role="status" class="text-sm">{ locales.ScreensRecoveryPending(v.Pending) }</p>
+				} }
+				<form
+					class="flex flex-wrap gap-2"
+					hx-post={EmailAdd{} |> url}
+					hx-target={AccountPage.Recovery |> target}
+					hx-swap="outerHTML"
+				>
+					<ui.Input
+						type="email"
+						name="email"
+						class="flex-1"
+						required
+						maxlength="254"
+						autocomplete="email"
+						dir="auto"
+						placeholder={locales.ScreensEmail}
+						aria-label={locales.ScreensEmail}
+					/>
+					<ui.Button type="submit" variant="outline">{ locales.ScreensRecoveryAdd }</ui.Button>
+				</form>
+			} }
+		</Panel>
+	} }
 }
 
 // shareLink hands a link to the device's own share sheet where it has one (a phone: Messages, Mail, AirDrop), else

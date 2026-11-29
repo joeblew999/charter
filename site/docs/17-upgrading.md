@@ -10,6 +10,16 @@ What you wrote does not, when a release changes how something is written. This p
 
 charter is before 1.0: a release may change how an app is written, and says so here. This page starts at 0.63; it does not cover what changed before that.
 
+## 0.82
+
+An app with the sign-in screen adds three columns to `db/schema.sql`; `go tool charter check` names them until it has, and `check --fix` writes the migration.
+
+- **Three columns.** In `users`: `email TEXT`. In `passkeys`: `name TEXT NOT NULL DEFAULT ''` and `used_at TEXT`. They are what the account page's list of passkeys and the address to get back in by are kept in ([another device](14-sign-in.md#another-device)).
+- **A way back in by email**, for an app that hands its people a mailer: `Mail: env.MAIL` in its `charter.People`, with a `send_email` binding in `wrangler.jsonc`. Without it nothing changes.
+- **An app's own domain is said once**, as a custom domain among `wrangler.jsonc`'s `routes`: deploy makes it `charter.toml`'s `url` and has Cloudflare send mail for it ([your own domain](10-deploy.md#your-own-domain)). An app at `workers.dev` works as before, and deploy says what that costs an app people sign in to.
+- **Moving an app to a domain signs everyone out for good.** A passkey belongs to the host name it was made under. Each person gets back in by a link: `go tool charter run people:device <name> --deployed`.
+- **The account page lists the account's passkeys**, and one is taken away there.
+
 ## 0.81
 
 Nothing of yours has to change. `go tool charter check --fix` brings the sign-in screen's new parts.
