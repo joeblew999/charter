@@ -52,6 +52,10 @@ type People struct {
 	// address is sent a way back in when they have no device left (recovery.go). Without it, an admin gives them
 	// one.
 	Mail Sender
+	// Browser is what draws the app's pages as documents (env.BROWSER, its browser binding): with it, a page is a
+	// PDF for whoever may open it, and what the app writes to its people is a page of the app, as a message
+	// (documents.go). Without it a message is its words.
+	Browser cloud.Browser
 }
 
 // scopes are what a role may do; a role that is no longer one of them is the one new people get.
@@ -471,7 +475,8 @@ func (a d1Accounts) Issue(_ context.Context, userID, kind, name, hash string, sc
 		at := stamp(expires)
 		until = &at
 	}
-	return accounts.IssueToken(a.db, hash, userID, kind, name, strings.Join(scopes, " "), until)
+	// What is no longer good goes as the next one comes.
+	return cloud.Batch(a.db, accounts.ForgetExpiredTokensStmt(), accounts.IssueTokenStmt(hash, userID, kind, name, strings.Join(scopes, " "), until))
 }
 
 func (a d1Accounts) Tokens(_ context.Context, userID string) ([]IssuedToken, error) {

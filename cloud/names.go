@@ -40,6 +40,12 @@ type RateLimit struct {
 // Mailer is a send_email binding: Send sends through it.
 type Mailer struct{ name string }
 
+// Browser is a browser binding (wrangler.jsonc's browser): Cloudflare's own headless Chrome, which draws a page of
+// the app as a reader's browser would. It has no call in Go: a browser takes seconds, and nothing long holds a Go
+// runtime, so Go says what is to be drawn and the Worker's own JavaScript asks for it (api's documents.go,
+// worker/go.mjs). An app hands the binding to its People.
+type Browser struct{ name string }
+
 // Variable is a variable of the Worker (wrangler.jsonc's vars) or a secret (.dev.vars.example, fnox.toml): Value
 // is what it holds, "" when it is not set.
 type Variable struct{ name string }
@@ -54,6 +60,7 @@ func BoundBucket(name string) Bucket     { return Bucket{name} }
 func BoundQueue(name string) Queue       { return Queue{name} }
 func BoundObject(name string) Object     { return Object{name} }
 func BoundMailer(name string) Mailer     { return Mailer{name} }
+func BoundBrowser(name string) Browser   { return Browser{name} }
 func BoundVariable(name string) Variable { return Variable{name} }
 
 // BoundRateLimit is a Rate Limiting binding that allows calls in each span of seconds.
@@ -69,6 +76,7 @@ func (b Queue) Name() string     { return b.name }
 func (b Object) Name() string    { return b.name }
 func (b RateLimit) Name() string { return b.name }
 func (b Mailer) Name() string    { return b.name }
+func (b Browser) Name() string   { return b.name }
 func (b Variable) Name() string  { return b.name }
 
 // Calls and Seconds are what the binding allows a caller: at most Calls in each span of Seconds.

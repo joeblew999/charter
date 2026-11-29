@@ -3,6 +3,7 @@ package pages
 import (
 	"io"
 	"net/http"
+	"net/url"
 	"strconv"
 
 	"github.com/jackielii/structpages"
@@ -13,6 +14,8 @@ import (
 	"github.com/joeblew999/charter/example/built"
 	"github.com/joeblew999/charter/example/db"
 	"github.com/joeblew999/charter/example/env"
+	"github.com/joeblew999/charter/example/locales"
+	"github.com/joeblew999/charter/intl"
 )
 
 // Built is the pages that show what the app is built with (package built): an overview that asks nothing of any
@@ -33,6 +36,10 @@ type Built struct {
 
 	mail     MailPage `route:"GET /mail Mail"`
 	sendMail MailSend `route:"POST /mail MailSend"`
+
+	documents DocumentsPage `route:"GET /documents Documents"`
+	asPDF     PagePDF       `route:"GET /documents/pdf PagePDF"`
+	asLetter  PageSend      `route:"POST /documents/send PageSend"`
 
 	limits   LimitsPage `route:"GET /limits Limits"`
 	useLimit LimitUse   `route:"POST /limits LimitUse"`
@@ -168,6 +175,82 @@ func (NoticeSet) ServeHTTP(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	return app.Redirect{To: back}
+}
+
+// DocumentsPage is the app's own pages as documents: each as a PDF, and as a message sent to its reader. Cloudflare's
+// browser draws the page itself (charter's Auth, with the app's browser binding), as whoever asks, in the language
+// of the address: no page is written a second time for paper or for mail.
+type DocumentsPage struct{}
+
+// DocumentsView is the pages offered, who it is for, and the address a page is sent to ("" when they gave none, or
+// the app sends no mail here).
+type DocumentsView struct {
+	SignedIn bool
+	Email    string
+	Sent     bool
+	Pages    []DocumentOf
+}
+
+// DocumentOf is one page offered as a document: what it is called, its path, and where its PDF is.
+type DocumentOf struct{ Title, Path, PDF string }
+
+func (DocumentsPage) Props(r *http.Request, caller charter.Caller, auth *charter.Auth) (DocumentsView, error) {
+	ctx := r.Context()
+	v := DocumentsView{SignedIn: caller.SignedIn(), Sent: r.URL.Query().Get("sent") != ""}
+	pdf, err := structpages.URLFor(ctx, PagePDF{})
+	if err != nil {
+		return v, err
+	}
+	for _, page := range []struct {
+		of    any
+		title string
+	}{{Home{}, intl.Text(ctx, locales.SiteTitle)}, {BuiltIndex{}, intl.Text(ctx, locales.BuiltTitle)}, {DocumentsPage{}, intl.Text(ctx, locales.BuiltDocumentsTitle)}} {
+		path, err := structpages.URLFor(ctx, page.of)
+		if err != nil {
+			return v, err
+		}
+		v.Pages = append(v.Pages, DocumentOf{Title: page.title, Path: path, PDF: pdf + "?" + url.Values{"page": {path}}.Encode()})
+	}
+	if auth.Mails(r) && caller.Scheme == charter.SessionScheme {
+		v.Email, _ = auth.Email(r)
+	}
+	return v, nil
+}
+
+// PagePDF is a page of the app as a PDF, for whoever is signed in: drawn as them.
+type PagePDF struct{}
+
+// Needs is someone signed in: a browser is started for each, which is not for anyone passing by.
+func (PagePDF) Needs() []charter.Scope { return nil }
+
+func (PagePDF) ServeHTTP(w http.ResponseWriter, r *http.Request, auth *charter.Auth) error {
+	w.Header().Set("Content-Disposition", `inline; filename="page.pdf"`)
+	return auth.PDF(w, r, r.URL.Query().Get("page"))
+}
+
+// PageSend sends a page of the app to whoever is signed in, at the address they gave on their account page: the
+// page as the message shows it, and its address as the message's words.
+type PageSend struct{}
+
+func (PageSend) Needs() []charter.Scope { return nil }
+
+func (PageSend) ServeHTTP(w http.ResponseWriter, r *http.Request, auth *charter.Auth) error {
+	to, err := auth.Email(r)
+	if err != nil {
+		return err
+	}
+	if to == "" {
+		return app.Status(http.StatusUnprocessableEntity, "give an address on your account page first: a page is sent there")
+	}
+	page := r.PostFormValue("page")
+	if err := auth.Send(w, r, to, r.PostFormValue("title"), charter.Origin(r)+page, page); err != nil {
+		return err
+	}
+	back, err := structpages.URLFor(r.Context(), DocumentsPage{})
+	if err != nil {
+		return err
+	}
+	return app.Redirect{To: back + "?sent=1"}
 }
 
 // MailPage is the last message sent and the last received (email).

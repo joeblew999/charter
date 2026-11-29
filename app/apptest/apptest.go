@@ -137,10 +137,44 @@ func Events(t testing.TB, path string, header http.Header) (next func() string) 
 	}
 }
 
-// Mailed is the link in the newest message the local Worker sent to an address, as a path of the app: for a test of
-// what an app sends (a way back in, a confirmation). wrangler dev sends nothing: it keeps each message as a file
-// under the app's .wrangler, which is where this reads it. A deployed Worker's mail goes to its reader alone.
-func Mailed(t testing.TB, to string) string {
+// Mailed is the link in the newest message the local Worker sent to an address after the moment since, as a path
+// of the app: for a test of what an app sends (a way back in, a confirmation). A message with a page goes a
+// moment after its reader was answered, so this waits for it. wrangler dev sends nothing: it keeps each message
+// as a file under the app's .wrangler, which is where this reads it. A deployed Worker's mail goes to its reader
+// alone.
+func Mailed(t testing.TB, to string, since time.Time) string {
+	t.Helper()
+	link := regexp.MustCompile(`https?://[^/\s]+(/\S+)`)
+	for start := time.Now(); time.Since(start) < 30*time.Second; time.Sleep(100 * time.Millisecond) {
+		if !mailedAt(t, to).After(since) {
+			continue
+		}
+		if text, _ := mailed(t, to); text != "" {
+			if m := link.FindStringSubmatch(text); m != nil {
+				return m[1]
+			}
+		}
+	}
+	t.Fatalf("the Worker sent no message with a link to %s since %s", to, since.Format(time.TimeOnly))
+	return ""
+}
+
+// MailedPage is what the newest message the local Worker sent to an address shows: its HTML, "" for a message that
+// is its words alone. It waits for a message that was sent after the moment since.
+func MailedPage(t testing.TB, to string, since time.Time) string {
+	t.Helper()
+	for start := time.Now(); time.Since(start) < 30*time.Second; time.Sleep(100 * time.Millisecond) {
+		if at := mailedAt(t, to); at.After(since) {
+			_, page := mailed(t, to)
+			return page
+		}
+	}
+	t.Fatalf("the Worker sent no message to %s since %s", to, since.Format(time.TimeOnly))
+	return ""
+}
+
+// mailFiles is where wrangler dev keeps what the app sent.
+func mailFiles(t testing.TB) []string {
 	t.Helper()
 	root, err := os.Getwd()
 	if err != nil {
@@ -154,26 +188,52 @@ func Mailed(t testing.TB, to string) string {
 			t.Fatal("no wrangler.jsonc above the test: where the app's mail is kept is not known")
 		}
 	}
-	link := regexp.MustCompile(`https?://[^/\s]+(/\S+)`)
-	for start := time.Now(); time.Since(start) < 10*time.Second; time.Sleep(100 * time.Millisecond) {
-		files, _ := filepath.Glob(filepath.Join(root, ".wrangler", "tmp", "email", "*", "email", "*.eml"))
-		newest, found := time.Time{}, ""
-		for _, file := range files {
-			info, err := os.Stat(file)
-			raw, _ := os.ReadFile(file)
-			head, body, _ := strings.Cut(string(raw), "\r\n\r\n")
-			if err != nil || !strings.Contains(head, "To: <"+to+">") || !info.ModTime().After(newest) {
-				continue
-			}
-			text, _ := base64.StdEncoding.DecodeString(strings.ReplaceAll(body, "\r\n", ""))
-			if m := link.FindStringSubmatch(string(text)); m != nil {
-				newest, found = info.ModTime(), m[1]
-			}
+	files, _ := filepath.Glob(filepath.Join(root, ".wrangler", "tmp", "email", "*", "email", "*.eml"))
+	return files
+}
+
+// newestMail is the newest message to an address, as it was written, and when.
+func newestMail(t testing.TB, to string) (raw string, at time.Time) {
+	for _, file := range mailFiles(t) {
+		info, err := os.Stat(file)
+		b, _ := os.ReadFile(file)
+		head, _, _ := strings.Cut(string(b), "\r\n\r\n")
+		if err != nil || !strings.Contains(head, "To: <"+to+">") || !info.ModTime().After(at) {
+			continue
 		}
-		if found != "" {
-			return found
+		raw, at = string(b), info.ModTime()
+	}
+	return raw, at
+}
+
+func mailedAt(t testing.TB, to string) time.Time {
+	_, at := newestMail(t, to)
+	return at
+}
+
+// mailed is the newest message to an address: its words, and its page when it has one.
+func mailed(t testing.TB, to string) (text, page string) {
+	raw, _ := newestMail(t, to)
+	if raw == "" {
+		return "", ""
+	}
+	decoded := func(part string) string {
+		_, body, _ := strings.Cut(part, "\r\n\r\n")
+		out, _ := base64.StdEncoding.DecodeString(strings.ReplaceAll(strings.TrimSpace(body), "\r\n", ""))
+		return string(out)
+	}
+	head, _, _ := strings.Cut(raw, "\r\n\r\n")
+	m := regexp.MustCompile(`boundary="([^"]+)"`).FindStringSubmatch(head)
+	if m == nil {
+		return decoded(raw), ""
+	}
+	for _, part := range strings.Split(raw, "--"+m[1]) {
+		switch {
+		case strings.Contains(part, "Content-Type: text/plain"):
+			text = decoded(part)
+		case strings.Contains(part, "Content-Type: text/html"):
+			page = decoded(part)
 		}
 	}
-	t.Fatalf("the Worker sent no message with a link to %s", to)
-	return ""
+	return text, page
 }

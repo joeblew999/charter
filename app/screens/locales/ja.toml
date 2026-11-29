@@ -88,6 +88,7 @@ mail_recover_text = "サインインしたいデバイスでこのリンクを�
 mail_ignore = "心当たりがない場合は、このメッセージを無視してください。何も変更されません。"
 mail_confirm_subject = "{app} のアドレスを確認してください"
 mail_confirm_text = "このリンクを開くと、{name} がこのアドレスでアカウントに戻れることが確認されます。"
+mail_confirm_button = "このアドレスを確認"
 
 admin = "管理"
 admin_overview = "概要"

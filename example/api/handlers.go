@@ -129,7 +129,7 @@ var Roles = map[string][]charter.Scope{
 //
 // An unset secret or setting trusts no one.
 var Trusted = []charter.Trusted{
-	charter.People{Name: "Notes", Accounts: charter.D1Accounts(env.DB), Roles: Roles, Role: "member", Leaving: Leaving, Mail: env.MAIL},
+	charter.People{Name: "Notes", Accounts: charter.D1Accounts(env.DB), Roles: Roles, Role: "member", Leaving: Leaving, Mail: env.MAIL, Browser: env.BROWSER},
 	charter.Token{Secret: env.ADMIN_TOKEN, Scopes: Roles["admin"]},
 	charter.Token{Secret: env.WRITE_TOKEN, Scopes: []charter.Scope{Read, Write}},
 	charter.Token{Secret: env.READ_TOKEN, Scopes: []charter.Scope{Read}},

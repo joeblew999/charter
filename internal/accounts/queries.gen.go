@@ -242,6 +242,18 @@ func IssueTokenStmt(hash string, userID string, kind string, name string, scopes
 	return cloud.Stmt(qIssueToken, hash, userID, kind, name, scopes, cloud.OrNull(expiresAt))
 }
 
+const qForgetExpiredTokens = "DELETE FROM tokens WHERE expires_at IS NOT NULL AND expires_at < CURRENT_TIMESTAMP"
+
+// ForgetExpiredTokens takes away the sessions and tokens that are no longer good.
+func ForgetExpiredTokens(db cloud.DB) error {
+	return cloud.Exec(db, qForgetExpiredTokens)
+}
+
+// ForgetExpiredTokensStmt is ForgetExpiredTokens as a statement of a cloud.Batch.
+func ForgetExpiredTokensStmt() cloud.Statement {
+	return cloud.Stmt(qForgetExpiredTokens)
+}
+
 const qTokens = "SELECT id, name, scopes, created_at FROM tokens WHERE user_id = ? AND kind = ? ORDER BY id DESC"
 
 // Tokens is the tokens of one kind someone holds, newest first.

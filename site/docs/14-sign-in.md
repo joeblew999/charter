@@ -191,7 +191,7 @@ Someone signed in has a session: a token the app issued, kept by their browser a
 At the foot of the account page someone can delete their account: asked twice, the second time with what goes. Their passkeys, sessions and tokens go with it, and so does what your app keeps of theirs, which you say once:
 
 ```go
-charter.People{Name: "Notes", Accounts: charter.D1Accounts(env.DB), Roles: Roles, Role: "member", Leaving: Leaving, Mail: env.MAIL},
+charter.People{Name: "Notes", Accounts: charter.D1Accounts(env.DB), Roles: Roles, Role: "member", Leaving: Leaving, Mail: env.MAIL, Browser: env.BROWSER},
 ```
 
 The example takes away the notes they wrote, what the activity page recorded of those, and the files they attached. Only the person can do this, signed in on the page: a program with one of their tokens cannot.
@@ -230,10 +230,12 @@ Someone may give an email address on their account page ("A way back in"). It is
 | Nobody learns whose address is known | The sign-in page answers the same for an address someone gave and for one nobody did |
 | Nobody fills an inbox from here | One confirmation and one way back in go to an address in five minutes |
 | The message is in their language | It is written by the sign-in screen, from the app's catalogs, in the language of the page that sent it |
+| The message looks like the app | With a `browser` binding it is a page of the sign-in screen, drawn by Cloudflare's browser and sent as what the message shows ([a page as a message](04-pages.md#a-page-as-a-pdf-and-as-a-message)); its words are always there too |
+| Asking tells nothing by how long it takes | The reader is answered before anything is drawn or sent |
 
 The app sends it through its `send_email` binding, which you hand to its people: `Mail: env.MAIL`, in the line above that says what the app's people are. It writes from `sign-in@` the name it is served under, so this is there once the app is on [a domain of its own](10-deploy.md#your-own-domain), which `charter deploy` has Cloudflare send mail for. Under `workers.dev` an app has no address to write from: the account page has no such panel, and the sign-in page says to ask whoever runs the app.
 
-In a test, what the app sent is read where wrangler dev keeps it: `apptest.Mailed(t, address)` is the link in the newest message to an address. The example's `TestAnAddressGetsSomeoneBackIn` goes the whole way: an address given and confirmed, a link asked for from a browser that has never been there, and the old passkey taken away.
+In a test, what the app sent is read where wrangler dev keeps it: `apptest.Mailed(t, address, since)` is the link in the newest message to an address, and `apptest.MailedPage` the page it shows. The example's `TestAnAddressGetsSomeoneBackIn` goes the whole way: an address given and confirmed, a link asked for from a browser that has never been there, and the old passkey taken away.
 
 ## Testing it
 

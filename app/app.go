@@ -310,6 +310,17 @@ func (a *App) Handler() http.Handler {
 			seeded(w, r)
 			return
 		}
+		// A page that was drawn for a message comes back from the Worker's own JavaScript, to be sent (document.go).
+		// From anywhere else it names no message, and is nothing.
+		if r.URL.Path == LetterPath {
+			letters, ok := a.Auth.(Letters)
+			if !ok || r.Method != http.MethodPost || letters.Deliver(r) != nil {
+				http.NotFound(w, r)
+				return
+			}
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
 		// An invitation's link (charter run people:invite) leads to the sign-in page, which signs its holder up
 		// as what it says.
 		if r.URL.Path == InvitePath && a.SignIn != nil && a.tree != nil {

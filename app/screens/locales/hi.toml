@@ -88,6 +88,7 @@ mail_recover_text = "यह लिंक उस डिवाइस पर खो
 mail_ignore = "अगर आपने यह नहीं माँगा, तो इस संदेश को अनदेखा करें: कुछ नहीं बदलेगा।"
 mail_confirm_subject = "{app} के लिए अपने पते की पुष्टि करें"
 mail_confirm_text = "यह लिंक खोलकर पुष्टि करें कि {name} इस पते से खाते में वापस आते हैं।"
+mail_confirm_button = "इस पते की पुष्टि करें"
 
 admin = "व्यवस्थापन"
 admin_overview = "सारांश"

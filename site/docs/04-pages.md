@@ -228,6 +228,40 @@ Everything else the Worker answers says `private`: the API, a page that is not s
 
 Not checked before the app runs: that a page which says `Shared` really is the same for everyone. `charter test` asks each of charter's own; a test of yours asks yours.
 
+## A page as a PDF, and as a message
+
+Anything an app shows as a page can also be a PDF, or what an email shows. Nothing is written a second time: Cloudflare's own browser (the Worker's `browser` binding) draws the page itself, at its own address.
+
+```jsonc
+"browser": { "binding": "BROWSER" }
+```
+
+```go
+charter.People{Name: "Notes", Accounts: charter.D1Accounts(env.DB), Roles: Roles, Role: "member", Leaving: Leaving, Mail: env.MAIL, Browser: env.BROWSER},
+```
+
+| What you want | What you write | What happens |
+|---|---|---|
+| A page as a PDF, for whoever asks | `auth.PDF(w, r, path)` in a handler | The answer is the PDF |
+| A page as what a message shows | `auth.Send(w, r, to, subject, text, path)` | The reader is answered at once; the page is drawn after, and the message goes with its words and the page |
+
+What follows from the browser drawing the page itself:
+
+- **It is in the reader's language.** The language is in the address (`/de/…`), and the path you hand over has it.
+- **It shows what that person may see.** The browser is let in as whoever asks: it is handed a token that is them for a minute, and sends it as any program sends one. A page they may not open is no document either, and nobody is drawn the page anyone is.
+- **A page says nothing of this itself.** The browser says what it draws for, and the layout then leaves out what is around a page (the header, the footer, the ways to other pages) and sets it in one column. Asked for by a reader, the same page is as it always was.
+- **It is light.** Paper is white, and a mail program's window is its reader's to colour.
+
+An email is the harder of the two. A mail program is no browser: it follows no stylesheet link, knows no CSS variable and runs no script. So once the browser has drawn the page it writes every style it worked out onto the element it is of, with colours as plain red, green and blue, and takes out what a mail program drops (scripts, forms, icons drawn in the markup). What is sent needs nothing but itself. A message always has its words too, which a program that shows no HTML, and a reader who chose so, read.
+
+Lay a page that is to be a message out as a letter: one thing under the other. Mail programs that draw with a browser's engine (Gmail, Apple Mail, Outlook on the web and on a phone) follow rows and columns; Outlook for Windows draws with Word's, and stacks them.
+
+No Go runtime waits on the browser. A browser takes a second or more, and to draw a page of the app it asks the Worker for that page. So Go's answer says what is to be drawn and Go is done; the Worker's own JavaScript asks the browser, and for a message hands what was drawn back to Go, which sends it. Under `charter dev` and `charter test` the binding is a Chrome on your machine, which wrangler fetches once, and the same code runs.
+
+The example's [documents page](https://charter-example.ubuntusoftware.net/built/documents) does both for its own pages, and the sign-in screen's two messages (a way back in, the confirmation of an address) are a page of that screen. The example's `TestAPageIsADocument` asks for the PDF as its reader would.
+
+**Checked before the app runs:** the binding (`env.BROWSER` is a name that exists or does not compile). **Not checked until it runs:** how a page of yours reads on paper and in a mail program. Open it as one, and look.
+
 ## The head
 
 ```gsx

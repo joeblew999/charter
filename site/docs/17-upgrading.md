@@ -10,6 +10,15 @@ What you wrote does not, when a release changes how something is written. This p
 
 charter is before 1.0: a release may change how an app is written, and says so here. This page starts at 0.63; it does not cover what changed before that.
 
+## 0.83
+
+An app that calls `auth.Send` or `apptest.Mailed` changes those calls; the compiler names each.
+
+- **A page is a PDF and a message.** With a `browser` binding in `wrangler.jsonc` and `Browser: env.BROWSER` in the app's `charter.People`, `auth.PDF(w, r, path)` answers with a page of the app as a PDF, and what the app writes to its people is a page, sent as what the message shows ([a page as a document](04-pages.md#a-page-as-a-pdf-and-as-a-message)). Without the binding nothing changes: a message is its words.
+- **`auth.Send` takes the answer and a page**: `auth.Send(w, r, to, subject, text, page)`. With `""` for the page it sends the words, as before.
+- **`apptest.Mailed` takes a moment to wait from**: `apptest.Mailed(t, address, since)`. A message with a page goes a moment after its reader was answered.
+- **A page asked for as a document has nothing around it.** `go tool charter check --fix` brings the layout screen that does it.
+
 ## 0.82
 
 An app with the sign-in screen adds three columns to `db/schema.sql`; `go tool charter check` names them until it has, and `check --fix` writes the migration.

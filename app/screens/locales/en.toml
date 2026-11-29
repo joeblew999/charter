@@ -128,6 +128,7 @@ mail_recover_text = "Open this link on the device you want to sign in with. It a
 mail_ignore = "If you did not ask for this, ignore this message: nothing changes."
 mail_confirm_subject = "Confirm your address for {app}"
 mail_confirm_text = "Open this link to confirm that {name} gets back in by this address."
+mail_confirm_button = "Confirm this address"
 
 # The admin screen: its pages' names and what each says it is, then the words of its rows. "set" and "not set" are
 # of a variable or a secret; "answers", "does not answer" and "bound" are of a binding that was asked one small thing.

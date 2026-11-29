@@ -91,6 +91,9 @@ func read(dir string) ([]kind, error) {
 		Mail []struct {
 			Name string `json:"name"`
 		} `json:"send_email"`
+		Browser *struct {
+			Binding string `json:"binding"`
+		} `json:"browser"`
 	}
 	if err := json.Unmarshal(b, &w); err != nil {
 		return nil, fmt.Errorf("wrangler.jsonc: %w", err)
@@ -125,6 +128,10 @@ func read(dir string) ([]kind, error) {
 		vars = append(vars, name)
 	}
 	slices.Sort(vars)
+	var browsers []string
+	if w.Browser != nil && w.Browser.Binding != "" {
+		browsers = append(browsers, w.Browser.Binding)
+	}
 	var limited []bound
 	for _, x := range w.Limits {
 		limited = append(limited, bound{x.Name, fmt.Sprintf("cloud.BoundRateLimit(%q, %d, %d)", x.Name, x.Simple.Limit, x.Simple.Period)})
@@ -144,6 +151,7 @@ func read(dir string) ([]kind, error) {
 		{"Durable Object namespaces (durable_objects.bindings): what a live.Feed's hub is in.", named("cloud.BoundObject", objects...)},
 		{"Rate limits (ratelimits), with the calls and the seconds wrangler.jsonc says: Allow asks one.", limited},
 		{"Email out (send_email): Send sends through one.", named("cloud.BoundMailer", mail...)},
+		{"Cloudflare's browser (browser): PDF and HTML are a page of the app as it draws it.", named("cloud.BoundBrowser", browsers...)},
 		{"Variables (wrangler.jsonc's vars): Value is what one holds.", named("cloud.BoundVariable", vars...)},
 		{"Secrets (.dev.vars.example, fnox.toml), by name: Value is what one holds on the Worker, never in the repository.", named("cloud.BoundVariable", secrets...)},
 	}

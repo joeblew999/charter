@@ -2,6 +2,7 @@ package screens
 
 import (
 	"github.com/gsxhq/gsx"
+	"github.com/joeblew999/charter/app"
 	"github.com/joeblew999/charter/example/locales"
 	"github.com/joeblew999/charter/example/ui/icon"
 	ui "github.com/joeblew999/charter/example/ui/styles"
@@ -16,7 +17,9 @@ import (
 //
 // From charter add screen:language-offer: the app's own now, to change as it likes.
 component LanguageOffer(attrs gsx.Attrs) {
-	{ if s, ok := intl.Suggested(ctx); ok {
+	// Never in a page drawn as a document (app.Document): its language is the one it was asked for in, and whoever
+	// reads a PDF or a message has nothing to press.
+	{ if s, ok := intl.Suggested(ctx); ok && app.Document(ctx) == "" {
 		<ui.Alert lang={s.Lang} dir="auto" { attrs... }>
 			<icon.Languages/>
 			<ui.AlertTitle>

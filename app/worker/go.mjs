@@ -76,6 +76,10 @@ new ReadableStream({
 const LIVE = "/__charter/live/";
 // The header of an answer whose stream the hub carries on: what to follow, as a query (live.Feed sets it).
 const FOLLOW = "x-charter-follow";
+// What an answer of Go's says the browser is to draw, and what names the message a drawn page is handed back for
+// (app/document.go's DrawHeader and LetterHeader).
+const DRAW = "x-charter-draw";
+const LETTER = "x-charter-letter";
 
 const MAX_WAITING = 4; // runtimes kept for the next request
 
@@ -84,9 +88,12 @@ const MAX_WAITING = 4; // runtimes kept for the next request
 // of the 128 MB after the module's compiled code and the JavaScript around it. The compiled code takes about twice
 // the Wasm's size, so the budget follows the size of the build (budgetFor), which charter build's entry gives.
 // Measured on 2026-11-28 with 40 requests at once, three times: a 31 MiB Wasm ended requests over memory with
-// 80 MB for its runtimes and answered every one with 56; an 18 MiB one answered every one with 80.
+// 80 MB for its runtimes and answered every one with 56; an 18 MiB one answered every one with 80. Measured again on
+// 2026-11-29 with the example's own tests, in parallel, against it deployed: at 32 MiB two runtimes had grown to
+// 50 MB of the 55 they were allowed, and requests ended over memory in every run of six; with 45 for them, in none
+// of six. So what is left for the runtimes is counted from 108 MB, not 118.
 const MB = 1048576;
-const budgetFor = size => Math.max(2 * NEW, Math.min(80 * MB, 118 * MB - 2 * size));
+const budgetFor = size => Math.max(2 * NEW, Math.min(80 * MB, 108 * MB - 2 * size));
 const NEW = 14 * MB; // what a runtime that has just started holds
 // How long a request waits for a runtime to finish before it starts one over the budget, in ms. Long: one over the
 // budget can take the instance over its memory, which ends every request in it, and a wait ends none. Every
@@ -375,6 +382,7 @@ export function goWorker({ createRuntimeContext, loadModule } = build, size = 64
 	// Events and Lines set): Go has written what the log had and is done, and the rest of the stream, which lasts,
 	// is the hub's. So no Go runtime waits on a stream. An answer without the header is returned as it is.
 	function handOver(response, request, env, ctx) {
+		if (response.headers.has(DRAW)) return drawn(response, request, env, ctx);
 		const follow = response.headers.get(FOLLOW);
 		if (!follow) return response;
 		const headers = new Headers(response.headers);
@@ -392,6 +400,44 @@ export function goWorker({ createRuntimeContext, loadModule } = build, size = 64
 		})().catch(() => writable.abort().catch(() => {}));
 		ctx?.waitUntil?.(joined);
 		return new Response(readable, { status: response.status, headers });
+	}
+
+	// drawn has Cloudflare's browser draw what an answer of Go's asks for (the header DRAW: api's documents.go). A
+	// browser takes a second or more, and to draw a page of the app it asks the Worker for that page: so Go has
+	// answered and is done before the browser is asked, and no Go runtime waits on it. What is drawn, how, and as
+	// whom is all in what Go said: nothing is decided here.
+	//
+	//   - a PDF is the answer: Go's said only what to draw.
+	//   - what a message shows is drawn after its reader was answered, and handed back to Go, which sends the
+	//     message (app.LetterPath). When it cannot be drawn Go is handed nothing, and sends the message's words.
+	async function drawn(response, request, env, ctx) {
+		const headers = new Headers(response.headers);
+		headers.delete(DRAW);
+		const ask = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(response.headers.get(DRAW)), c => c.charCodeAt(0))));
+		const browser = env[ask.binding];
+		if (typeof browser?.quickAction !== "function") {
+			return new Response(`no browser binding called ${ask.binding} in wrangler.jsonc`, { status: 500 });
+		}
+		if (ask.action === "pdf") {
+			await response.body?.cancel();
+			const pdf = await browser.quickAction("pdf", ask.options);
+			if (!pdf.ok) return new Response(await pdf.text(), { status: 502 });
+			headers.set("content-type", "application/pdf");
+			headers.delete("content-length");
+			return new Response(pdf.body, { status: 200, headers });
+		}
+		const sent = (async () => {
+			let page = "";
+			try {
+				const content = await browser.quickAction("content", ask.options);
+				if (content.ok) page = (await content.json()).result ?? "";
+			} catch (error) {
+				console.log(JSON.stringify({ charter: "a message's page was not drawn, and it goes as its words", error: String(error) }));
+			}
+			await serve(new Request(new URL(ask.then, request.url), { method: "POST", headers: { "content-type": "text/html; charset=utf-8", [LETTER]: ask.letter }, body: page }), env, ctx);
+		})();
+		ctx?.waitUntil?.(sent.catch(error => console.log(JSON.stringify({ charter: "a message was not sent", error: String(error) }))));
+		return new Response(response.body, { status: response.status, headers });
 	}
 
 	// serve gives a request to a Go runtime through workers-go's own path (the handleRequest that workers.Serve,
@@ -436,7 +482,7 @@ export function goWorker({ createRuntimeContext, loadModule } = build, size = 64
 			retire(runtime);
 			throw error;
 		}
-		response = handOver(response, request, env, ctx);
+		response = await handOver(response, request, env, ctx);
 		if (!request.headers.has("x-go-runtime")) return response;
 		const told = new Response(response.body, response);
 		// Who asks is told which runtime answered, and what the isolate's runtimes hold between them.

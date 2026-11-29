@@ -88,6 +88,7 @@ mail_recover_text = "Abre este enlace en el dispositivo con el que quieres inici
 mail_ignore = "Si no lo pediste, ignora este mensaje: no cambia nada."
 mail_confirm_subject = "Confirma tu dirección para {app}"
 mail_confirm_text = "Abre este enlace para confirmar que {name} recupera su cuenta con esta dirección."
+mail_confirm_button = "Confirmar esta dirección"
 
 admin = "Administración"
 admin_overview = "Resumen"

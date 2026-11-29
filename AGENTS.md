@@ -124,6 +124,13 @@ How the repo works: the docs, which are `site/docs/*.md`, served by `site/` at h
   the domain, and nothing takes an address to send from. A passkey belongs to the host it was made under, so the
   domain is chosen before people sign up, and the example is on one. An email address is never a name to sign in
   with: it is where a way back in is sent, kept once its mailbox answered, and shown to no one.
+- **A PDF and an email are a page of the app.** Cloudflare's browser (the `browser` binding) draws the page at
+  its own address, as whoever it is for (a token that is them for a minute), so it is in the address's language
+  and shows what they may see: `auth.PDF`, `auth.Send` (`api/documents.go`). Never a second template for mail or
+  for paper. A page says nothing of it: the layout screen leaves out what is around a page when the browser asks
+  for it as a document (`app/document.go`). What makes a drawn page a message (every style onto its element) is
+  `app/worker/letter.js`, run in the page, and decides nothing about what it says. Go never asks the browser: its
+  answer says what to draw, and `worker/go.mjs` asks.
 - **A resource is its id.** `charter deploy` writes the database's and the KV namespace's ids into
   `wrangler.jsonc` and stops on a renamed bucket or queue (a new, empty one). `charter run delete` takes the whole
   app away, asked twice; nothing on Cloudflare is made or removed by hand.
@@ -154,6 +161,7 @@ How the repo works: the docs, which are `site/docs/*.md`, served by `site/` at h
 - **Checks:** `go test ./...` at the top, then in `example/` and in `site/`: `go tool charter check && go tool charter test`, and
   `go tool charter test --deployed` after a deploy. Work is on `main`. CI is one Linux job per push.
 - **Needs the owner's OK:** anything on another owner's repository.
-- JavaScript only in `app/worker/` (the glue that runs Go, the hub's Durable Object, the Worker in front), `internal/intlkit/js`,
+- JavaScript only in `app/worker/` (the glue that runs Go, the hub's Durable Object, the Worker in front, and the two
+  scripts Cloudflare's browser runs in a page that is to be a document), `internal/intlkit/js`,
   `internal/themes/js` (what connects gsxui's own theme editor to an app, and nothing that chooses or resolves a
   theme: that is gsxui's) and the apps' `web/`. Keep it logic-free.

@@ -3,6 +3,7 @@ package screens
 import (
 	"context"
 	"net/http"
+	"net/url"
 	"strconv"
 
 	"github.com/gsxhq/gsx"
@@ -34,6 +35,7 @@ type SignIn struct {
 	out      SignOut       `route:"POST /out SignOut"`
 	accept   InviteAccept  `route:"POST /accept InviteAccept"`
 	recover  SignInRecover `route:"POST /recover SignInRecover"`
+	letter   SignInLetter  `route:"GET /letter SignInLetter"`
 }
 
 // SignInPage is the page: sign in, or make an account.
@@ -122,11 +124,94 @@ func (SignInRecover) ServeHTTP(w http.ResponseWriter, r *http.Request, auth *api
 		for _, way := range ways {
 			text += intl.Text(ctx, locales.ScreensMailRecoverText(way.Person.Name)) + "\n\n" + api.Origin(r) + app.InvitePath + "?code=" + way.Code + "\n\n"
 		}
-		if err := auth.Send(r, to, intl.Text(ctx, locales.ScreensMailRecoverSubject(auth.Name())), text+intl.Text(ctx, locales.ScreensMailIgnore)); err != nil {
+		codes := url.Values{"kind": {letterRecover}}
+		for _, way := range ways {
+			codes.Add("code", way.Code)
+		}
+		page, err := structpages.URLFor(ctx, SignInLetter{})
+		if err != nil {
+			return err
+		}
+		if err := auth.Send(w, r, to, intl.Text(ctx, locales.ScreensMailRecoverSubject(auth.Name())), text+intl.Text(ctx, locales.ScreensMailIgnore), page+"?"+codes.Encode()); err != nil {
 			return err
 		}
 	}
 	return structpages.RenderComponent(SignInPage{}.Recover(SignInView{Mails: true, Asked: true}))
+}
+
+// SignInLetter is what the app writes to one of its people, as a page: a way back in, or the confirmation of an
+// address. It is a page like any other, of the app's own components and in the language of its address, and the
+// app's browser draws it as what the message shows (api.Auth's Send). It says what its codes are for and nothing
+// else: opened with a code that is none, it is no page.
+type SignInLetter struct{}
+
+// What a letter is of.
+const (
+	letterRecover = "recover"
+	letterConfirm = "confirm"
+)
+
+// LetterView is what it says: what it is about, and for each code whose account it is for and the link.
+type LetterView struct {
+	Subject string
+	Confirm bool
+	Ways    []LetterWay
+}
+
+// LetterWay is one link of a letter.
+type LetterWay struct{ Name, Link string }
+
+func (SignInLetter) Noindex() bool { return true }
+
+func (SignInLetter) Props(r *http.Request, auth *api.Auth) (LetterView, error) {
+	ctx, q := r.Context(), r.URL.Query()
+	v := LetterView{Confirm: q.Get("kind") == letterConfirm}
+	for _, code := range q["code"] {
+		who, ok := auth.Linked(r, code)
+		if v.Confirm {
+			who, ok = auth.Confirming(r, code)
+		}
+		if !ok {
+			return v, app.NotFound("no such letter")
+		}
+		v.Ways = append(v.Ways, LetterWay{
+			Name: who.Name,
+			Link: api.Origin(r) + app.InvitePath + "?code=" + url.QueryEscape(code),
+		})
+	}
+	if len(v.Ways) == 0 {
+		return v, app.NotFound("no such letter")
+	}
+	v.Subject = intl.Text(ctx, locales.ScreensMailRecoverSubject(auth.Name()))
+	if v.Confirm {
+		v.Subject = intl.Text(ctx, locales.ScreensMailConfirmSubject(auth.Name()))
+	}
+	return v, nil
+}
+
+component (p SignInLetter) Page(v LetterView) {
+	<Layout mode={LayoutPage} title={v.Subject} description={v.Subject} heading={v.Subject}>
+		{ for _, way := range v.Ways {
+			<Panel>
+				{ if v.Confirm {
+					<p>{ locales.ScreensMailConfirmText(way.Name) }</p>
+				} else {
+					<p>{ locales.ScreensMailRecoverText(way.Name) }</p>
+				} }
+				<div>
+					<ui.Button href={way.Link}>
+						{ if v.Confirm {
+							{ locales.ScreensMailConfirmButton }
+						} else {
+							{ locales.ScreensDeviceAddButton }
+						} }
+					</ui.Button>
+				</div>
+				<p class="text-xs break-all text-muted-foreground" translate="no">{ way.Link }</p>
+			</Panel>
+		} }
+		<p class="text-sm text-muted-foreground">{ locales.ScreensMailIgnore }</p>
+	</Layout>
 }
 
 // InviteAccept gives whoever is signed in what an invitation says, and goes to their account, which shows it.
@@ -533,7 +618,14 @@ func (EmailAdd) ServeHTTP(w http.ResponseWriter, r *http.Request, caller api.Cal
 	}
 	if ok {
 		text := intl.Text(ctx, locales.ScreensMailConfirmText(caller.Name())) + "\n\n" + api.Origin(r) + app.InvitePath + "?code=" + code + "\n\n" + intl.Text(ctx, locales.ScreensMailIgnore)
-		if err := auth.Send(r, to, intl.Text(ctx, locales.ScreensMailConfirmSubject(auth.Name())), text); err != nil {
+		page, err := structpages.URLFor(ctx, SignInLetter{})
+		if err != nil {
+			return err
+		}
+		if err := auth.Send(w, r, to, intl.Text(ctx, locales.ScreensMailConfirmSubject(auth.Name())), text, page+"?"+url.Values{
+			"kind": {letterConfirm},
+			"code": {code},
+		}.Encode()); err != nil {
 			return err
 		}
 	}

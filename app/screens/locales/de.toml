@@ -88,6 +88,7 @@ mail_recover_text = "Öffnen Sie diesen Link auf dem Gerät, mit dem Sie sich an
 mail_ignore = "Wenn Sie das nicht angefordert haben, ignorieren Sie diese Nachricht: Es ändert sich nichts."
 mail_confirm_subject = "Bestätigen Sie Ihre Adresse für {app}"
 mail_confirm_text = "Öffnen Sie diesen Link, um zu bestätigen, dass {name} über diese Adresse wieder ins Konto kommt."
+mail_confirm_button = "Diese Adresse bestätigen"
 
 admin = "Verwaltung"
 admin_overview = "Überblick"

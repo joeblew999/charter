@@ -56,7 +56,7 @@ function keyOf(request, build) {
 	const { protocol, host, pathname, search } = new URL(request.url);
 	if (protocol !== "https:" || search) return;
 	const has = name => request.headers.has(name);
-	if (has("cookie") || has("authorization") || has("x-d1-newest") || has("upgrade")) return;
+	if (has("cookie") || has("authorization") || has("x-d1-newest") || has("upgrade") || has("x-charter-document")) return;
 	// htmx names what it will replace: the whole page (a boosted link, "body") is the page; anything else is a part.
 	const target = (request.headers.get("hx-target") ?? "").split("#")[0];
 	if (target && target !== "body") return;

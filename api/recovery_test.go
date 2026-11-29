@@ -2,11 +2,15 @@ package api
 
 import (
 	"encoding/base64"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/joeblew999/charter/app"
+	"github.com/joeblew999/charter/cloud"
 )
 
 type sent struct{ from, to, raw string }
@@ -79,7 +83,7 @@ func TestAnAddressGetsSomeoneBackIn(t *testing.T) {
 		t.Error("a second way back in was made a moment after the first went there")
 	}
 
-	if err := auth.Send(stranger, to, "Zurück zu Notes", "Öffnen:\nhttps://notes.example.com/x"); err != nil {
+	if err := auth.Send(httptest.NewRecorder(), stranger, to, "Zurück zu Notes", "Öffnen:\nhttps://notes.example.com/x", ""); err != nil {
 		t.Fatal(err)
 	}
 	got := mail.sent[0]
@@ -113,7 +117,7 @@ func TestAnAppWithoutADomainSendsNothing(t *testing.T) {
 	if auth.Mails(r) {
 		t.Error("an app under workers.dev says it sends mail")
 	}
-	if err := auth.Send(r, "ada@example.com", "s", "t"); err == nil || len(mail.sent) != 0 {
+	if err := auth.Send(httptest.NewRecorder(), r, "ada@example.com", "s", "t", ""); err == nil || len(mail.sent) != 0 {
 		t.Error("an app under workers.dev sent mail")
 	}
 	if !auth.Mails(httptest.NewRequest("GET", "http://localhost:8787/sign-in", nil)) {
@@ -152,5 +156,92 @@ func TestADeviceIsNamedByItsBrowserAndSystem(t *testing.T) {
 		if got := deviceName(agent); got != want {
 			t.Errorf("%s\n\tis %q, want %q", agent, got, want)
 		}
+	}
+}
+
+// told is what an answer says the Worker's JavaScript is to have the browser draw.
+func told(t *testing.T, w *httptest.ResponseRecorder) draw {
+	t.Helper()
+	raw, err := base64.StdEncoding.DecodeString(w.Header().Get(app.DrawHeader))
+	var what draw
+	if err != nil || json.Unmarshal(raw, &what) != nil || what.Binding == "" {
+		t.Fatalf("the answer does not say what to draw: %q", w.Header().Get(app.DrawHeader))
+	}
+	return what
+}
+
+// A page is drawn as a document by the app's browser, which asks as whoever the document is for: with a token
+// that is them, as a caller that is no session, for a minute. Go only says so, on its answer. A message with a
+// page is kept until its page comes back, and then goes with its words and the page.
+func TestAPageIsDrawnForItsReader(t *testing.T) {
+	auth, _, mail, ada := signedInAs(t, "https://notes.example.com/account")
+	if err := auth.PDF(httptest.NewRecorder(), ada, "/de/notes"); err == nil {
+		t.Error("an app with no browser drew a document")
+	}
+	auth.people.Browser = cloud.BoundBrowser("BROWSER")
+	for _, elsewhere := range []string{"https://evil.example/", "//evil.example/", "notes"} {
+		if err := auth.PDF(httptest.NewRecorder(), ada, elsewhere); err == nil {
+			t.Errorf("%q, which is no path of the app, was drawn", elsewhere)
+		}
+	}
+	w := httptest.NewRecorder()
+	if err := auth.PDF(w, ada, "/de/notes?open=1"); err != nil {
+		t.Fatal(err)
+	}
+	what := told(t, w)
+	headers, _ := what.Options["setExtraHTTPHeaders"].(map[string]any)
+	token, _ := headers["Authorization"].(string)
+	if what.Binding != "BROWSER" || what.Action != "pdf" || what.Options["url"] != "https://notes.example.com/de/notes?open=1" || headers[app.DocumentHeader] != app.DocumentPDF || !strings.HasPrefix(token, "Bearer "+tokenPrefix) {
+		t.Fatalf("what is to be drawn: %+v", what)
+	}
+	// What the browser is handed is Ada, and no session of hers: it opens her pages and changes nothing of her
+	// account.
+	as := httptest.NewRequest("GET", "https://notes.example.com/de/notes", nil)
+	as.Header.Set("Authorization", token)
+	who, _ := auth.Caller(as)
+	if who.Person != "Ada" || who.Scheme != DocumentScheme {
+		t.Errorf("the browser's caller: %+v", who)
+	}
+	if _, err := auth.Device(as); err == nil {
+		t.Error("the app's browser made a device link as if it were a person signed in")
+	}
+	// Nobody is drawn the page anyone is: no token.
+	stranger := httptest.NewRequest("GET", "https://notes.example.com/", nil)
+	w = httptest.NewRecorder()
+	auth.PDF(w, stranger, "/")
+	if headers, _ := told(t, w).Options["setExtraHTTPHeaders"].(map[string]any); headers["Authorization"] != nil {
+		t.Errorf("for nobody the browser is handed a token: %v", headers)
+	}
+
+	// A message with a page: nothing is sent until the page comes back, under the name the answer gave, once.
+	w = httptest.NewRecorder()
+	if err := auth.Send(w, stranger, "ada@example.com", "Hallo", "Die Worte", "/de/sign-in/letter"); err != nil {
+		t.Fatal(err)
+	}
+	what = told(t, w)
+	if len(mail.sent) != 0 || what.Action != "content" || what.Then != app.LetterPath || what.Letter == "" {
+		t.Fatalf("a message with a page: %d sent, and to be drawn: %+v", len(mail.sent), what)
+	}
+	back := func(name string) error {
+		r := httptest.NewRequest("POST", "https://notes.example.com"+app.LetterPath, strings.NewReader("<p style=\"color: rgb(0, 0, 0)\">Hallo</p>"))
+		r.Header.Set(app.LetterHeader, name)
+		return auth.Deliver(r)
+	}
+	if err := back("ch_made_up"); err == nil || len(mail.sent) != 0 {
+		t.Error("a page handed back for no message sent one")
+	}
+	if err := back(what.Letter); err != nil {
+		t.Fatal(err)
+	}
+	if err := back(what.Letter); err == nil || len(mail.sent) != 1 {
+		t.Errorf("a message went %d times", len(mail.sent))
+	}
+	raw := mail.sent[0].raw
+	plain, page := strings.Index(raw, "Content-Type: text/plain"), strings.Index(raw, "Content-Type: text/html")
+	if mail.sent[0].to != "ada@example.com" || !strings.Contains(raw, "multipart/alternative") || plain < 0 || page < plain {
+		t.Errorf("the message has not its words and then its page:\n%s", raw)
+	}
+	if !strings.Contains(raw, base64.StdEncoding.EncodeToString([]byte("<p style=\"color: rgb(0, 0, 0)\">Hallo</p>"))[:40]) {
+		t.Errorf("the page drawn is not in the message:\n%s", raw)
 	}
 }

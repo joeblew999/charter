@@ -80,7 +80,25 @@ component Layout(mode LayoutMode, title string, description string, heading stri
 			<app.Head title={title} description={description}/>
 		</head>
 		<body data-layout={string(mode)} class={ bodyClass } { app.Body()... }>
-			{ if mode == LayoutDocs {
+			{ if app.Document(ctx) != "" {
+				// Asked for as a document (a PDF, what a message says: app.Document): the page and nothing around
+				// it, in one column that fits a sheet of paper and a mail program's window.
+				<main
+					data-layout-main
+					data-document={app.Document(ctx)}
+					class="mx-auto flex w-full max-w-xl min-w-0 flex-col gap-6 p-6"
+				>
+					{ if heading != "" {
+						<div class="flex flex-col gap-1">
+							<h1 id="heading" class="text-2xl font-semibold tracking-tight" dir="auto">{ heading }</h1>
+							{ if about != "" {
+								<p id="about" class="text-muted-foreground">{ about }</p>
+							} }
+						</div>
+					} }
+					{ children }
+				</main>
+			} else if mode == LayoutDocs {
 				<ui.SidebarProvider open={true}>
 					<ui.Sidebar open={true} side={layoutSide(ctx)}>
 						<ui.SidebarHeader>

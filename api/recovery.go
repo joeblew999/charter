@@ -91,20 +91,37 @@ func rested(ctx context.Context, accounts Accounts, kind, to string) bool {
 	return accounts.Begin(ctx, id, "", time.Now().Add(mailRests)) == nil
 }
 
-// Send sends one plain message from the app's address. The sign-in screen writes what it says, in its reader's
-// language, and hands it here.
-func (a *Auth) Send(r *http.Request, to, subject, text string) error {
+// Send sends one message from the app's address: its words, and, when page is a path of the app and the app draws
+// documents (People's Browser), that page as what the message shows. The words are always there: a mail program
+// that shows no HTML, and a reader who chose so, read them. The sign-in screen writes both, in its reader's
+// language, and hands them here.
+//
+// With a page the message goes a moment after the answer does: the page is drawn once the reader has been
+// answered, and the message is sent when it comes back (documents.go). So the answer takes as long whether or not
+// anything is sent, and w is the answer it rides on.
+func (a *Auth) Send(w http.ResponseWriter, r *http.Request, to, subject, text, page string) error {
 	if !a.Mails(r) {
 		return errors.New("api: this app sends no mail: its People have no Mail, or it is served under workers.dev")
 	}
 	from := sender(r)
-	return a.people.Mail.Send(from, to, letter(a.people.Name, from, to, subject, text, time.Now()))
+	if page != "" && a.Draws() {
+		return a.lettered(w, r, waiting{From: from, To: to, Subject: subject, Text: text}, page)
+	}
+	return a.people.Mail.Send(from, to, letter(a.people.Name, from, to, subject, text, "", time.Now()))
 }
 
-// letter is a plain message as RFC 5322 has it, its subject and text in UTF-8.
-func letter(name, from, to, subject, text string, now time.Time) []byte {
+// letter is a message as RFC 5322 has it, its subject and text in UTF-8: its words, and with html the same as a
+// page, of which a mail program shows the one it can (multipart/alternative, the richer last).
+func letter(name, from, to, subject, text, html string, now time.Time) []byte {
 	word := func(s string) string { return "=?utf-8?B?" + base64.StdEncoding.EncodeToString([]byte(s)) + "?=" }
-	body := base64.StdEncoding.EncodeToString([]byte(strings.ReplaceAll(strings.ReplaceAll(text, "\r\n", "\n"), "\n", "\r\n")))
+	part := func(b *strings.Builder, kind, content string) {
+		b.WriteString("Content-Type: " + kind + "; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n")
+		body := base64.StdEncoding.EncodeToString([]byte(strings.ReplaceAll(strings.ReplaceAll(content, "\r\n", "\n"), "\n", "\r\n")))
+		for ; len(body) > 76; body = body[76:] {
+			b.WriteString(body[:76] + "\r\n")
+		}
+		b.WriteString(body + "\r\n")
+	}
 	var b strings.Builder
 	b.WriteString("From: " + word(name) + " <" + from + ">\r\n")
 	b.WriteString("To: <" + to + ">\r\n")
@@ -113,11 +130,18 @@ func letter(name, from, to, subject, text string, now time.Time) []byte {
 	b.WriteString("Message-ID: <" + strconv.FormatInt(now.UnixNano(), 36) + "." + randomID() + from[strings.LastIndex(from, "@"):] + ">\r\n")
 	// Sent by a program, to be answered by no one.
 	b.WriteString("Auto-Submitted: auto-generated\r\n")
-	b.WriteString("MIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n")
-	for ; len(body) > 76; body = body[76:] {
-		b.WriteString(body[:76] + "\r\n")
+	b.WriteString("MIME-Version: 1.0\r\n")
+	if html == "" {
+		part(&b, "text/plain", text)
+		return []byte(b.String())
 	}
-	b.WriteString(body + "\r\n")
+	boundary := "charter-" + randomID()
+	b.WriteString("Content-Type: multipart/alternative; boundary=\"" + boundary + "\"\r\n\r\n")
+	b.WriteString("--" + boundary + "\r\n")
+	part(&b, "text/plain", text)
+	b.WriteString("--" + boundary + "\r\n")
+	part(&b, "text/html", html)
+	b.WriteString("--" + boundary + "--\r\n")
 	return []byte(b.String())
 }
 
@@ -167,6 +191,25 @@ func (a *Auth) EmailConfirm(r *http.Request, code string) (who Person, ok bool) 
 		return who, false
 	}
 	return who, accounts.SetEmail(r.Context(), id, to) == nil
+}
+
+// Confirming is whose address a confirmation's code is for, left where it is: what the message that carries it
+// says.
+func (a *Auth) Confirming(r *http.Request, code string) (who Person, ok bool) {
+	if a.people == nil || code == "" {
+		return who, false
+	}
+	accounts, err := a.people.Accounts()
+	if err != nil {
+		return who, false
+	}
+	data, err := accounts.Look(r.Context(), emailPrefix+hashOf(code))
+	if err != nil {
+		return who, false
+	}
+	id, _, _ := strings.Cut(data, "\n")
+	who, err = accounts.Person(r.Context(), id)
+	return who, err == nil
 }
 
 // EmailRemove forgets the address the person signed in gets back in by.

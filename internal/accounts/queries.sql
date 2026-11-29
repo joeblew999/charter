@@ -68,6 +68,10 @@ SELECT id, name, role FROM users WHERE email = ? ORDER BY created_at, id LIMIT 5
 -- IssueToken keeps a session or a token by its hash, never itself.
 INSERT INTO tokens (hash, user_id, kind, name, scopes, expires_at) VALUES (?, ?, ?, ?, ?, ?);
 
+-- name: ForgetExpiredTokens :exec
+-- ForgetExpiredTokens takes away the sessions and tokens that are no longer good.
+DELETE FROM tokens WHERE expires_at IS NOT NULL AND expires_at < CURRENT_TIMESTAMP;
+
 -- name: Tokens :many
 -- Tokens is the tokens of one kind someone holds, newest first.
 SELECT id, name, scopes, created_at FROM tokens WHERE user_id = ? AND kind = ? ORDER BY id DESC;

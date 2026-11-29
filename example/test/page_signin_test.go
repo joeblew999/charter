@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/joeblew999/charter/app"
 	"github.com/joeblew999/charter/app/apptest"
 	"github.com/joeblew999/charter/cloud"
 	"github.com/joeblew999/charter/example/env"
@@ -485,7 +486,7 @@ func TestAnAddressGetsSomeoneBackIn(t *testing.T) {
 	first.Type(el(screens.AccountPage.Recovery)+` input[name=email]`, address)
 	first.Click(el(screens.AccountPage.Recovery) + ` button[type=submit]`)
 	first.WaitText("#recovery-pending", address)
-	confirm := apptest.Mailed(t, address)
+	confirm := apptest.Mailed(t, address, time.Time{})
 	first.Open(at(screens.AccountPage{}))
 	if strings.Contains(first.Text(el(screens.AccountPage.Recovery)), address) {
 		t.Error("an address is kept before its mailbox answered")
@@ -495,19 +496,28 @@ func TestAnAddressGetsSomeoneBackIn(t *testing.T) {
 	first.Open(at(screens.AccountPage{}))
 	first.WaitText("#recovery-email", address)
 
+	// What it was sent is a page of the app, drawn by the app's browser: every style on the element it is of, and
+	// nothing a mail program drops.
+	if page := apptest.MailedPage(t, address, time.Time{}); !strings.Contains(page, `style="`) || strings.Contains(page, "<script") || strings.Contains(page, "<link") || strings.Contains(page, `class="`) {
+		t.Errorf("the confirmation is no page a mail program shows as the app does (%d styles, %d classes):\n%.900s", strings.Count(page, `style="`), strings.Count(page, `class="`), page)
+	} else if !strings.Contains(page, name) || strings.Contains(page, "data-layout-header") {
+		t.Errorf("the confirmation's page does not say whose address it is, or has the app's header around it:\n%.600s", page)
+	}
+
 	// Another browser, with an authenticator of its own and no passkey of theirs.
 	second := apptest.Browser(t)
 	second.Open(at(screens.SignInPage{}))
 	second.Type(el(screens.SignInPage.Recover)+` input[name=email]`, "nobody-"+address)
 	second.Click(el(screens.SignInPage.Recover) + ` button[type=submit]`)
 	said := second.Text("#recover-sent")
+	asked := time.Now()
 	second.Open(at(screens.SignInPage{}))
 	second.Type(el(screens.SignInPage.Recover)+` input[name=email]`, address)
 	second.Click(el(screens.SignInPage.Recover) + ` button[type=submit]`)
 	if again := second.Text("#recover-sent"); again != said {
 		t.Errorf("the page tells whose address is known: %q for one nobody gave, %q for one someone did", said, again)
 	}
-	link := apptest.Mailed(t, address)
+	link := apptest.Mailed(t, address, asked)
 	if link == confirm {
 		t.Fatal("no way back in was sent")
 	}
@@ -535,6 +545,40 @@ func TestAnAddressGetsSomeoneBackIn(t *testing.T) {
 	}
 	// The account is the second browser's to delete now: the first one's passkey is gone.
 	second.Leave(at(screens.SignInPage{}))
+}
+
+// A page of the app is a document: a PDF for whoever is signed in, drawn by Cloudflare's browser as them, and the
+// page with nothing around it for the browser that asks for it as one. Nobody is drawn none, and a page that was
+// asked for as a document is not what the next reader is given.
+func TestAPageIsADocument(t *testing.T) {
+	t.Parallel()
+	built := at(pages.BuiltIndex{})
+	for range 2 {
+		if as := apptest.Get(t, built, app.DocumentHeader, app.DocumentPDF, "Accept-Language", "de"); !strings.Contains(as, `data-document="pdf"`) || strings.Contains(as, "data-layout-header") {
+			t.Fatal("a page asked for as a document has the app's header around it")
+		} else if strings.Contains(as, `hreflang="de" class="underline`) {
+			t.Error("a page asked for as a document offers itself in another language")
+		}
+		if page := apptest.Get(t, built); strings.Contains(page, "data-document") || !strings.Contains(page, "data-layout-header") {
+			t.Fatal("a page asked for by a reader came as a document")
+		}
+	}
+	if res := as(t, cloud.Variable{}, "GET", at(pages.PagePDF{})+"?page="+url.QueryEscape(built), "", nil); res.StatusCode == http.StatusOK {
+		t.Errorf("nobody was drawn a PDF: HTTP %d", res.StatusCode)
+	}
+	page := apptest.Browser(t)
+	page.SignUp(at(screens.SignInPage{}), "Wants it on paper")
+	page.Open(at(pages.DocumentsPage{}))
+	page.WaitText("#documents", "PDF")
+	// The file, asked for as the page's reader would by following the link.
+	got := page.JS(`(() => { const x = new XMLHttpRequest(); x.open("GET", document.querySelector("#documents [data-pdf]").href, false); x.overrideMimeType("text/plain; charset=x-user-defined"); x.send(); return x.status + " " + x.getResponseHeader("content-type") + " " + x.responseText.slice(0, 5) + " " + (x.responseText.length > 5000) })()`)
+	if got != "200 application/pdf %PDF- true" {
+		t.Errorf("the PDF of a page: %s", got)
+	}
+	// A page that is somewhere else is no document of this app.
+	if got := page.JS(`(() => { const x = new XMLHttpRequest(); x.open("GET", ` + "`${location.origin}" + at(pages.PagePDF{}) + "?page=https://example.com/`" + `, false); x.send(); return String(x.status) })()`); got != "422" {
+		t.Errorf("a PDF of an address elsewhere: HTTP %s, want 422", got)
+	}
 }
 
 // An admin makes an invitation on the people page and shares it: the button hands the link to the device's share

@@ -88,6 +88,7 @@ mail_recover_text = "请在要登录的设备上打开此链接。该设备会�
 mail_ignore = "如果这不是您本人的请求，请忽略此邮件：不会有任何更改。"
 mail_confirm_subject = "确认您在 {app} 的地址"
 mail_confirm_text = "打开此链接，确认 {name} 通过此地址找回账户。"
+mail_confirm_button = "确认此地址"
 
 admin = "管理"
 admin_overview = "概览"

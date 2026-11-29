@@ -11,6 +11,11 @@ ar built.colo 3e42b462e373 479ca45dbe57
 ar built.country 701d021d08c5 0214954a5dff
 ar built.description dd923990c247 b92f69d7604b
 ar built.detach c3812fc4acb8 3054d6b491cc
+ar built.documents_about c550e1f08546 44424b04355c
+ar built.documents_no_address 2cbd4925fcc2 1084042de965
+ar built.documents_send 4f88f83d4253 04116190a366
+ar built.documents_sent 9e88483944ec c6aa9dae9fb2
+ar built.documents_title b4e929d8bcfe 9d66d0084b75
 ar built.facts c97853df8527 bbc870d8c0ee
 ar built.file 50009ce1da4d b0984be77b5f
 ar built.heading 8a6d0af174b7 835dba5f493e
@@ -140,6 +145,7 @@ ar screens.invited c132eed95992 ed2da3be598c
 ar screens.invited_intro 3e8c0cfd2d92 e66e579c5e06
 ar screens.languages 318655cea4bd 93a9465a5006
 ar screens.loading ba3bbbe10d8b aa5ebc30e485
+ar screens.mail_confirm_button 997d075cc099 c38852eb681b
 ar screens.mail_confirm_subject a9afef7b7b5b b8bf8cb77728
 ar screens.mail_confirm_text 954141b653f4 d3f1f12afa5b
 ar screens.mail_ignore 5056a1fac9e3 94b08b402daf
@@ -203,6 +209,11 @@ de built.colo 3e42b462e373 6b2ab218d228
 de built.country 701d021d08c5 b6baff9358dd
 de built.description dd923990c247 1dc9b6189345
 de built.detach c3812fc4acb8 3828375a2d45
+de built.documents_about c550e1f08546 3328df34efdb
+de built.documents_no_address 2cbd4925fcc2 08f41d28ba9d
+de built.documents_send 4f88f83d4253 f79da7df1926
+de built.documents_sent 9e88483944ec b42038bd8d19
+de built.documents_title b4e929d8bcfe 36f250abd259
 de built.facts c97853df8527 bd945d201364
 de built.file 50009ce1da4d e9028a569297
 de built.heading 8a6d0af174b7 e82da1065e9e
@@ -332,6 +343,7 @@ de screens.invited c132eed95992 96ed5a841c57
 de screens.invited_intro 3e8c0cfd2d92 7c4d8441f873
 de screens.languages 318655cea4bd 17d630275f43
 de screens.loading ba3bbbe10d8b 976723893920
+de screens.mail_confirm_button 997d075cc099 9a516f24173f
 de screens.mail_confirm_subject a9afef7b7b5b eb62ccb5a428
 de screens.mail_confirm_text 954141b653f4 203ef3f1ee7c
 de screens.mail_ignore 5056a1fac9e3 ab96db1c5232
@@ -386,10 +398,10 @@ de site.title a53f68bc82b2 b6d1b994b50b
 file pages/screens/admin.gsx a45b90b0d84c
 file pages/screens/docs.gsx f9978dcbc694
 file pages/screens/language-list.gsx 54de7beabd97
-file pages/screens/language-offer.gsx 6270716acc96
-file pages/screens/layout.gsx 4780ddf9ee4d
+file pages/screens/language-offer.gsx 21b65398be1f
+file pages/screens/layout.gsx 67266a824b84
 file pages/screens/preferences.gsx e966a5ffd3ce
-file pages/screens/sign-in.gsx 9bd6665d6eb3
+file pages/screens/sign-in.gsx 838f22a3a78a
 file pages/screens/theme-picker.gsx b4f5aab0bf1e
 file pages/screens/theme-toggle.gsx 87729672375c
 file pages/screens/theme.gsx bf9986ea9468
@@ -468,6 +480,7 @@ file text:screens.invited c132eed95992
 file text:screens.invited_intro 3e8c0cfd2d92
 file text:screens.languages 318655cea4bd
 file text:screens.loading ba3bbbe10d8b
+file text:screens.mail_confirm_button 997d075cc099
 file text:screens.mail_confirm_subject a9afef7b7b5b
 file text:screens.mail_confirm_text 954141b653f4
 file text:screens.mail_ignore 5056a1fac9e3

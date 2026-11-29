@@ -26,10 +26,11 @@ import (
 //   - the answer gives no cookie.
 //
 // Cloudflare keeps a copy for each value of the request headers an answer names (Vary), compared as written, so a
-// kept page names only the four it is drawn from: Cookie and Authorization (the readers with neither, which is
+// kept page names only the five it is drawn from: Cookie and Authorization (the readers with neither, which is
 // most, share the one copy; one with either finds none and reaches the Worker), HX-Target (htmx asking for a part of the page
-// must not be given the page) and X-Forwarded-Proto (a request over http is sent to https, not given the page:
-// the scheme is not part of what Cloudflare keeps a copy under). Not the browser's languages, not how it was asked for: a page load, a link followed
+// must not be given the page), X-Forwarded-Proto (a request over http is sent to https, not given the page:
+// the scheme is not part of what Cloudflare keeps a copy under) and X-Charter-Document (the app's own browser
+// asking for the page as a PDF or a message is drawn one without what is around a page: document.go). Not the browser's languages, not how it was asked for: a page load, a link followed
 // in the app, curl and a crawler get the same copy.
 //
 // Everything else the Worker answers says private (bookmark.go's give, worker/go.mjs): with its cache on, Cloudflare
@@ -51,7 +52,7 @@ func anyone(r *http.Request) bool {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		return false
 	}
-	return r.Header.Get("Cookie") == "" && r.Header.Get("Authorization") == "" && r.Header.Get(cloud.NewestHeader) == ""
+	return r.Header.Get("Cookie") == "" && r.Header.Get("Authorization") == "" && r.Header.Get(cloud.NewestHeader) == "" && r.Header.Get(DocumentHeader) == ""
 }
 
 // share marks an answer that every reader may be given, when it is one (the rules above). It is called when the
@@ -69,5 +70,5 @@ func share(h http.Header, r *http.Request, status int) {
 		return // the page said something else itself (no-store)
 	}
 	h.Set("Cache-Control", sharedFor)
-	h.Set("Vary", "HX-Target, Cookie, Authorization, X-Forwarded-Proto")
+	h.Set("Vary", "HX-Target, Cookie, Authorization, X-Forwarded-Proto, "+DocumentHeader)
 }

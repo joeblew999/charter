@@ -80,6 +80,12 @@ mail_received = "Received from {from}, {when}"
 mail_none_sent = "None sent yet."
 mail_none_received = "None received yet."
 mail_wait = "The next may be sent {when}."
+# Documents (a page as a PDF and as a message, drawn by Cloudflare's browser). {to} is an email address.
+documents_title = "Documents"
+documents_about = "Any page of the app as a PDF, and as a message sent to you: Cloudflare's browser draws the page itself, as you, in the language you read it in."
+documents_send = "Send it to me"
+documents_sent = "Sent to {to}."
+documents_no_address = "To have a page sent to you, give an address on your account page."
 # Limits and cache (a rate limit, the Cache API).
 limits_title = "Limits and cache"
 limits_about = "Two ways a Worker does less: a limit on how often each caller may write, and an answer kept for a minute where working it out takes a query."
@@ -274,3 +280,4 @@ mail_recover_text = "Open this link on the device you want to sign in with. It a
 mail_ignore = "If you did not ask for this, ignore this message: nothing changes."
 mail_confirm_subject = "Confirm your address for {app}"
 mail_confirm_text = "Open this link to confirm that {name} gets back in by this address."
+mail_confirm_button = "Confirm this address"
