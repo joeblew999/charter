@@ -32,41 +32,56 @@ func lowered(style string, rtl bool) string {
 			out = append(out, side+": "+value)
 		}
 	}
-	return strings.Join(button(out), "; ")
+	return strings.Join(drawnByAll(out), "; ")
 }
 
 var viewport = regexp.MustCompile(`\d(?:svh|dvh|lvh|vh|svw|dvw|lvw|vw)\b`)
 
-// button says what sits in a line with a height of its own (a button, a badge) in the way every mail program
-// draws: a block in the line, with its words set in the middle of its height by the height of their line. As
-// the page has it (a row that centres what is in it) only some do.
-func button(declarations []string) []string {
-	height, inline := "", false
+// drawnByAll says how an element is laid out in the way every mail program draws, and in no other. Rows, columns
+// and the space between them (flex, grid, gap) are followed by some mail programs and not by others, and a message
+// that reads well in one and is a heap in the next is worse than one that is plain in all: so a row or a column is
+// a block, and what sits in a line with a height of its own (a button, a badge) is a block in the line, with its
+// words set in the middle of its height by the height of their line. A page that is to be a message spaces its
+// parts with their own margins (the layout screen's letter parts do), and what it looks like here is then what
+// it looks like in a mailbox.
+func drawnByAll(declarations []string) []string {
+	height, button := "", false
 	for _, d := range declarations {
 		switch name, value, _ := strings.Cut(d, ": "); {
 		case name == "display" && value == "inline-flex":
-			inline = true
+			button = true
 		case name == "height":
 			height = value
 		}
 	}
-	if !inline {
-		return declarations
-	}
 	out := declarations[:0:0]
 	for _, d := range declarations {
-		switch name, _, _ := strings.Cut(d, ": "); {
-		case name == "display":
+		name, value, _ := strings.Cut(d, ": ")
+		switch {
+		case rowsAndColumns(name):
+		case name == "display" && (value == "flex" || value == "grid"):
+			out = append(out, "display: block")
+		case name == "display" && (value == "inline-flex" || value == "inline-grid"):
 			out = append(out, "display: inline-block")
-		case name == "line-height" && height != "":
+		case button && name == "line-height" && height != "":
 		default:
 			out = append(out, d)
 		}
 	}
-	if height != "" {
+	if button && height != "" {
 		out = append(out, "line-height: "+height)
 	}
 	return out
+}
+
+// rowsAndColumns reports whether a property is of how a row, a column or a grid lays out what is in it.
+func rowsAndColumns(name string) bool {
+	for _, prefix := range []string{"gap", "row-gap", "column-gap", "flex", "align-items", "align-self", "align-content", "justify", "place", "grid", "order"} {
+		if name == prefix || strings.HasPrefix(name, prefix+"-") {
+			return true
+		}
+	}
+	return false
 }
 
 // declarations splits a style at its semicolons, but not at one inside brackets or a quoted string.

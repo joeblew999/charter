@@ -195,27 +195,25 @@ func (SignInLetter) Props(r *http.Request, auth *api.Auth) (LetterView, error) {
 }
 
 component (p SignInLetter) Page(v LetterView) {
-	<Layout mode={LayoutPage} title={v.Subject} description={v.Subject} heading={v.Subject}>
+	<Layout mode={LayoutLetter} title={v.Subject} description={v.Subject} heading={v.Subject}>
 		{ for _, way := range v.Ways {
-			<Panel>
+			<LetterText>
 				{ if v.Confirm {
-					<p>{ locales.ScreensMailConfirmText(way.Name) }</p>
+					{ locales.ScreensMailConfirmText(way.Name) }
 				} else {
-					<p>{ locales.ScreensMailRecoverText(way.Name) }</p>
+					{ locales.ScreensMailRecoverText(way.Name) }
 				} }
-				<div>
-					<ui.Button href={way.Link}>
-						{ if v.Confirm {
-							{ locales.ScreensMailConfirmButton }
-						} else {
-							{ locales.ScreensDeviceAddButton }
-						} }
-					</ui.Button>
-				</div>
-				<p class="text-xs break-all text-muted-foreground" translate="no">{ way.Link }</p>
-			</Panel>
+			</LetterText>
+			<LetterButton href={way.Link}>
+				{ if v.Confirm {
+					{ locales.ScreensMailConfirmButton }
+				} else {
+					{ locales.ScreensDeviceAddButton }
+				} }
+			</LetterButton>
+			<LetterNote translate="no">{ way.Link }</LetterNote>
 		} }
-		<p class="text-sm text-muted-foreground">{ locales.ScreensMailIgnore }</p>
+		<LetterNote>{ locales.ScreensMailIgnore }</LetterNote>
 	</Layout>
 }
 

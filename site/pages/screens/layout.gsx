@@ -26,6 +26,10 @@ const (
 	LayoutDocs LayoutMode = "docs"
 	// LayoutWorkspace fills the window under the header, with no footer: the theme editor and its preview.
 	LayoutWorkspace LayoutMode = "workspace"
+	// LayoutLetter is a page that is written to be a message (what the app sends its people: app.Send): one
+	// narrow column with nothing around it, made of the letter parts below, which keep to what every mail
+	// program draws.
+	LayoutLetter LayoutMode = "letter"
 )
 
 // Around is what every page of the app has around it, which the app says once, as it starts (pages/layout.gsx):
@@ -80,9 +84,21 @@ component Layout(mode LayoutMode, title string, description string, heading stri
 			<app.Head title={title} description={description}/>
 		</head>
 		<body data-layout={string(mode)} class={ bodyClass } { app.Body()... }>
-			{ if app.Document(ctx) != "" {
-				// Asked for as a document (a PDF, what a message says: app.Document): the page and nothing around
-				// it, in one column that fits a sheet of paper and a mail program's window.
+			{ if mode == LayoutLetter || app.Document(ctx) == app.DocumentLetter {
+				// A message: the page and nothing around it, in one narrow column, each part spaced by its own
+				// margin. No row, no column and no space between: not every mail program draws those.
+				<main data-layout-main data-document={app.DocumentLetter} class="mx-auto w-full max-w-xl p-6">
+					{ if heading != "" {
+						<h1 id="heading" class="mb-6 text-2xl font-semibold tracking-tight" dir="auto">{ heading }</h1>
+					} }
+					{ if about != "" {
+						<p id="about" class="mb-6 text-muted-foreground">{ about }</p>
+					} }
+					{ children }
+				</main>
+			} else if app.Document(ctx) != "" {
+				// Asked for as a PDF (app.Document): the page and nothing around it, in one column that fits a
+				// sheet of paper.
 				<main
 					data-layout-main
 					data-document={app.Document(ctx)}
@@ -242,6 +258,28 @@ component Layout(mode LayoutMode, title string, description string, heading stri
 			} }
 		</body>
 	</html>
+}
+
+// What a letter is made of (LayoutLetter): a page written to be a message puts these together, one under the
+// other. Each brings the space under it itself, as a margin, and none lays anything out in a row: a mail program
+// is no browser, and what is plain in all of them reads better than what is right in one. They are gsxui's own
+// (its Button, its colours), so a letter looks like the app.
+
+// LetterText is a paragraph of a letter.
+component LetterText(children gsx.Node, attrs gsx.Attrs) {
+	<p class="mb-4 text-base" dir="auto" { attrs... }>{ children }</p>
+}
+
+// LetterButton is the one thing a letter asks its reader to do: a link, as gsxui's Button, on a line of its own.
+component LetterButton(href string, children gsx.Node) {
+	<p class="mb-4">
+		<ui.Button href={href}>{ children }</ui.Button>
+	</p>
+}
+
+// LetterNote is a quieter line of a letter: an address written out, what to do when it was not asked for.
+component LetterNote(children gsx.Node, attrs gsx.Attrs) {
+	<p class="mb-4 text-sm break-words text-muted-foreground" { attrs... }>{ children }</p>
 }
 
 // What every page is made of, said once: a page puts these together and writes none of them out itself.

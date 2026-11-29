@@ -29,7 +29,7 @@ func TestAPageOfTheAppAsAMessage(t *testing.T) {
 	if !strings.HasPrefix(asked, "/assets/main-") {
 		t.Errorf("the page's stylesheet was asked for as %q", asked)
 	}
-	for _, left := range []string{"var(", "oklch(", "calc(", "color-mix(", "rem;", "<script", "<link", "<style", "<svg", "<button", `class="`, ` id="`, "data-", "hx-", "@layer", "--tw-"} {
+	for _, left := range []string{"var(", "oklch(", "calc(", "color-mix(", "rem;", "flex", "grid", "gap:", "<script", "<link", "<style", "<svg", "<button", `class="`, ` id="`, "data-", "hx-", "@layer", "--tw-"} {
 		if n := strings.Count(out, left); n > 0 {
 			at := strings.Index(out, left)
 			t.Errorf("%d of %q are left in the message, the first in: %s", n, left, out[max(0, at-120):min(len(out), at+120)])
@@ -77,18 +77,19 @@ func TestEachStep(t *testing.T) {
 		t.Errorf("defaults: %q", got)
 	}
 	for in, want := range map[string]string{
-		"color: oklch(97% 0 0)":              "color: rgb(245, 245, 245)",
-		"color: oklch(14.5% 0 0)":            "color: rgb(10, 10, 10)",
-		"color: oklch(57.7% .245 27.325)":    "color: rgb(231, 0, 11)",
-		"border-color: oklch(1 0 0 / 10%)":   "border-color: rgba(255, 255, 255, 0.1)",
-		"gap: calc(.25rem * 4)":              "gap: 16px",
-		"line-height: calc(2 / 1.5)":         "line-height: 1.333",
-		"border-radius: calc(.625rem - 2px)": "border-radius: 8px",
-		"width: calc(100% - 2rem)":           "",
-		"padding-inline: 1rem":               "padding-left: 16px; padding-right: 16px",
-		"min-height: 100svh; color: red":     "color: red",
-		"display: inline-flex; height: 2rem; line-height: 1.4; align-items: center": "display: inline-block; height: 32px; align-items: center; line-height: 32px",
-		"display: inline-flex; gap: 4px":                                            "display: inline-block; gap: 4px",
+		"color: oklch(97% 0 0)":                                                     "color: rgb(245, 245, 245)",
+		"color: oklch(14.5% 0 0)":                                                   "color: rgb(10, 10, 10)",
+		"color: oklch(57.7% .245 27.325)":                                           "color: rgb(231, 0, 11)",
+		"border-color: oklch(1 0 0 / 10%)":                                          "border-color: rgba(255, 255, 255, 0.1)",
+		"margin-top: calc(.25rem * 4)":                                              "margin-top: 16px",
+		"display: flex; flex-direction: column; gap: 1rem; padding: 4px":            "display: block; padding: 4px",
+		"line-height: calc(2 / 1.5)":                                                "line-height: 1.333",
+		"border-radius: calc(.625rem - 2px)":                                        "border-radius: 8px",
+		"width: calc(100% - 2rem)":                                                  "",
+		"padding-inline: 1rem":                                                      "padding-left: 16px; padding-right: 16px",
+		"min-height: 100svh; color: red":                                            "color: red",
+		"display: inline-flex; height: 2rem; line-height: 1.4; align-items: center": "display: inline-block; height: 32px; line-height: 32px",
+		"display: inline-flex; gap: 4px":                                            "display: inline-block",
 		"margin-inline-start: 4px":                                                  "margin-left: 4px",
 		"--tw-shadow: 0 0 #0000; transition: all .15s":                              "",
 		"border-style: var(--tw-border-style)":                                      "",

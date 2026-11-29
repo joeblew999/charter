@@ -127,7 +127,9 @@ How the repo works: the docs, which are `site/docs/*.md`, served by `site/` at h
 - **A PDF and an email are a page of the app.** Cloudflare's browser (the `browser` binding) draws the page at
   its own address, as whoever it is for (a token that is them for a minute), so it is in the address's language
   and shows what they may see: `app.PDF`, `app.Send` (`app/mail.go`), for an app with people or without (who the
-  browser asks as is the one thing its Auth adds: `api/documents.go`). Never a second template for mail or
+  browser asks as is the one thing its Auth adds: `api/documents.go`). A page that is to be a message is a letter (`LayoutLetter`, the layout screen's letter
+  parts): what goes out has no row, no column and no gap, since not every mail program draws them, and a page
+  made for a browser's window is not made to be one. Never a second template for mail or
   for paper. A page says nothing of it: the layout screen leaves out what is around a page when the browser asks
   for it as a document (`app/document.go`). What makes a drawn page a message is Go, and no
   script in the page: its own stylesheet is written onto its elements by go-juicer (the port of juice), between

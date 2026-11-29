@@ -10,6 +10,12 @@ What you wrote does not, when a release changes how something is written. This p
 
 charter is before 1.0: a release may change how an app is written, and says so here. This page starts at 0.63; it does not cover what changed before that.
 
+## 0.89
+
+Nothing of yours has to change. `go tool charter check --fix` brings the layout screen's letter parts.
+
+- **A page that is to be a message is a letter**: `mode={LayoutLetter}`, made of `LetterText`, `LetterButton` and `LetterNote` ([a page as a message](04-pages.md#a-page-as-a-pdf-and-as-a-message)). What goes out in a message has no row, no column and no gap any more, since not every mail program draws them: a page made for a browser's window comes out stacked.
+
 ## 0.88
 
 An app that draws documents or sends mail says so in `main.go`, where it said so in its `charter.People`; the compiler names each line.

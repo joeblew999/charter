@@ -1,6 +1,6 @@
 # intl.sum: the source text each translation was made from (charter build writes it: commit it, don't edit it).
 file pages/screens/docs.gsx ea4479c2fc26
-file pages/screens/layout.gsx 0eade3eb00bc
+file pages/screens/layout.gsx ee6d4481bddb
 file pages/screens/theme-picker.gsx 57acfe22a670
 file pages/screens/theme-toggle.gsx 6415a9941641
 file pages/screens/theme.gsx 7b9e90353f1c

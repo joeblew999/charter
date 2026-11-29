@@ -288,7 +288,18 @@ For that the app has its stylesheet with it, beside Vite's manifest:
 //go:embed dist/.vite/manifest.json dist/assets/*.css
 ```
 
-Lay a page that is to be a message out as a letter: one thing under the other. Mail programs that draw with a browser's engine (Gmail, Apple Mail, Outlook on the web and on a phone) follow rows and columns; Outlook for Windows draws with Word's, and stacks them.
+A page that is to be a message is written as a letter. Rows, columns and the space between them (flex, grid, gap) are followed by some mail programs and not by others, and a message that reads well in one and is a heap in the next is worse than one that is plain in all. So what goes out has none of them: a row or a column is a block, one thing under the other, and what you see with `mail:sent` is what a mailbox shows. A page made for a browser's window (cards in a grid, things side by side) comes out stacked and close together; it is not what a letter is.
+
+A letter names its mode, and is made of the layout screen's letter parts, each of which brings the space under it itself:
+
+| Part | What it is |
+|---|---|
+| `mode={LayoutLetter}` | one narrow column, with the page's heading and nothing around it |
+| `LetterText` | a paragraph |
+| `LetterButton` | the one thing the letter asks its reader to do: a link, as gsxui's Button |
+| `LetterNote` | a quieter line: an address written out, what to do when it was not asked for |
+
+The sign-in screen's two messages are such a page (`SignInLetter`).
 
 ### How it goes
 
