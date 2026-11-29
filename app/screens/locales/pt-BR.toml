@@ -65,6 +65,7 @@ device_once = "Abra-o agora no outro dispositivo: ele não será mostrado de nov
 device_add = "Adicionar este dispositivo à conta de {name}"
 device_add_intro = "Seu dispositivo cria uma chave de acesso e a guarda. A partir daí você entra aqui com ela."
 device_add_button = "Adicionar este dispositivo"
+device_has = "Este dispositivo já tem uma chave de acesso para esta conta: entre com ela."
 person_device = "Um link para {name} entrar em um novo dispositivo"
 
 admin = "Administração"

@@ -112,6 +112,7 @@ ar screens.device 0d557cdf264a 53212f71c58d
 ar screens.device_add f2cb6251af05 afbf25f08cf9
 ar screens.device_add_button c93a44d19935 8c97a4fa7cc1
 ar screens.device_add_intro e792321124f7 9bbf44d7b376
+ar screens.device_has daac83709b2b 033f4d123b36
 ar screens.device_intro 8decd379e399 321916cfff01
 ar screens.device_once ab7421a8fb79 e22c1723bd61
 ar screens.docs 7af023c43013 9d66d0084b75
@@ -282,6 +283,7 @@ de screens.device 0d557cdf264a e7599fa60500
 de screens.device_add f2cb6251af05 40ecac8d1ccd
 de screens.device_add_button c93a44d19935 ed2fb778488e
 de screens.device_add_intro e792321124f7 4b2784f5b752
+de screens.device_has daac83709b2b e0c317f2a06c
 de screens.device_intro 8decd379e399 6cfb6b87a259
 de screens.device_once ab7421a8fb79 8387e006cb54
 de screens.docs 7af023c43013 2a9d508bdc77
@@ -345,7 +347,7 @@ file pages/screens/language-list.gsx 54de7beabd97
 file pages/screens/language-offer.gsx 6270716acc96
 file pages/screens/layout.gsx 4780ddf9ee4d
 file pages/screens/preferences.gsx e966a5ffd3ce
-file pages/screens/sign-in.gsx 6f4cfd656a15
+file pages/screens/sign-in.gsx d5f63999240c
 file pages/screens/theme-picker.gsx b4f5aab0bf1e
 file pages/screens/theme-toggle.gsx 87729672375c
 file pages/screens/theme.gsx bf9986ea9468
@@ -395,6 +397,7 @@ file text:screens.device 0d557cdf264a
 file text:screens.device_add f2cb6251af05
 file text:screens.device_add_button c93a44d19935
 file text:screens.device_add_intro e792321124f7
+file text:screens.device_has daac83709b2b
 file text:screens.device_intro 8decd379e399
 file text:screens.device_once ab7421a8fb79
 file text:screens.docs 7af023c43013

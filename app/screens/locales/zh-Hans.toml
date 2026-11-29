@@ -65,6 +65,7 @@ device_once = "请现在在另一台设备上打开：它不会再次显示。"
 device_add = "将此设备添加到 {name} 的账户"
 device_add_intro = "您的设备会创建并保存通行密钥。此后即可用它在此登录。"
 device_add_button = "添加此设备"
+device_has = "此设备已有该账户的通行密钥：请用它登录。"
 person_device = "供 {name} 在新设备上登录的链接"
 
 admin = "管理"

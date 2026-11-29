@@ -65,6 +65,7 @@ device_once = "Öffnen Sie ihn jetzt auf dem anderen Gerät: Er wird nicht noch 
 device_add = "Dieses Gerät zum Konto von {name} hinzufügen"
 device_add_intro = "Ihr Gerät erstellt einen Passkey und bewahrt ihn auf. Von da an melden Sie sich hier damit an."
 device_add_button = "Dieses Gerät hinzufügen"
+device_has = "Dieses Gerät hat bereits einen Passkey für dieses Konto: Melden Sie sich damit an."
 person_device = "Ein Link, mit dem sich {name} auf einem neuen Gerät anmeldet"
 
 admin = "Verwaltung"

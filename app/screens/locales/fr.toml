@@ -65,6 +65,7 @@ device_once = "Ouvrez-le maintenant sur l’autre appareil : il ne sera plus aff
 device_add = "Ajouter cet appareil au compte de {name}"
 device_add_intro = "Votre appareil crée une clé d’accès et la conserve. Vous vous connecterez ensuite ici avec elle."
 device_add_button = "Ajouter cet appareil"
+device_has = "Cet appareil a déjà une clé d’accès pour ce compte : connectez-vous avec elle."
 person_device = "Un lien pour que {name} se connecte sur un nouvel appareil"
 
 admin = "Administration"

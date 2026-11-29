@@ -163,6 +163,7 @@ component (p SignInPage) Page(v SignInView) {
 					data-up-begin={SignUpBegin{} |> url}
 					data-up-finish={SignUpFinish{} |> url}
 					data-failed={locales.ScreensSignInFailed |> text}
+					data-has={locales.ScreensDeviceHas |> text}
 				>
 					// By a device link there is one thing to do. By an invitation, the account to make comes first:
 					// signing in is for whoever has one.
@@ -272,7 +273,9 @@ component signInScript() {
 					// Invited, they land where it says what they are now.
 					location.assign(invite ? box.dataset.account : box.dataset.return || "/");
 				}).catch(function (e) {
-					error.textContent = e && e.message && e.name !== "NotAllowedError" ? e.message : box.dataset.failed;
+					// The device holds a passkey of the account already (the browser's InvalidStateError): it says so
+					// in the reader's words, not the browser's.
+					error.textContent = e && e.name === "InvalidStateError" ? box.dataset.has : e && e.message && e.name !== "NotAllowedError" ? e.message : box.dataset.failed;
 					error.hidden = false;
 				});
 			};
