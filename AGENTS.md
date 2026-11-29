@@ -130,7 +130,8 @@ How the repo works: the docs, which are `site/docs/*.md`, served by `site/` at h
   for paper. A page says nothing of it: the layout screen leaves out what is around a page when the browser asks
   for it as a document (`app/document.go`). What makes a drawn page a message (every style onto its element) is
   `app/worker/letter.js`, run in the page, and decides nothing about what it says. Go never asks the browser: its
-  answer says what to draw, and `worker/go.mjs` asks.
+  answer says what to draw, and `worker/go.mjs` asks. What need not be the answer (a message) is a job on the
+  app's queue, never work left running after an answer: how long it takes holds nobody up, and it is tried again.
 - **A resource is its id.** `charter deploy` writes the database's and the KV namespace's ids into
   `wrangler.jsonc` and stops on a renamed bucket or queue (a new, empty one). `charter run delete` takes the whole
   app away, asked twice; nothing on Cloudflare is made or removed by hand.

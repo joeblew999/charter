@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"net/http"
 )
 
@@ -28,10 +29,15 @@ const (
 	LetterHeader = "X-Charter-Letter"
 )
 
-// Letters is an Auth that sends what was drawn for a message: api.Auth.
+// Letters is an Auth that sends what was drawn for a message: api.Auth. ErrNoLetter is its answer for a page that
+// names no message that waits (one that went already, or none at all); any other error is a message that is
+// still to go.
 type Letters interface {
 	Deliver(r *http.Request) error
 }
+
+// ErrNoLetter is a page handed back for no message that waits.
+var ErrNoLetter = errors.New("no such letter")
 
 // What a page is drawn as: a PDF, or what a message says.
 const (

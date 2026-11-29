@@ -43,6 +43,11 @@
 			if (value && value !== "normal" && value !== "none" && value !== "0px" && value !== "auto") style.push(`${name}: ${value}`);
 		}
 		if (middle) style.push("margin-left: auto", "margin-right: auto");
+		// What sits in a line and has a height of its own (a button, a badge) keeps it: its words are set in the
+		// middle of that height, which a mail program does with the line's.
+		if (computed.display === "inline-flex" || computed.display === "inline-block") {
+			style.push(`height: ${computed.height}`, `line-height: ${computed.height}`, "display: inline-block", "box-sizing: border-box");
+		}
 		const colour = plain(computed.color);
 		if (colour) style.push(`color: ${colour}`);
 		const background = plain(computed.backgroundColor);

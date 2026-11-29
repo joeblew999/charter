@@ -237,13 +237,13 @@ Anything an app shows as a page can also be a PDF, or what an email shows. Nothi
 ```
 
 ```go
-charter.People{Name: "Notes", Accounts: charter.D1Accounts(env.DB), Roles: Roles, Role: "member", Leaving: Leaving, Mail: env.MAIL, Browser: env.BROWSER},
+charter.People{Name: "Notes", Accounts: charter.D1Accounts(env.DB), Roles: Roles, Role: "member", Leaving: Leaving, Mail: env.MAIL, Browser: env.BROWSER, Queue: env.QUEUE},
 ```
 
 | What you want | What you write | What happens |
 |---|---|---|
 | A page as a PDF, for whoever asks | `auth.PDF(w, r, path)` in a handler | The answer is the PDF |
-| A page as what a message shows | `auth.Send(w, r, to, subject, text, path)` | The reader is answered at once; the page is drawn after, and the message goes with its words and the page |
+| A page as what a message shows | `auth.Send(w, r, to, subject, text, path)` | The reader is answered at once; the message is a job on the app's queue, which has the page drawn and sends it with its words and the page |
 
 What follows from the browser drawing the page itself:
 
@@ -256,7 +256,9 @@ An email is the harder of the two. A mail program is no browser: it follows no s
 
 Lay a page that is to be a message out as a letter: one thing under the other. Mail programs that draw with a browser's engine (Gmail, Apple Mail, Outlook on the web and on a phone) follow rows and columns; Outlook for Windows draws with Word's, and stacks them.
 
-No Go runtime waits on the browser. A browser takes a second or more, and to draw a page of the app it asks the Worker for that page. So Go's answer says what is to be drawn and Go is done; the Worker's own JavaScript asks the browser, and for a message hands what was drawn back to Go, which sends it. Under `charter dev` and `charter test` the binding is a Chrome on your machine, which wrangler fetches once, and the same code runs.
+A message is a job on the app's queue (`Queue: env.QUEUE`, a queue this Worker consumes): how long a drawing takes holds nobody up, and one that fails is given again, three times, after which the message goes as its words. The queue is the app's own; its other messages reach the app's consumer as before. An app with no queue has the page drawn once the answer has left, once.
+
+No Go runtime waits on the browser. A browser takes a second or more, and to draw a page of the app it asks the Worker for that page. So Go's answer says what is to be drawn and Go is done; the Worker's own JavaScript asks the browser (for a message, as the queue's consumer) and hands what was drawn back to Go, which sends it. Under `charter dev` the queue is wrangler's, on your machine, as the browser and the mail are. Under `charter dev` and `charter test` the binding is a Chrome on your machine, which wrangler fetches once, and the same code runs.
 
 The example's [documents page](https://charter-example.ubuntusoftware.net/built/documents) does both for its own pages, and the sign-in screen's two messages (a way back in, the confirmation of an address) are a page of that screen. The example's `TestAPageIsADocument` asks for the PDF as its reader would.
 

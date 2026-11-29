@@ -114,6 +114,9 @@ func (a *Auth) Send(w http.ResponseWriter, r *http.Request, to, subject, text, p
 // page, of which a mail program shows the one it can (multipart/alternative, the richer last).
 func letter(name, from, to, subject, text, html string, now time.Time) []byte {
 	word := func(s string) string { return "=?utf-8?B?" + base64.StdEncoding.EncodeToString([]byte(s)) + "?=" }
+	// A subject is one line in one direction: the marks that keep a name's direction apart inside a sentence
+	// (intl's isolates) are for a page, and show as boxes in a list of messages.
+	subject = strings.NewReplacer("\u2068", "", "\u2069", "", "\u2066", "", "\u2067", "").Replace(subject)
 	part := func(b *strings.Builder, kind, content string) {
 		b.WriteString("Content-Type: " + kind + "; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n")
 		body := base64.StdEncoding.EncodeToString([]byte(strings.ReplaceAll(strings.ReplaceAll(content, "\r\n", "\n"), "\n", "\r\n")))

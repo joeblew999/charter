@@ -39,6 +39,7 @@ package app
 import (
 	"bytes"
 	"context"
+	"errors"
 	"io/fs"
 	"log"
 	"net"
@@ -314,11 +315,20 @@ func (a *App) Handler() http.Handler {
 		// From anywhere else it names no message, and is nothing.
 		if r.URL.Path == LetterPath {
 			letters, ok := a.Auth.(Letters)
-			if !ok || r.Method != http.MethodPost || letters.Deliver(r) != nil {
+			if !ok || r.Method != http.MethodPost {
 				http.NotFound(w, r)
 				return
 			}
-			w.WriteHeader(http.StatusNoContent)
+			switch err := letters.Deliver(r); {
+			case err == nil:
+				w.WriteHeader(http.StatusNoContent)
+			case errors.Is(err, ErrNoLetter):
+				http.NotFound(w, r)
+			default:
+				// The message is still to go: said, so that it is seen, and answered so that its job is given again.
+				log.Printf("app: a message was not sent: %v", err)
+				http.Error(w, "the message was not sent", http.StatusBadGateway)
+			}
 			return
 		}
 		// An invitation's link (charter run people:invite) leads to the sign-in page, which signs its holder up

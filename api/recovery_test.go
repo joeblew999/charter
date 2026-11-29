@@ -178,7 +178,7 @@ func TestAPageIsDrawnForItsReader(t *testing.T) {
 	if err := auth.PDF(httptest.NewRecorder(), ada, "/de/notes"); err == nil {
 		t.Error("an app with no browser drew a document")
 	}
-	auth.people.Browser = cloud.BoundBrowser("BROWSER")
+	auth.people.Browser, auth.people.Queue = cloud.BoundBrowser("BROWSER"), cloud.BoundQueue("QUEUE")
 	for _, elsewhere := range []string{"https://evil.example/", "//evil.example/", "notes"} {
 		if err := auth.PDF(httptest.NewRecorder(), ada, elsewhere); err == nil {
 			t.Errorf("%q, which is no path of the app, was drawn", elsewhere)
@@ -219,7 +219,7 @@ func TestAPageIsDrawnForItsReader(t *testing.T) {
 		t.Fatal(err)
 	}
 	what = told(t, w)
-	if len(mail.sent) != 0 || what.Action != "content" || what.Then != app.LetterPath || what.Letter == "" {
+	if len(mail.sent) != 0 || what.Action != "content" || what.Then != app.LetterPath || what.Letter == "" || what.Queue != "QUEUE" {
 		t.Fatalf("a message with a page: %d sent, and to be drawn: %+v", len(mail.sent), what)
 	}
 	back := func(name string) error {

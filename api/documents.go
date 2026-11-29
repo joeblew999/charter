@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"strings"
@@ -15,7 +16,7 @@ import (
 
 // A page of the app as a document (app/document.go): a PDF, or what a message says. Cloudflare's browser draws
 // the page at its own address, and is let in as whoever the document is for: it is handed a token that is them for
-// a minute, which it sends as any program sends one. So a page shows in a document exactly what it shows that
+// a minute (as long as its queue may take, for a message), which it sends as any program sends one. So a page shows in a document exactly what it shows that
 // person in their browser, in the language of its address, and a page they may not open is no document either.
 // Who may do what is asked once, of the same Auth.
 //
@@ -30,8 +31,9 @@ const DocumentScheme = "document"
 // message is drawn in is.
 const (
 	documentLasts = time.Minute
-	letterWaits   = 5 * time.Minute
-	letterWidth   = 640
+	// A message's page is drawn when its queue gets to it, and again when that fails: both last that long.
+	letterWaits = 15 * time.Minute
+	letterWidth = 640
 )
 
 const letterPrefix = "letter:"
@@ -46,6 +48,8 @@ type draw struct {
 	Options map[string]any `json:"options"`
 	Then    string         `json:"then,omitempty"`
 	Letter  string         `json:"letter,omitempty"`
+	// Queue is the queue binding a message's drawing is a job of, "" for an app with none.
+	Queue string `json:"queue,omitempty"`
 }
 
 // Draws reports whether the app can draw its pages as documents: its People have a Browser.
@@ -54,7 +58,7 @@ func (a *Auth) Draws() bool { return a.people != nil && a.people.Browser.Name() 
 // PDF answers with the page at a path of the app (with its language's prefix, and its query) as a PDF, for whoever
 // asks. It writes the whole answer: a handler returns what it returns.
 func (a *Auth) PDF(w http.ResponseWriter, r *http.Request, path string) error {
-	what, err := a.drawn(r, path, app.DocumentPDF, worker.Paper)
+	what, err := a.drawn(r, path, app.DocumentPDF, documentLasts, worker.Paper)
 	if err != nil {
 		return err
 	}
@@ -76,7 +80,7 @@ func say(w http.ResponseWriter, what draw) error {
 }
 
 // drawn is what the browser is asked: the page's address, how, and as whom.
-func (a *Auth) drawn(r *http.Request, path, as string, scripts ...string) (draw, error) {
+func (a *Auth) drawn(r *http.Request, path, as string, lasts time.Duration, scripts ...string) (draw, error) {
 	if !a.Draws() {
 		return draw{}, errors.New("api: this app draws no documents: its People have no Browser (env.BROWSER, wrangler.jsonc's browser binding)")
 	}
@@ -96,7 +100,7 @@ func (a *Auth) drawn(r *http.Request, path, as string, scripts ...string) (draw,
 		if who.Scheme == TokenScheme {
 			narrowed = app.Words(who.Scopes)
 		}
-		if err := accounts.Issue(r.Context(), who.Subject, DocumentScheme, "", hash, narrowed, time.Now().Add(documentLasts)); err != nil {
+		if err := accounts.Issue(r.Context(), who.Subject, DocumentScheme, "", hash, narrowed, time.Now().Add(lasts)); err != nil {
 			return draw{}, err
 		}
 		headers["Authorization"] = "Bearer " + token
@@ -121,7 +125,7 @@ type waiting struct{ From, To, Subject, Text string }
 // lettered keeps a message until the page it shows has been drawn, and says on the answer what is to be drawn: its
 // reader is answered at once, and the message goes when its page comes back (Deliver).
 func (a *Auth) lettered(w http.ResponseWriter, r *http.Request, m waiting, page string) error {
-	what, err := a.drawn(r, page, app.DocumentLetter, worker.Paper, worker.Letter)
+	what, err := a.drawn(r, page, app.DocumentLetter, letterWaits, worker.Paper, worker.Letter)
 	if err != nil {
 		return err
 	}
@@ -137,7 +141,7 @@ func (a *Auth) lettered(w http.ResponseWriter, r *http.Request, m waiting, page 
 	if err := accounts.Begin(r.Context(), letterPrefix+hashOf(name), string(kept), time.Now().Add(letterWaits)); err != nil {
 		return err
 	}
-	what.Action, what.Then, what.Letter = "content", app.LetterPath, name
+	what.Action, what.Then, what.Letter, what.Queue = "content", app.LetterPath, name, a.people.Queue.Name()
 	what.Options["viewport"] = map[string]any{"width": letterWidth, "height": 900}
 	return say(w, what)
 }
@@ -147,14 +151,18 @@ func (a *Auth) lettered(w http.ResponseWriter, r *http.Request, m waiting, page 
 // JavaScript it names none.
 func (a *Auth) Deliver(r *http.Request) error {
 	if a.people == nil || a.people.Mail == nil {
-		return ErrNoAccount
+		return app.ErrNoLetter
 	}
 	accounts, err := a.people.Accounts()
 	if err != nil {
 		return err
 	}
-	kept, err := accounts.Take(r.Context(), letterPrefix+hashOf(r.Header.Get(app.LetterHeader)))
-	if err != nil {
+	// Looked at, and taken only when it has gone: a message that could not be sent waits for its job's next try.
+	id := letterPrefix + hashOf(r.Header.Get(app.LetterHeader))
+	kept, err := accounts.Look(r.Context(), id)
+	if errors.Is(err, ErrNoAccount) {
+		return app.ErrNoLetter
+	} else if err != nil {
 		return err
 	}
 	var m waiting
@@ -165,5 +173,9 @@ func (a *Auth) Deliver(r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	return a.people.Mail.Send(m.From, m.To, letter(a.people.Name, m.From, m.To, m.Subject, m.Text, string(page), time.Now()))
+	if err := a.people.Mail.Send(m.From, m.To, letter(a.people.Name, m.From, m.To, m.Subject, m.Text, string(page), time.Now())); err != nil {
+		return fmt.Errorf("to be sent from %s (%d bytes of page): %w", m.From, len(page), err)
+	}
+	_, err = accounts.Take(r.Context(), id)
+	return err
 }

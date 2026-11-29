@@ -80,6 +80,9 @@ const FOLLOW = "x-charter-follow";
 // (app/document.go's DrawHeader and LetterHeader).
 const DRAW = "x-charter-draw";
 const LETTER = "x-charter-letter";
+// What marks a message on the app's queue as charter's own job, and how often one is tried.
+const JOB = "draw";
+const TRIES = 3;
 
 const MAX_WAITING = 4; // runtimes kept for the next request
 
@@ -306,8 +309,23 @@ export function goWorker({ createRuntimeContext, loadModule } = build, size = 64
 	}
 
 	// queue is the Worker's handler for a batch from a queue: workers-go's queues.ConsumeNonBlock gets it.
-	function queue(batch, env, ctx) {
-		return run(env, ctx, "handleQueueMessageBatch", batch, "a batch from a queue (queues.ConsumeNonBlock, before app.Run)");
+	// charter's own jobs on it (a message's page to be drawn: drawn, above) are done here, with no Go runtime held
+	// while a browser draws, each acknowledged or given back by itself; the app's messages go on to Go.
+	async function queue(batch, env, ctx) {
+		const jobs = batch.messages.filter(message => message.body?.charter === JOB);
+		for (const message of jobs) {
+			try {
+				await lettered(message.body, env, ctx, message.attempts >= TRIES);
+				message.ack();
+			} catch {
+				message.retry({ delaySeconds: 10 });
+			}
+		}
+		if (jobs.length === 0) return run(env, ctx, "handleQueueMessageBatch", batch, "a batch from a queue (queues.ConsumeNonBlock, before app.Run)");
+		const rest = batch.messages.filter(message => !jobs.includes(message));
+		if (rest.length === 0) return;
+		const theirs = { queue: batch.queue, messages: rest, ackAll: () => rest.forEach(message => message.ack()), retryAll: options => rest.forEach(message => message.retry(options)) };
+		return run(env, ctx, "handleQueueMessageBatch", theirs, "a batch from a queue (queues.ConsumeNonBlock, before app.Run)");
 	}
 
 	// fetch is the Worker's. Whatever answers, the answer says who may keep it: Cloudflare's cache for the Worker
@@ -408,8 +426,10 @@ export function goWorker({ createRuntimeContext, loadModule } = build, size = 64
 	// whom is all in what Go said: nothing is decided here.
 	//
 	//   - a PDF is the answer: Go's said only what to draw.
-	//   - what a message shows is drawn after its reader was answered, and handed back to Go, which sends the
-	//     message (app.LetterPath). When it cannot be drawn Go is handed nothing, and sends the message's words.
+	//   - what a message shows is a job for the app's queue (the binding Go names): its reader is answered at
+	//     once, and the queue's consumer, below, has the page drawn and hands it back to Go, which sends the message
+	//     (app.LetterPath). So how long a drawing takes holds nobody up, and one that fails is tried again. An app
+	//     with no queue has it drawn once the answer has left, once.
 	async function drawn(response, request, env, ctx) {
 		const headers = new Headers(response.headers);
 		headers.delete(DRAW);
@@ -426,18 +446,28 @@ export function goWorker({ createRuntimeContext, loadModule } = build, size = 64
 			headers.delete("content-length");
 			return new Response(pdf.body, { status: 200, headers });
 		}
-		const sent = (async () => {
-			let page = "";
-			try {
-				const content = await browser.quickAction("content", ask.options);
-				if (content.ok) page = (await content.json()).result ?? "";
-			} catch (error) {
-				console.log(JSON.stringify({ charter: "a message's page was not drawn, and it goes as its words", error: String(error) }));
-			}
-			await serve(new Request(new URL(ask.then, request.url), { method: "POST", headers: { "content-type": "text/html; charset=utf-8", [LETTER]: ask.letter }, body: page }), env, ctx);
-		})();
-		ctx?.waitUntil?.(sent.catch(error => console.log(JSON.stringify({ charter: "a message was not sent", error: String(error) }))));
+		const job = { charter: JOB, binding: ask.binding, options: ask.options, then: new URL(ask.then, request.url).href, letter: ask.letter };
+		if (typeof env[ask.queue]?.send === "function") await env[ask.queue].send(job);
+		else ctx?.waitUntil?.(lettered(job, env, ctx, true).catch(error => console.log(JSON.stringify({ charter: "a message was not sent", error: String(error) }))));
 		return new Response(response.body, { status: response.status, headers });
+	}
+
+	// lettered does a message's job: the browser draws its page, and Go is handed the page and sends the message.
+	// A page that could not be drawn fails the job, which its queue then gives again; on the last try Go is handed
+	// nothing, and sends the message's words: a way back in is not lost to how it looks.
+	async function lettered(job, env, ctx, last) {
+		let page = "";
+		try {
+			const content = await env[job.binding].quickAction("content", job.options);
+			if (content.ok) page = (await content.json()).result ?? "";
+		} catch (error) {
+			console.log(JSON.stringify({ charter: "a message's page was not drawn", last, error: String(error) }));
+		}
+		if (!page && !last) throw new Error("the page was not drawn");
+		const sent = await serve(new Request(job.then, { method: "POST", headers: { "content-type": "text/html; charset=utf-8", [LETTER]: job.letter }, body: page }), env, ctx);
+		// 404: the message went already, and there is nothing to do. Anything else that is no success is a message
+		// still to go.
+		if (!sent.ok && sent.status !== 404) throw new Error(`the message was not sent: HTTP ${sent.status}`);
 	}
 
 	// serve gives a request to a Go runtime through workers-go's own path (the handleRequest that workers.Serve,

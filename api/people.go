@@ -56,6 +56,10 @@ type People struct {
 	// PDF for whoever may open it, and what the app writes to its people is a page of the app, as a message
 	// (documents.go). Without it a message is its words.
 	Browser cloud.Browser
+	// Queue is the app's queue (env.QUEUE, with a consumer on this Worker in wrangler.jsonc): what a message with a
+	// page is a job of. Its reader is answered at once, the page is drawn when the queue hands the job over, and a
+	// drawing that fails is tried again. Without one the page is drawn once the answer has left, once.
+	Queue cloud.Queue
 }
 
 // scopes are what a role may do; a role that is no longer one of them is the one new people get.
