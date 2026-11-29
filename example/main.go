@@ -21,9 +21,10 @@ import (
 	"github.com/joeblew999/charter/example/pages/screens"
 )
 
-// Vite's manifest (charter build): which hashed file each entry in web/ became.
+// Vite's manifest (charter build): which hashed file each entry in web/ became. And the stylesheet it built, which
+// a page that is sent as a message has its styles written from.
 //
-//go:embed dist/.vite/manifest.json
+//go:embed dist/.vite/manifest.json dist/assets/*.css
 var dist embed.FS
 
 func main() {

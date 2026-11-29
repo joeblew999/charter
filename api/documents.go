@@ -6,12 +6,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"strings"
 	"time"
 
 	"github.com/joeblew999/charter/app"
-	"github.com/joeblew999/charter/app/worker"
+	"github.com/joeblew999/charter/internal/letter"
 )
 
 // A page of the app as a document (app/document.go): a PDF, or what a message says. Cloudflare's browser draws
@@ -121,12 +122,13 @@ func (a *Auth) drawn(r *http.Request, path, as string, lasts time.Duration, scri
 
 // waiting is a message that waits for its page. File is the name of the file its page goes as, "" for a page
 // that is what the message shows.
-type waiting struct{ From, To, Subject, Text, File string }
+type waiting struct{ From, To, Subject, Text, File, Page string }
 
 // lettered keeps a message until the page it shows has been drawn, and says on the answer what is to be drawn: its
 // reader is answered at once, and the message goes when its page comes back (Deliver).
 func (a *Auth) lettered(w http.ResponseWriter, r *http.Request, m waiting, page string) error {
-	what, err := a.drawn(r, page, app.DocumentLetter, letterWaits, worker.Letter)
+	m.Page = page
+	what, err := a.drawn(r, page, app.DocumentLetter, letterWaits)
 	if err != nil {
 		return err
 	}
@@ -174,7 +176,7 @@ func (a *Auth) attached(w http.ResponseWriter, r *http.Request, m waiting, page 
 // Deliver sends the message a drawn page was handed back for (app.LetterPath): the request's body is the page,
 // empty when it could not be drawn, and its header names the message, once. From anywhere but the Worker's own
 // JavaScript it names none.
-func (a *Auth) Deliver(r *http.Request) error {
+func (a *Auth) Deliver(r *http.Request, sheet func(href string) string) error {
 	if a.people == nil || a.people.Mail == nil {
 		return app.ErrNoLetter
 	}
@@ -199,11 +201,19 @@ func (a *Auth) Deliver(r *http.Request) error {
 		return err
 	}
 	// What came back is what the message shows, or the file that goes with it.
-	html, file := string(page), []byte(nil)
-	if m.File != "" {
-		html, file = "", page
+	html, file := "", []byte(nil)
+	switch {
+	case m.File != "":
+		file = page
+	case len(page) > 0:
+		// The page as the browser drew it, with its own stylesheet written onto its elements in the CSS a mail
+		// program reads (internal/letter). One that cannot be made so goes as the message's words.
+		if html, err = letter.Inline(string(page), Origin(r)+m.Page, sheet); err != nil {
+			log.Printf("api: a message's page is not made a message's, and it goes as its words: %v", err)
+			html = ""
+		}
 	}
-	if err := a.people.Mail.Send(m.From, m.To, letter(a.people.Name, m.From, m.To, m.Subject, m.Text, html, m.File, file, time.Now())); err != nil {
+	if err := a.people.Mail.Send(m.From, m.To, composed(a.people.Name, m.From, m.To, m.Subject, m.Text, html, m.File, file, time.Now())); err != nil {
 		return fmt.Errorf("to be sent from %s (%d bytes of page): %w", m.From, len(page), err)
 	}
 	_, err = accounts.Take(r.Context(), id)

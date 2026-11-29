@@ -46,6 +46,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path"
 	"slices"
 	"strconv"
 	"strings"
@@ -319,7 +320,7 @@ func (a *App) Handler() http.Handler {
 				http.NotFound(w, r)
 				return
 			}
-			switch err := letters.Deliver(r); {
+			switch err := letters.Deliver(r, a.sheet); {
 			case err == nil:
 				w.WriteHeader(http.StatusNoContent)
 			case errors.Is(err, ErrNoLetter):
@@ -496,6 +497,22 @@ func (a *App) entry() string {
 		return "web/main.js"
 	}
 	return a.Entry
+}
+
+// sheet is the text of one of the app's own stylesheets, by the address a page links to it at
+// ("/assets/main-….css"), from what the app has of what Vite built (Dist: //go:embed dist/.vite/manifest.json
+// dist/assets/*.css). "" for one it has not got: a message's page then goes without its styles, and that is said.
+func (a *App) sheet(href string) string {
+	at, err := url.Parse(href)
+	if err != nil || a.Dist == nil || !strings.HasSuffix(at.Path, ".css") {
+		return ""
+	}
+	b, err := fs.ReadFile(a.Dist, path.Join("dist", path.Clean("/"+at.Path)))
+	if err != nil {
+		log.Printf("app: the stylesheet %s is not among what the app has of its build, so a message's page goes without its styles: add dist/assets/*.css to main.go's //go:embed", at.Path)
+		return ""
+	}
+	return string(b)
 }
 
 // HTML is <html>'s attributes: the page's language and direction (<html { HTML(ctx)... }>), and what it is drawn

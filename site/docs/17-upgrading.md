@@ -10,6 +10,12 @@ What you wrote does not, when a release changes how something is written. This p
 
 charter is before 1.0: a release may change how an app is written, and says so here. This page starts at 0.63; it does not cover what changed before that.
 
+## 0.87
+
+An app that sends a page as a message adds its stylesheet to what `main.go` embeds; the Worker's log names it until it has.
+
+- **`//go:embed dist/.vite/manifest.json dist/assets/*.css`** in `main.go`, where it was the manifest alone. What makes a drawn page a message is Go now, from the page's own stylesheet ([a page as a message](04-pages.md#a-page-as-a-pdf-and-as-a-message)), where it was a script run in the page.
+
 ## 0.85
 
 Nothing of yours has to change.

@@ -107,7 +107,7 @@ func (a *Auth) Send(w http.ResponseWriter, r *http.Request, to, subject, text, p
 	if page != "" && a.Draws() {
 		return a.lettered(w, r, waiting{From: from, To: to, Subject: subject, Text: text}, page)
 	}
-	return a.people.Mail.Send(from, to, letter(a.people.Name, from, to, subject, text, "", "", nil, time.Now()))
+	return a.people.Mail.Send(from, to, composed(a.people.Name, from, to, subject, text, "", "", nil, time.Now()))
 }
 
 // SendPDF sends one message from the app's address with a page of the app as a PDF that goes with it, under a
@@ -119,7 +119,7 @@ func (a *Auth) SendPDF(w http.ResponseWriter, r *http.Request, to, subject, text
 	}
 	from := sender(r)
 	if !a.Draws() {
-		return a.people.Mail.Send(from, to, letter(a.people.Name, from, to, subject, text, "", "", nil, time.Now()))
+		return a.people.Mail.Send(from, to, composed(a.people.Name, from, to, subject, text, "", "", nil, time.Now()))
 	}
 	// A file's name is a name: nothing that would end the header it is written in.
 	file = strings.Map(func(c rune) rune {
@@ -134,10 +134,10 @@ func (a *Auth) SendPDF(w http.ResponseWriter, r *http.Request, to, subject, text
 	return a.attached(w, r, waiting{From: from, To: to, Subject: subject, Text: text, File: file}, page)
 }
 
-// letter is a message as RFC 5322 has it, its subject and text in UTF-8: its words, and with html the same as a
+// composed is a message as RFC 5322 has it, its subject and text in UTF-8: its words, and with html the same as a
 // page, of which a mail program shows the one it can (multipart/alternative, the richer last). With a file, that
 // goes with it (multipart/mixed): a PDF.
-func letter(name, from, to, subject, text, html, fileName string, file []byte, now time.Time) []byte {
+func composed(name, from, to, subject, text, html, fileName string, file []byte, now time.Time) []byte {
 	word := func(s string) string { return "=?utf-8?B?" + base64.StdEncoding.EncodeToString([]byte(s)) + "?=" }
 	// A subject is one line in one direction: the marks that keep a name's direction apart inside a sentence
 	// (intl's isolates) are for a page, and show as boxes in a list of messages.

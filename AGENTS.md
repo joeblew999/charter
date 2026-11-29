@@ -128,8 +128,11 @@ How the repo works: the docs, which are `site/docs/*.md`, served by `site/` at h
   its own address, as whoever it is for (a token that is them for a minute), so it is in the address's language
   and shows what they may see: `auth.PDF`, `auth.Send` (`api/documents.go`). Never a second template for mail or
   for paper. A page says nothing of it: the layout screen leaves out what is around a page when the browser asks
-  for it as a document (`app/document.go`). What makes a drawn page a message (every style onto its element) is
-  `app/worker/letter.js`, run in the page, and decides nothing about what it says. Go never asks the browser: its
+  for it as a document (`app/document.go`). What makes a drawn page a message is Go, and no
+  script in the page: its own stylesheet is written onto its elements by go-juicer (the port of juice), between
+  charter's own mechanical steps for what an inliner and a mail program do not read (layers, registered
+  properties, oklch, calc, rem: `internal/letter`), each held by a `go test` with a page and a stylesheet in and
+  HTML out. It decides nothing about what the page says or how it looks. Go never asks the browser: its
   answer says what to draw, and `worker/go.mjs` asks. What need not be the answer (a message) is a job on the
   app's queue, never work left running after an answer: how long it takes holds nobody up, and it is tried again.
 - **A resource is its id.** `charter deploy` writes the database's and the KV namespace's ids into
@@ -166,7 +169,6 @@ How the repo works: the docs, which are `site/docs/*.md`, served by `site/` at h
 - **Checks:** `go test ./...` at the top, then in `example/` and in `site/`: `go tool charter check && go tool charter test`, and
   `go tool charter test --deployed` after a deploy. Work is on `main`. CI is one Linux job per push.
 - **Needs the owner's OK:** anything on another owner's repository.
-- JavaScript only in `app/worker/` (the glue that runs Go, the hub's Durable Object, the Worker in front, and the
-  script Cloudflare's browser runs in a page that is to be a message), `internal/intlkit/js`,
+- JavaScript only in `app/worker/` (the glue that runs Go, the hub's Durable Object, the Worker in front), `internal/intlkit/js`,
   `internal/themes/js` (what connects gsxui's own theme editor to an app, and nothing that chooses or resolves a
   theme: that is gsxui's) and the apps' `web/`. Keep it logic-free.

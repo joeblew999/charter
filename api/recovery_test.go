@@ -225,7 +225,7 @@ func TestAPageIsDrawnForItsReader(t *testing.T) {
 	back := func(name string) error {
 		r := httptest.NewRequest("POST", "https://notes.example.com"+app.LetterPath, strings.NewReader("<p style=\"color: rgb(0, 0, 0)\">Hallo</p>"))
 		r.Header.Set(app.LetterHeader, name)
-		return auth.Deliver(r)
+		return auth.Deliver(r, nil)
 	}
 	if err := back("ch_made_up"); err == nil || len(mail.sent) != 0 {
 		t.Error("a page handed back for no message sent one")
@@ -241,8 +241,12 @@ func TestAPageIsDrawnForItsReader(t *testing.T) {
 	if mail.sent[0].to != "ada@example.com" || !strings.Contains(raw, "multipart/alternative") || plain < 0 || page < plain {
 		t.Errorf("the message has not its words and then its page:\n%s", raw)
 	}
-	if !strings.Contains(raw, base64.StdEncoding.EncodeToString([]byte("<p style=\"color: rgb(0, 0, 0)\">Hallo</p>"))[:40]) {
-		t.Errorf("the page drawn is not in the message:\n%s", raw)
+	_, part, _ := strings.Cut(raw, "Content-Type: text/html")
+	_, part, _ = strings.Cut(part, "\r\n\r\n")
+	part, _, _ = strings.Cut(part, "\r\n--")
+	drawn, _ := base64.StdEncoding.DecodeString(strings.ReplaceAll(part, "\r\n", ""))
+	if !strings.Contains(string(drawn), `<p style="color: rgb(0, 0, 0)">Hallo</p>`) {
+		t.Errorf("the page drawn is not in the message:\n%s", drawn)
 	}
 
 	// A page that goes with a message as a PDF: the same job, and what comes back is the file.
@@ -256,7 +260,7 @@ func TestAPageIsDrawnForItsReader(t *testing.T) {
 	}
 	r := httptest.NewRequest("POST", "https://notes.example.com"+app.LetterPath, strings.NewReader("%PDF-1.4 and the rest"))
 	r.Header.Set(app.LetterHeader, what.Letter)
-	if err := auth.Deliver(r); err != nil {
+	if err := auth.Deliver(r, nil); err != nil {
 		t.Fatal(err)
 	}
 	raw = mail.sent[len(mail.sent)-1].raw

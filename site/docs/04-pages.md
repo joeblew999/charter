@@ -253,7 +253,13 @@ What follows from the browser drawing the page itself:
 - **A page says nothing of this itself.** The browser says what it draws for, and the layout then leaves out what is around a page (the header, the footer, the ways to other pages) and sets it in one column. Asked for by a reader, the same page is as it always was.
 - **It is light.** Paper is white, and a mail program's window is its reader's to colour.
 
-An email is the harder of the two. A mail program is no browser: it follows no stylesheet link, knows no CSS variable and runs no script. So once the browser has drawn the page it writes every style it worked out onto the element it is of, with colours as plain red, green and blue, and takes out what a mail program drops (scripts, forms, icons drawn in the markup). What is sent needs nothing but itself. A message always has its words too, which a program that shows no HTML, and a reader who chose so, read.
+An email is the harder of the two. A mail program is no browser: it follows no stylesheet link, knows no CSS variable and runs no script. So once the browser has drawn the page, Go writes the page's own stylesheet onto its elements, rule by rule as the cascade has it, with the inliner the rest of the world sends email with (juice, as [go-juicer](https://github.com/customerio/go-juicer)). Around it are charter's own steps for what gsxui's stylesheet has that an inliner and a mail program do not read: a colour becomes red, green and blue, arithmetic is done, a rem is pixels, and what a mail program drops is taken out (scripts, forms, icons drawn in the markup). What is sent needs nothing but itself.
+
+For that the app has its stylesheet with it, beside Vite's manifest:
+
+```go
+//go:embed dist/.vite/manifest.json dist/assets/*.css
+``` A message always has its words too, which a program that shows no HTML, and a reader who chose so, read.
 
 Lay a page that is to be a message out as a letter: one thing under the other. Mail programs that draw with a browser's engine (Gmail, Apple Mail, Outlook on the web and on a phone) follow rows and columns; Outlook for Windows draws with Word's, and stacks them.
 

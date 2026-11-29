@@ -33,7 +33,9 @@ const (
 // names no message that waits (one that went already, or none at all); any other error is a message that is
 // still to go.
 type Letters interface {
-	Deliver(r *http.Request) error
+	// sheet gives the text of a stylesheet of the app, by the address a page links to it at ("" for one the app
+	// has not got): what the page's styles are written onto its elements from.
+	Deliver(r *http.Request, sheet func(href string) string) error
 }
 
 // ErrNoLetter is a page handed back for no message that waits.
