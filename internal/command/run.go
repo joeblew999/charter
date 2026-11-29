@@ -78,6 +78,7 @@ var tasks = []task{
 	{"logs", "the deployed Worker's logs: live until Ctrl-C (wrangler tail), or with --since 1h what Cloudflare kept, --errors for only what went wrong, --find <text> for a request's reference (an environment first: charter run logs staging)", logs},
 	{"people", "the app's own people (the sign-in screen): who signed up, and what each is (--deployed for the deployed Worker)", people},
 	{"people:invite", "a link that makes whoever signs up through it, once, within the hour, a role: charter run people:invite admin (--deployed for the deployed Worker). How an app gets its first admin", peopleInvite},
+	{"people:device", "a link that adds a passkey to someone's account on the device that opens it, once, within the hour: charter run people:device <name> (--deployed for the deployed Worker). For someone with no device left to sign in with", peopleDevice},
 	{"mail", "the domains that send email in the account (Cloudflare Email Sending)", mail},
 	{"mail:enable", "onboard a domain to send email from, to anyone: charter run mail:enable mail.example.com (a subdomain keeps its records apart from the domain's own mail; needs Workers Paid)", mailEnable},
 	{"secrets", "the secrets the app names (.dev.vars.example), and which fnox has for the deployed Worker, from the app's fnox.toml (an environment first: charter run secrets staging, its profile)", secrets},

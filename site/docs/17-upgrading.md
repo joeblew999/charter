@@ -10,6 +10,12 @@ What you wrote does not, when a release changes how something is written. This p
 
 charter is before 1.0: a release may change how an app is written, and says so here. This page starts at 0.63; it does not cover what changed before that.
 
+## 0.81
+
+Nothing of yours has to change. `go tool charter check --fix` brings the sign-in screen's new parts.
+
+- **An account comes to another device.** A passkey stays with the device that made it, or with that maker's devices, and an account had only the one it was made with. "Another device" on the account page makes a link that the other device opens to make a passkey of its own; an admin makes one on the people page for someone with no device left, and so does `run people:device <name>` ([another device](14-sign-in.md#another-device)). No table changes.
+
 ## 0.80
 
 Nothing of yours has to change. The next `go tool charter deploy` makes the app two Workers.

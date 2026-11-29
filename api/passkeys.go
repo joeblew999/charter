@@ -44,6 +44,8 @@ type started struct {
 	Session webauthn.SessionData
 	// Invite is the invitation the account is made with, as it is kept: taken for good when the account is.
 	Invite string `json:",omitempty"`
+	// Device is the link a passkey is added to an account by, as it is kept: taken for good when the passkey is.
+	Device string `json:",omitempty"`
 }
 
 // An invitation is a link that makes whoever signs up through it what it says: how an app gets its first admin, and
@@ -117,6 +119,86 @@ func (a *Auth) invited(ctx context.Context, accounts Accounts, code string) (rol
 	return role, nil
 }
 
+// A passkey is on a device, or in the keychain of one maker's devices: someone who signed up on a Windows computer
+// has nothing to sign in with on their phone. A device link is how an account comes to have a passkey there too. It
+// is made by the person, signed in, on their account page, and opened on the other device, which makes a passkey
+// of its own for the same account and is signed in; whoever may manage people makes one for someone who has no
+// device left. Like an invitation it works once, for an hour, and is kept by the SHA-256 of its code. Whoever
+// holds it gets into the account, as with any way back in: it is shown once, to the person who asked.
+
+// DeviceID is where a device link with that code is kept (the ceremonies table), beside the invitations.
+func DeviceID(code string) string { return devicePrefix + hashOf(code) }
+
+const devicePrefix = "device:"
+
+// Device makes a device link for the person signed in, and gives its code: app.InvitePath with ?code= is its link.
+func (a *Auth) Device(r *http.Request) (string, error) {
+	who, accounts, err := a.signedIn(r)
+	if err != nil {
+		return "", err
+	}
+	return device(r.Context(), accounts, who.Subject)
+}
+
+// DeviceFor makes a device link for someone else, for whoever may manage people: the way back in for a person who
+// has lost every device they signed in with. charter run people:device makes one from the command line.
+func (a *Auth) DeviceFor(r *http.Request, id string) (string, error) {
+	accounts, err := a.managing(r)
+	if err != nil {
+		return "", err
+	}
+	if _, err := accounts.Person(r.Context(), id); errors.Is(err, ErrNoAccount) {
+		return "", app.NotFound("no such person")
+	} else if err != nil {
+		return "", err
+	}
+	return device(r.Context(), accounts, id)
+}
+
+func device(ctx context.Context, accounts Accounts, id string) (string, error) {
+	code, _ := newToken()
+	return code, accounts.Begin(ctx, DeviceID(code), id, time.Now().Add(InviteLasts))
+}
+
+// Linked is whose account a device link with that code adds a passkey to, ok false when there is none any more:
+// what a page says to whoever opened the link.
+func (a *Auth) Linked(r *http.Request, code string) (who Person, ok bool) {
+	if a.people == nil || code == "" {
+		return who, false
+	}
+	accounts, err := a.people.Accounts()
+	if err != nil {
+		return who, false
+	}
+	who, err = linked(r.Context(), accounts, code)
+	return who, err == nil
+}
+
+// linked is the person a device link is for. The link stays where it is until the passkey is kept.
+func linked(ctx context.Context, accounts Accounts, code string) (Person, error) {
+	id, err := accounts.Look(ctx, DeviceID(code))
+	if err != nil {
+		return Person{}, err
+	}
+	return accounts.Person(ctx, id)
+}
+
+// passkeysOf is a person as the ceremony reads one, with the passkeys they have.
+func passkeysOf(ctx context.Context, accounts Accounts, who Person) (passkeyUser, error) {
+	u := passkeyUser{Person: who}
+	kept, err := accounts.Passkeys(ctx, who.ID)
+	if err != nil {
+		return u, err
+	}
+	for _, k := range kept {
+		var c webauthn.Credential
+		if json.Unmarshal([]byte(k), &c) == nil {
+			u.credentials = append(u.credentials, c)
+		}
+	}
+	return u, nil
+}
+
 func (a *Auth) ceremony(r *http.Request) (*webauthn.WebAuthn, Accounts, error) {
 	if a.people == nil {
 		return nil, nil, errors.New("api: the app's Auth has no People to sign in")
@@ -177,7 +259,8 @@ func refused(err error) error {
 }
 
 // SignUpBegin starts making an account: the request's JSON has the name (at most 60 characters) someone gives
-// themselves. It answers what the browser passes to navigator.credentials.create.
+// themselves. With a device link's code instead, it starts making a passkey for the account the link is for. It
+// answers what the browser passes to navigator.credentials.create.
 func (a *Auth) SignUpBegin(w http.ResponseWriter, r *http.Request) error {
 	wa, accounts, err := a.ceremony(r)
 	if err != nil {
@@ -185,6 +268,24 @@ func (a *Auth) SignUpBegin(w http.ResponseWriter, r *http.Request) error {
 	}
 	var in struct{ Name, Invite string }
 	json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<10)).Decode(&in)
+	// A device link: the account is there, and what is made is one more passkey for it. The device is told which
+	// passkeys the account has, so one that holds one of them says so and makes no second.
+	if in.Invite != "" {
+		if who, err := linked(r.Context(), accounts, in.Invite); err == nil {
+			user, err := passkeysOf(r.Context(), accounts, who)
+			if err != nil {
+				return err
+			}
+			options, session, err := wa.BeginRegistration(user,
+				webauthn.WithResidentKeyRequirement(protocol.ResidentKeyRequirementRequired),
+				webauthn.WithAuthenticatorSelection(protocol.AuthenticatorSelection{ResidentKey: protocol.ResidentKeyRequirementRequired, UserVerification: protocol.VerificationPreferred}),
+				webauthn.WithExclusions(webauthn.Credentials(user.credentials).CredentialDescriptors()))
+			if err != nil {
+				return err
+			}
+			return a.begin(w, r, accounts, started{Person: who, Session: *session, Device: in.Invite}, options)
+		}
+	}
 	in.Name = strings.TrimSpace(in.Name)
 	if in.Name == "" || len([]rune(in.Name)) > 60 {
 		return app.Status(http.StatusUnprocessableEntity, "a name is needed, of at most 60 characters")
@@ -223,14 +324,25 @@ func (a *Auth) SignUpFinish(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return refused(err)
 	}
-	// The invitation goes as the account comes: someone else who started with the same link is too late.
-	if s.Invite != "" {
-		if _, err := accounts.Take(r.Context(), InviteID(s.Invite)); err != nil {
-			return app.Status(http.StatusUnprocessableEntity, "this invitation was used already: ask for a new one")
+	if s.Device != "" {
+		// The link goes as the passkey comes, and the person is who they are now: their role may have changed
+		// since the link was opened, and they may be gone.
+		if _, err := accounts.Take(r.Context(), DeviceID(s.Device)); err != nil {
+			return app.Status(http.StatusUnprocessableEntity, "this link was used already: make a new one")
 		}
-	}
-	if err := accounts.Create(r.Context(), s.Person); err != nil {
-		return err
+		if s.Person, err = accounts.Person(r.Context(), s.Person.ID); err != nil {
+			return app.Status(http.StatusUnprocessableEntity, "the account this link was for is gone")
+		}
+	} else {
+		// The invitation goes as the account comes: someone else who started with the same link is too late.
+		if s.Invite != "" {
+			if _, err := accounts.Take(r.Context(), InviteID(s.Invite)); err != nil {
+				return app.Status(http.StatusUnprocessableEntity, "this invitation was used already: ask for a new one")
+			}
+		}
+		if err := accounts.Create(r.Context(), s.Person); err != nil {
+			return err
+		}
 	}
 	if err := keep(r, accounts, s.Person.ID, credential); err != nil {
 		return err
@@ -268,18 +380,7 @@ func (a *Auth) SignInFinish(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return nil, err
 		}
-		kept, err := accounts.Passkeys(r.Context(), who.ID)
-		if err != nil {
-			return nil, err
-		}
-		u := passkeyUser{Person: who}
-		for _, k := range kept {
-			var c webauthn.Credential
-			if json.Unmarshal([]byte(k), &c) == nil {
-				u.credentials = append(u.credentials, c)
-			}
-		}
-		return u, nil
+		return passkeysOf(r.Context(), accounts, who)
 	}
 	credential, err := wa.FinishDiscoverableLogin(find, s.Session, r)
 	if err != nil {

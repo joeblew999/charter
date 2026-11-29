@@ -95,6 +95,15 @@ invited = "You are invited to be {role}"
 invited_intro = "Choose a display name and create your account. Your device keeps the key: there is no password."
 have_account = "Already have an account here?"
 invite_gone = "This invitation was used already, or is more than an hour old. Ask for a new one."
+# A device link: its panel on the account page (title, what it is, the line above the link), the page it opens
+# ({name} is whose account it is), and the button on a person's row that makes one for them.
+device = "Another device"
+device_intro = "A passkey stays with the device that made it, or with that maker's devices. To sign in on another (a phone, another computer, another browser), make a link here and open it there: that device makes a passkey of its own. The link works once, within the hour."
+device_once = "Open it on the other device now: it is not shown again."
+device_add = "Add this device to {name}’s account"
+device_add_intro = "Your device makes a passkey and keeps it. From then on you sign in here with it."
+device_add_button = "Add this device"
+person_device = "A link for {name} to sign in on a new device"
 
 # The admin screen: its pages' names and what each says it is, then the words of its rows. "set" and "not set" are
 # of a variable or a secret; "answers", "does not answer" and "bound" are of a binding that was asked one small thing.

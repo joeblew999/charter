@@ -397,6 +397,77 @@ func TestANameIsNotAnEmailAddress(t *testing.T) {
 	}
 }
 
+// Someone with an account makes a link on their account page and opens it on another device, which has no passkey
+// of theirs: that device makes one of its own for the same account, is signed in, and signs in with it from then
+// on. The link works once.
+func TestAnAccountComesToAnotherDevice(t *testing.T) {
+	t.Parallel()
+	first := apptest.Browser(t)
+	first.SignUp(at(screens.SignInPage{}), "Two devices")
+	first.Open(at(screens.AccountPage{}))
+	first.Click(el(screens.AccountPage.Devices) + ` button[type=submit]`)
+	first.WaitText("#device-link", "/__charter/invite?code=")
+	link := regexp.MustCompile(`/__charter/invite\?code=([A-Za-z0-9_-]+)`).FindStringSubmatch(first.Text("#device-link"))
+	if link == nil {
+		t.Fatalf("the account page shows no link: %q", first.Text("#device-link"))
+	}
+	// Another browser, with an authenticator of its own: it has never been here.
+	second := apptest.Browser(t)
+	second.Open(link[0])
+	second.WaitText("h1", "Two devices")
+	second.Click("#sign-up button[type=submit]")
+	second.WaitText("#role", "member")
+	// Its own passkey signs it in: the account's second.
+	second.Click("#sign-out")
+	second.WaitText("#sign-in-link", "Sign in")
+	second.SignIn(at(screens.SignInPage{}))
+	second.Open(at(pages.Home{}))
+	second.WaitText("#account-link", "Two devices")
+	if !strings.Contains(apptest.Get(t, at(screens.SignInPage{})+"?invite="+link[1]), `id="invite-gone"`) {
+		t.Error("a device link that was used does not say so")
+	}
+}
+
+// Someone with no device left is given a link by an admin, on their row of the people page: nobody else may make
+// one, and whoever opens it is that person.
+func TestAnAdminGivesSomeoneAWayBackIn(t *testing.T) {
+	t.Parallel()
+	lost := apptest.Browser(t)
+	lost.SignUp(at(screens.SignInPage{}), "Lost my phone")
+	people, err := sdk(t, option.WithToken(apptest.Secret(t, env.ADMIN_TOKEN))).People.List(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := ""
+	for _, p := range people.Data {
+		if p.Name != nil && *p.Name == "Lost my phone" {
+			id = p.ID
+		}
+	}
+	if id == "" {
+		t.Fatal("the person who signed up is not among the people")
+	}
+	if !strings.Contains(apptest.Get(t, at(screens.PeoplePage{}), "Authorization", "Bearer "+apptest.Secret(t, env.ADMIN_TOKEN)), "data-device") {
+		t.Error("the people page has no button that makes a way back in")
+	}
+	to := at(screens.PersonDevice{}, "person", id)
+	if res := as(t, env.WRITE_TOKEN, "POST", to, "", nil); res.StatusCode != http.StatusForbidden {
+		t.Errorf("someone who may only write made a link into another's account: HTTP %d", res.StatusCode)
+	}
+	res := as(t, env.ADMIN_TOKEN, "POST", to, "", nil)
+	html, _ := io.ReadAll(res.Body)
+	res.Body.Close()
+	link := regexp.MustCompile(`/__charter/invite\?code=[A-Za-z0-9_-]+`).FindString(string(html))
+	if link == "" {
+		t.Fatalf("making a device link: HTTP %d\n%s", res.StatusCode, html)
+	}
+	found := apptest.Browser(t)
+	found.Open(link)
+	found.WaitText("h1", "Lost my phone")
+	found.Click("#sign-up button[type=submit]")
+	found.WaitText("#role", "member")
+}
+
 // An admin makes an invitation on the people page and shares it: the button hands the link to the device's share
 // sheet, which the test stands in for.
 func TestAnInvitationIsShared(t *testing.T) {

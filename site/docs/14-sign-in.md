@@ -9,6 +9,7 @@ An app has one answer to "who is asking, and may they?", for its pages and for i
 | You want people to sign in | `add screen:sign-in` | the sign-in, account and people pages, and their tables in `db/schema.sql` |
 | The first admin | `run people:invite admin` | a link that makes whoever signs up through it an admin, once, within the hour |
 | To see who there is | `run people` | everyone who signed up, and what each is |
+| Someone has no device left to sign in with | `run people:device <name>` | a link: the device that opens it makes a passkey for their account, once, within the hour |
 | Before a push | `check` | a scope is made only where it is declared; your schema still has the sign-in's tables as charter uses them; the role new people get is one of your roles |
 | Before a push | `test` | signing up and in with a passkey in a real browser, as each role, on the pages and through the API |
 
@@ -167,7 +168,7 @@ People sign in with a passkey: the device keeps the key and asks its owner (a fi
 go tool charter add screen:sign-in
 ```
 
-That brings the sign-in page, the account page and their routes, built from your app's gsxui components, and writes four tables into `db/schema.sql`: users, their passkeys, their tokens, and sign-ins that were started.
+That brings the sign-in page, the account page, the people page and their routes, built from your app's gsxui components, and writes four tables into `db/schema.sql`: users, their passkeys, their tokens, and sign-ins that were started.
 
 ```go
 // pages/pages.go
@@ -197,6 +198,27 @@ The example takes away the notes they wrote, what the activity page recorded of 
 
 A passkey belongs to a host name. Under `charter dev` that is `localhost`; an IP address has none.
 
+### Another device
+
+A passkey stays with the device that made it, or with the devices of one maker: Apple's keychain takes it to that person's other Apple devices, Google's to their Android phones and their Chrome, and one a Windows computer made is usually that computer's alone. So someone who signed up on a Windows computer has nothing to sign in with on their iPhone, and an account that could only ever have the passkey it was made with would be an account for one device.
+
+An account has as many passkeys as it has been given devices:
+
+| Where they are | What they do | What happens |
+|---|---|---|
+| Signed in on one device, wanting another | "Another device" on their account page makes a link; they open it on the other device (Share hands it to the phone's own share sheet) | That device makes a passkey of its own for the account, and is signed in |
+| At a computer that is not theirs, phone in hand | Sign in, and choose the phone in the browser's own dialog (a QR code) | Signed in with the phone's passkey; nothing is kept on the computer |
+| With no device left | An admin presses the key on their row of the people page, or you run `people:device` | The same link, made for them: it is shown once, to hand to them |
+
+```sh
+go tool charter run people:device Ada              # under charter dev
+go tool charter run people:device Ada --deployed   # on the deployed Worker
+```
+
+A device link is kept as an invitation is: by the SHA-256 of its code, once, for an hour. Whoever opens it is signed in as that person, so it is shown once, to whoever asked for it, and an admin who makes one for someone else can be them: that is what a way back in is, and why only whoever may manage people has it. A device that already holds a passkey of the account says so and makes no second.
+
+No address is asked for and no email is sent. A code by email makes the mailbox the way into every account and needs a domain to send from, which an app at `workers.dev` does not have; the link does the same job with what the app already has.
+
 ## Testing it
 
 | Test | How it has a caller |
@@ -213,5 +235,5 @@ Every client Fern generates is run against the Worker itself (`go tool charter p
 
 ## What is left to you
 
-- **A lost device.** A passkey is on a device. Until the app sends email to anyone, the answer is a second passkey.
+- **Taking one passkey away.** An account's passkeys are not listed, and one on a device that was lost stays good until the account is deleted. A lost device is locked by its owner's finger, face or PIN, which is what a passkey asks for.
 - **More than one role each, groups, teams.** A person has one role. Anything richer is your app's own tables and its own rule, written as `MayRemove` is.

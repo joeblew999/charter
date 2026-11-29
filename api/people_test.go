@@ -255,6 +255,49 @@ func TestLeavingTakesTheAccountAndWhatIsTheirs(t *testing.T) {
 	}
 }
 
+// A device link is made by whoever may manage people, for a person there is; it is that person's, kept by its hash,
+// and no invitation.
+func TestADeviceLinkIsOnePersons(t *testing.T) {
+	accounts := newFakeAccounts()
+	auth := NewAuth(func(name string) string { return map[string]string{"ADMIN_TOKEN": "operator"}[name] },
+		People{Name: "Notes", Accounts: func() (Accounts, error) { return accounts, nil },
+			Roles: map[string][]Scope{"member": {read}, "admin": {read, Admin}}, Role: "member"},
+		Token{Secret: cloud.BoundVariable("ADMIN_TOKEN"), Scopes: []Scope{Admin}})
+	accounts.Create(t.Context(), Person{ID: "ada", Name: "Ada", Role: "member"})
+	operator := httptest.NewRequest("POST", "/", nil)
+	operator.Header.Set("Authorization", "Bearer operator")
+	if _, err := auth.DeviceFor(httptest.NewRequest("POST", "/", nil), "ada"); err == nil {
+		t.Error("nobody made a link into someone's account")
+	}
+	if _, err := auth.DeviceFor(operator, "nobody"); err == nil {
+		t.Error("a link was made for a person there is not")
+	}
+	// A program with a token is not the person signed in: a link of one's own is made on a page.
+	if _, err := auth.Device(operator); err == nil {
+		t.Error("a program made a device link as if it were a person signed in")
+	}
+	code, err := auth.DeviceFor(operator, "ada")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, kept := accounts.started[code]; kept {
+		t.Error("the link is kept by its code, which whoever reads the table could use")
+	}
+	if who, ok := auth.Linked(operator, code); !ok || who.Name != "Ada" {
+		t.Fatalf("the link is %+v's, %v", who, ok)
+	}
+	if _, ok := auth.Invited(operator, code); ok {
+		t.Error("a device link is an invitation too")
+	}
+	if _, ok := auth.Linked(operator, "ch_made_up"); ok {
+		t.Error("a code nobody made is a device link")
+	}
+	accounts.Take(t.Context(), DeviceID(code))
+	if _, ok := auth.Linked(operator, code); ok {
+		t.Error("a device link worked twice")
+	}
+}
+
 // An invitation is made by whoever may manage people, to a role the app has; it gives that role once.
 func TestAnInvitationGivesItsRoleOnce(t *testing.T) {
 	accounts := newFakeAccounts()

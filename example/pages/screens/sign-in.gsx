@@ -47,6 +47,9 @@ type SignInView struct {
 	Invite     string
 	InviteRole string
 	InviteGone bool
+	// Device is whose account the link adds a passkey to, when the code is a device link's (api.Auth's Device):
+	// the device that opened it makes one, and is signed in as them.
+	Device string
 }
 
 // Noindex keeps the page out of the sitemap and of search engines: it is a door, not something to find.
@@ -60,6 +63,8 @@ func (SignInPage) Props(r *http.Request, caller api.Caller, auth *api.Auth) (Sig
 	if code := r.URL.Query().Get("invite"); code != "" {
 		if role, ok := auth.Invited(r, code); ok {
 			v.Invite, v.InviteRole = code, role
+		} else if who, ok := auth.Linked(r, code); ok {
+			v.Invite, v.Device = code, who.Name
 		} else {
 			v.InviteGone = true
 		}
@@ -129,7 +134,8 @@ component (p SignInPage) Page(v SignInView) {
 			{ if v.InviteGone {
 				<p id="invite-gone" role="alert" class="text-sm text-destructive">{ locales.ScreensInviteGone }</p>
 			} }
-			{ if v.Caller.SignedIn() {
+			// A device link is for whoever opens it, signed in or not: this device has no passkey of the account yet.
+			{ if v.Caller.SignedIn() && v.Device == "" {
 				<p id="signed-in">{ locales.ScreensSignedInAs(v.Caller.Name()) }</p>
 				// Here by an invitation's link, with an account already: it is theirs to accept.
 				{ if v.Invite != "" {
@@ -158,8 +164,16 @@ component (p SignInPage) Page(v SignInView) {
 					data-up-finish={SignUpFinish{} |> url}
 					data-failed={locales.ScreensSignInFailed |> text}
 				>
-					// By an invitation, the account to make comes first: signing in is for whoever has one.
-					{ if v.Invite != "" {
+					// By a device link there is one thing to do. By an invitation, the account to make comes first:
+					// signing in is for whoever has one.
+					{ if v.Device != "" {
+						<form id="sign-up" class="flex flex-col gap-2">
+							<ui.Button type="submit">
+								<icon.KeyRound/>
+								{ locales.ScreensDeviceAddButton }
+							</ui.Button>
+						</form>
+					} else if v.Invite != "" {
 						<signUpForm variant="default"/>
 						<ui.Separator/>
 						<p class="text-sm text-muted-foreground">{ locales.ScreensHaveAccount }</p>
@@ -180,6 +194,9 @@ component (p SignInPage) Page(v SignInView) {
 
 // signInHeading is what the page is: signing in, or, by an invitation's link, what the invitation is to.
 func signInHeading(ctx context.Context, v SignInView) string {
+	if v.Device != "" {
+		return intl.Text(ctx, locales.ScreensDeviceAdd(v.Device))
+	}
 	if v.Invite != "" {
 		return intl.Text(ctx, locales.ScreensInvited(v.InviteRole))
 	}
@@ -187,6 +204,9 @@ func signInHeading(ctx context.Context, v SignInView) string {
 }
 
 func signInAbout(ctx context.Context, v SignInView) string {
+	if v.Device != "" {
+		return intl.Text(ctx, locales.ScreensDeviceAddIntro)
+	}
 	if v.Invite != "" && !v.Caller.SignedIn() {
 		return intl.Text(ctx, locales.ScreensInvitedIntro)
 	}
@@ -256,7 +276,9 @@ component signInScript() {
 					error.hidden = false;
 				});
 			};
-			document.getElementById("sign-in-passkey").addEventListener("click", function () {
+			// By a device link there is no signing in: the form is all there is.
+			var passkey = document.getElementById("sign-in-passkey");
+			if (passkey) passkey.addEventListener("click", function () {
 				run(box.dataset.inBegin, box.dataset.inFinish, function (options) {
 					return navigator.credentials.get({ publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(options) });
 				});
@@ -265,7 +287,7 @@ component signInScript() {
 				event.preventDefault();
 				run(box.dataset.upBegin, box.dataset.upFinish, function (options) {
 					return navigator.credentials.create({ publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(options) });
-				}, { name: event.target.elements.name.value, invite: box.dataset.invite });
+				}, { name: event.target.elements.name ? event.target.elements.name.value : "", invite: box.dataset.invite });
 			});
 		})();
 	</script>
@@ -299,6 +321,7 @@ type Account struct {
 	page   AccountPage  `route:"GET /{$} Account"`
 	create TokenCreate  `route:"POST /tokens TokenCreate"`
 	revoke TokenRevoke  `route:"POST /tokens/{token}/revoke TokenRevoke"`
+	device DeviceLink   `route:"POST /device DeviceLink"`
 	leave  AccountLeave `route:"POST /leave AccountLeave"`
 	people People       `route:"/people People"`
 }
@@ -316,6 +339,8 @@ type AccountView struct {
 	Made   string
 	// MayManage is whether they may see everyone and change roles: the link to that page.
 	MayManage bool
+	// Link is a device link made a moment ago, shown this once.
+	Link string
 }
 
 // Noindex keeps the page out of the sitemap and of search engines: it is one person's.
@@ -362,6 +387,21 @@ func (TokenRevoke) ServeHTTP(w http.ResponseWriter, r *http.Request, caller api.
 	return structpages.RenderComponent(AccountPage{}.Tokens(AccountView{Caller: caller, Tokens: tokens}))
 }
 
+// DeviceLink makes a link that adds a passkey for the account on the device that opens it, and answers with it,
+// shown this once.
+type DeviceLink struct{}
+
+func (DeviceLink) ServeHTTP(w http.ResponseWriter, r *http.Request, caller api.Caller, auth *api.Auth) error {
+	code, err := auth.Device(r)
+	if err != nil {
+		return err
+	}
+	return structpages.RenderComponent(AccountPage{}.Devices(AccountView{
+		Caller: caller,
+		Link:   api.Origin(r) + app.InvitePath + "?code=" + code,
+	}))
+}
+
 // AccountLeave deletes the account of whoever is signed in, with what the app keeps of theirs, and goes to the
 // front page: a plain form's target.
 type AccountLeave struct{}
@@ -397,6 +437,7 @@ component (p AccountPage) Page(v AccountView) {
 				<SignOutForm/>
 			</div>
 		</Panel>
+		<p.Devices v={v}/>
 		<p.Tokens v={v}/>
 		// Leaving: asked twice, the second time with what goes, in gsxui's Dialog.
 		<Panel id="leave" about={locales.ScreensAccountLeaveIntro |> text} hx-boost:inherited="false">
@@ -429,6 +470,42 @@ component (p AccountPage) Page(v AccountView) {
 			</ui.Dialog>
 		</Panel>
 	</Layout>
+}
+
+// Devices is how the account comes to another device: a link that device opens, to make a passkey of its own. A
+// region of the page that changes by itself.
+component (p AccountPage) Devices(v AccountView) {
+	<Panel
+		id={AccountPage.Devices |> id}
+		title={locales.ScreensDevice |> text}
+		about={locales.ScreensDeviceIntro |> text}
+	>
+		{ if v.Link != "" {
+			<Once label={locales.ScreensDeviceOnce |> text} value={v.Link} id="device-link">
+				<shareLink link={v.Link} id="device-share"/>
+			</Once>
+		} }
+		<form hx-post={DeviceLink{} |> url} hx-target={AccountPage.Devices |> target} hx-swap="outerHTML">
+			<ui.Button type="submit" variant="outline">{ locales.ScreensInviteNew }</ui.Button>
+		</form>
+	</Panel>
+}
+
+// shareLink hands a link to the device's own share sheet where it has one (a phone: Messages, Mail, AirDrop), else
+// to the clipboard, and then says so.
+component shareLink(link string, id string) {
+	<ui.Button
+		type="button"
+		variant="outline"
+		size="sm"
+		id={id}
+		data-link={link}
+		data-copied={locales.ScreensInviteCopied |> text}
+		hx-on:click=js`var b = this, link = b.dataset.link; if (navigator.share) { navigator.share({ url: link }).catch(function () {}); } else { navigator.clipboard.writeText(link).then(function () { b.lastElementChild.textContent = b.dataset.copied; }); }`
+	>
+		<icon.Share/>
+		<span>{ locales.ScreensInviteShare }</span>
+	</ui.Button>
 }
 
 // Tokens is the tokens someone made for their programs, with the form that makes one: a region of the page that
@@ -486,6 +563,7 @@ type People struct {
 	set    RoleSet      `route:"POST /{person}/role RoleSet"`
 	invite PeopleInvite `route:"POST /invite PeopleInvite"`
 	remove PersonRemove `route:"POST /{person}/remove PersonRemove"`
+	device PersonDevice `route:"POST /{person}/device PersonDevice"`
 }
 
 // Needs is what every route here needs: the scope of whoever runs the app. Someone signed in without it gets a 403.
@@ -535,6 +613,18 @@ func (PersonRemove) ServeHTTP(w http.ResponseWriter, r *http.Request, auth *api.
 	}
 	w.WriteHeader(http.StatusOK)
 	return nil
+}
+
+// PersonDevice makes a device link for a person who has no device left to sign in with, and answers with it where
+// an invitation's link is shown, this once: whoever opens it is signed in as them, so it is theirs alone to get.
+type PersonDevice struct{}
+
+func (PersonDevice) ServeHTTP(w http.ResponseWriter, r *http.Request, auth *api.Auth) error {
+	code, err := auth.DeviceFor(r, r.PathValue("person"))
+	if err != nil {
+		return err
+	}
+	return structpages.RenderComponent(PeoplePage{}.Invite(auth.Roles(), api.Origin(r)+app.InvitePath+"?code="+code))
 }
 
 // PeopleInvite makes an invitation to a role and answers with its link, shown this once: whoever signs up through
@@ -587,20 +677,7 @@ component (p PeoplePage) Invite(roles []string, link string) {
 	<Panel id={PeoplePage.Invite |> id} title={locales.ScreensInvite |> text} about={locales.ScreensInviteIntro |> text}>
 		{ if link != "" {
 			<Once label={locales.ScreensInviteOnce |> text} value={link} id="invite-link">
-				// The device's own share sheet where it has one (a phone: Messages, Mail, AirDrop), else the
-				// clipboard, and the button says so.
-				<ui.Button
-					type="button"
-					variant="outline"
-					size="sm"
-					id="invite-share"
-					data-link={link}
-					data-copied={locales.ScreensInviteCopied |> text}
-					hx-on:click=js`var b = this, link = b.dataset.link; if (navigator.share) { navigator.share({ url: link }).catch(function () {}); } else { navigator.clipboard.writeText(link).then(function () { b.lastElementChild.textContent = b.dataset.copied; }); }`
-				>
-					<icon.Share/>
-					<span>{ locales.ScreensInviteShare }</span>
-				</ui.Button>
+				<shareLink link={link} id="invite-share"/>
 			</Once>
 		} }
 		<form
@@ -637,8 +714,23 @@ component (p PeoplePage) Person(person api.Person, roles []string, mine bool) {
 				} }
 			</ui.NativeSelect>
 		</form>
-		// Anyone but oneself, asked first: one's own account is deleted on one's account page.
+		// Anyone but oneself: one's own are on one's account page. A way back in for someone with no device left,
+		// then taking them away, asked first.
 		{ if !mine {
+			<ui.Button
+				type="button"
+				variant="ghost"
+				size="icon"
+				class="size-8"
+				data-device
+				aria-label={locales.ScreensPersonDevice(person.Name)}
+				title={locales.ScreensPersonDevice(person.Name)}
+				hx-post={PersonDevice{} |> url(map[string]any{"person": person.ID})}
+				hx-target={PeoplePage.Invite |> target}
+				hx-swap="outerHTML"
+			>
+				<icon.KeyRound/>
+			</ui.Button>
 			<ui.Button
 				type="button"
 				variant="ghost"
