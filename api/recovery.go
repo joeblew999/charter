@@ -2,12 +2,8 @@ package api
 
 import (
 	"context"
-	"encoding/base64"
-	"errors"
 	"net/http"
 	"net/mail"
-	"net/url"
-	"strconv"
 	"strings"
 	"time"
 
@@ -20,14 +16,8 @@ import (
 // for nothing else: it is no name to sign in with, it is shown to no one, and the sign-in page never asks for it
 // first.
 //
-// An app sends that mail from its own address: sign-in@ the host it is served under. So an app has this once it
-// is on a domain of its own, which charter deploy has Cloudflare send for (Email Sending); under workers.dev there
-// is no such address, and the pages do not offer what they cannot do.
-
-// Sender sends one message, raw as RFC 5322 has it: an app's send_email binding (env.MAIL, a cloud.Mailer).
-type Sender interface {
-	Send(from, to string, raw []byte) error
-}
+// The app sends that mail itself (app's mail.go), from its own address: so an app has this once it is on a domain
+// of its own, and the sign-in screen offers it where the app can do it (app.Mails).
 
 // Recovery is a way back in to one account: the device link's code, for the person it is for.
 type Recovery struct {
@@ -55,22 +45,6 @@ const (
 	sentPrefix  = "sent:"
 )
 
-// Mails reports whether the app can send someone a way back in: it has a binding to send through, and an address
-// of its own to send from (a domain, or a developer's machine, where wrangler keeps what is sent in a file).
-func (a *Auth) Mails(r *http.Request) bool {
-	return a.people != nil && a.people.Mail != nil && sender(r) != ""
-}
-
-// sender is the address the app writes from: sign-in@ its host. None under workers.dev, where no mail is sent
-// from.
-func sender(r *http.Request) string {
-	at, err := url.Parse(Origin(r))
-	if err != nil || at.Hostname() == "" || strings.HasSuffix(at.Hostname(), ".workers.dev") {
-		return ""
-	}
-	return "sign-in@" + at.Hostname()
-}
-
 // address is an address as it is kept and compared: one mailbox, in lower case. "" for anything else.
 func address(typed string) string {
 	typed = strings.TrimSpace(typed)
@@ -89,103 +63,6 @@ func rested(ctx context.Context, accounts Accounts, kind, to string) bool {
 		return false
 	}
 	return accounts.Begin(ctx, id, "", time.Now().Add(mailRests)) == nil
-}
-
-// Send sends one message from the app's address: its words, and, when page is a path of the app and the app draws
-// documents (People's Browser), that page as what the message shows. The words are always there: a mail program
-// that shows no HTML, and a reader who chose so, read them. The sign-in screen writes both, in its reader's
-// language, and hands them here.
-//
-// With a page the message goes a moment after the answer does: the page is drawn once the reader has been
-// answered, and the message is sent when it comes back (documents.go). So the answer takes as long whether or not
-// anything is sent, and w is the answer it rides on.
-func (a *Auth) Send(w http.ResponseWriter, r *http.Request, to, subject, text, page string) error {
-	if !a.Mails(r) {
-		return errors.New("api: this app sends no mail: its People have no Mail, or it is served under workers.dev")
-	}
-	from := sender(r)
-	if page != "" && a.Draws() {
-		return a.lettered(w, r, waiting{From: from, To: to, Subject: subject, Text: text}, page)
-	}
-	return a.people.Mail.Send(from, to, composed(a.people.Name, from, to, subject, text, "", "", nil, time.Now()))
-}
-
-// SendPDF sends one message from the app's address with a page of the app as a PDF that goes with it, under a
-// file's name ("notes.pdf"). It is a job on the app's queue, as a message with a page is: the reader is answered
-// at once, and the message goes when its PDF has been drawn. An app that draws no documents sends the words.
-func (a *Auth) SendPDF(w http.ResponseWriter, r *http.Request, to, subject, text, page, file string) error {
-	if !a.Mails(r) {
-		return errors.New("api: this app sends no mail: its People have no Mail, or it is served under workers.dev")
-	}
-	from := sender(r)
-	if !a.Draws() {
-		return a.people.Mail.Send(from, to, composed(a.people.Name, from, to, subject, text, "", "", nil, time.Now()))
-	}
-	// A file's name is a name: nothing that would end the header it is written in.
-	file = strings.Map(func(c rune) rune {
-		if c == '"' || c == '\\' || c == '/' || c < ' ' {
-			return '-'
-		}
-		return c
-	}, file)
-	if !strings.HasSuffix(strings.ToLower(file), ".pdf") {
-		file += ".pdf"
-	}
-	return a.attached(w, r, waiting{From: from, To: to, Subject: subject, Text: text, File: file}, page)
-}
-
-// composed is a message as RFC 5322 has it, its subject and text in UTF-8: its words, and with html the same as a
-// page, of which a mail program shows the one it can (multipart/alternative, the richer last). With a file, that
-// goes with it (multipart/mixed): a PDF.
-func composed(name, from, to, subject, text, html, fileName string, file []byte, now time.Time) []byte {
-	word := func(s string) string { return "=?utf-8?B?" + base64.StdEncoding.EncodeToString([]byte(s)) + "?=" }
-	// A subject is one line in one direction: the marks that keep a name's direction apart inside a sentence
-	// (intl's isolates) are for a page, and show as boxes in a list of messages.
-	subject = strings.NewReplacer("\u2068", "", "\u2069", "", "\u2066", "", "\u2067", "").Replace(subject)
-	part := func(b *strings.Builder, kind, content string) {
-		b.WriteString("Content-Type: " + kind + "; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n")
-		body := base64.StdEncoding.EncodeToString([]byte(strings.ReplaceAll(strings.ReplaceAll(content, "\r\n", "\n"), "\n", "\r\n")))
-		for ; len(body) > 76; body = body[76:] {
-			b.WriteString(body[:76] + "\r\n")
-		}
-		b.WriteString(body + "\r\n")
-	}
-	var b strings.Builder
-	b.WriteString("From: " + word(name) + " <" + from + ">\r\n")
-	b.WriteString("To: <" + to + ">\r\n")
-	b.WriteString("Subject: " + word(subject) + "\r\n")
-	b.WriteString("Date: " + now.UTC().Format(time.RFC1123Z) + "\r\n")
-	b.WriteString("Message-ID: <" + strconv.FormatInt(now.UnixNano(), 36) + "." + randomID() + from[strings.LastIndex(from, "@"):] + ">\r\n")
-	// Sent by a program, to be answered by no one.
-	b.WriteString("Auto-Submitted: auto-generated\r\n")
-	b.WriteString("MIME-Version: 1.0\r\n")
-	if len(file) > 0 {
-		boundary := "charter-" + randomID()
-		b.WriteString("Content-Type: multipart/mixed; boundary=\"" + boundary + "\"\r\n\r\n")
-		b.WriteString("--" + boundary + "\r\n")
-		part(&b, "text/plain", text)
-		b.WriteString("--" + boundary + "\r\n")
-		b.WriteString("Content-Type: application/pdf; name=\"" + fileName + "\"\r\nContent-Disposition: attachment; filename=\"" + fileName + "\"\r\nContent-Transfer-Encoding: base64\r\n\r\n")
-		for body := base64.StdEncoding.EncodeToString(file); len(body) > 0; {
-			n := min(76, len(body))
-			b.WriteString(body[:n] + "\r\n")
-			body = body[n:]
-		}
-		b.WriteString("--" + boundary + "--\r\n")
-		return []byte(b.String())
-	}
-	if html == "" {
-		part(&b, "text/plain", text)
-		return []byte(b.String())
-	}
-	boundary := "charter-" + randomID()
-	b.WriteString("Content-Type: multipart/alternative; boundary=\"" + boundary + "\"\r\n\r\n")
-	b.WriteString("--" + boundary + "\r\n")
-	part(&b, "text/plain", text)
-	b.WriteString("--" + boundary + "\r\n")
-	part(&b, "text/html", html)
-	b.WriteString("--" + boundary + "--\r\n")
-	return []byte(b.String())
 }
 
 // Email is the address the person signed in gets back in by, "" when they gave none.
@@ -264,12 +141,13 @@ func (a *Auth) EmailRemove(r *http.Request) error {
 	return accounts.SetEmail(r.Context(), who.Subject, "")
 }
 
-// Recover makes a device link for each account that gets back in by an address, for the screen to send there.
+// Recover makes a device link for each account that gets back in by an address, for the screen to send there
+// (app.Send).
 // None when no account does, or when a message went there a moment ago: the screen answers the same either way,
 // so nobody learns from it whose address is known here.
 func (a *Auth) Recover(r *http.Request, typed string) (to string, ways []Recovery, err error) {
-	if !a.Mails(r) {
-		return "", nil, app.NotFound("this app sends no mail")
+	if a.people == nil {
+		return "", nil, app.NotFound("this app has no people")
 	}
 	accounts, err := a.people.Accounts()
 	if err != nil {

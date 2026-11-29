@@ -54,7 +54,7 @@ type SignInView struct {
 	Device string
 	// Confirmed is whose address the link confirmed, when the code is a confirmation's (api.Auth's EmailBegin).
 	Confirmed string
-	// Mails is whether the app sends a way back in to an address (api.Auth's Mails), and Asked that someone asked
+	// Mails is whether the app sends a way back in to an address (app.Mails), and Asked that someone asked
 	// for one a moment ago.
 	Mails, Asked bool
 }
@@ -66,7 +66,7 @@ func (SignInPage) Noindex() bool { return true }
 func (SignInPage) FullLoad() bool { return true }
 
 func (SignInPage) Props(r *http.Request, caller api.Caller, auth *api.Auth) (SignInView, error) {
-	v := SignInView{Caller: caller, Return: intl.SafeReturn(r.URL.Query().Get("return")), Mails: auth.Mails(r)}
+	v := SignInView{Caller: caller, Return: intl.SafeReturn(r.URL.Query().Get("return")), Mails: app.Mails(r)}
 	if code := r.URL.Query().Get("invite"); code != "" {
 		if role, ok := auth.Invited(r, code); ok {
 			v.Invite, v.InviteRole = code, role
@@ -131,7 +131,7 @@ func (SignInRecover) ServeHTTP(w http.ResponseWriter, r *http.Request, auth *api
 		if err != nil {
 			return err
 		}
-		if err := auth.Send(w, r, to, intl.Text(ctx, locales.ScreensMailRecoverSubject(auth.Name())), text+intl.Text(ctx, locales.ScreensMailIgnore), page+"?"+codes.Encode()); err != nil {
+		if err := app.Send(w, r, app.Message{To: to, Subject: intl.Text(ctx, locales.ScreensMailRecoverSubject(auth.Name())), Text: text + intl.Text(ctx, locales.ScreensMailIgnore), Page: page + "?" + codes.Encode()}); err != nil {
 			return err
 		}
 	}
@@ -140,7 +140,7 @@ func (SignInRecover) ServeHTTP(w http.ResponseWriter, r *http.Request, auth *api
 
 // SignInLetter is what the app writes to one of its people, as a page: a way back in, or the confirmation of an
 // address. It is a page like any other, of the app's own components and in the language of its address, and the
-// app's browser draws it as what the message shows (api.Auth's Send). It says what its codes are for and nothing
+// app's browser draws it as what the message shows (app.Send). It says what its codes are for and nothing
 // else: opened with a code that is none, it is no page.
 type SignInLetter struct{}
 
@@ -530,7 +530,7 @@ func (AccountPage) Props(r *http.Request, caller api.Caller, auth *api.Auth) (Ac
 // devices is what the account page's list of passkeys shows.
 func devices(r *http.Request, caller api.Caller, auth *api.Auth) (AccountView, error) {
 	passkeys, err := auth.Passkeys(r)
-	return AccountView{Caller: caller, Passkeys: passkeys, Mails: auth.Mails(r)}, err
+	return AccountView{Caller: caller, Passkeys: passkeys, Mails: app.Mails(r)}, err
 }
 
 // TokenCreate makes a token and answers with the list again, the new token shown once.
@@ -614,7 +614,7 @@ func (EmailAdd) ServeHTTP(w http.ResponseWriter, r *http.Request, caller api.Cal
 		if err != nil {
 			return err
 		}
-		if err := auth.Send(w, r, to, intl.Text(ctx, locales.ScreensMailConfirmSubject(auth.Name())), text, page+"?"+url.Values{"kind": {letterConfirm}, "code": {code}}.Encode()); err != nil {
+		if err := app.Send(w, r, app.Message{To: to, Subject: intl.Text(ctx, locales.ScreensMailConfirmSubject(auth.Name())), Text: text, Page: page + "?" + url.Values{"kind": {letterConfirm}, "code": {code}}.Encode()}); err != nil {
 			return err
 		}
 	}

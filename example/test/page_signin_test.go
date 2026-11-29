@@ -505,10 +505,10 @@ func TestAnAddressGetsSomeoneBackIn(t *testing.T) {
 		t.Errorf("the confirmation's page does not say whose address it is, or has the app's header around it:\n%.600s", page)
 	}
 
-	// A page of the app goes to them as a PDF: a job on the app's queue, as a message with a page is.
+	// The notes go to them as a PDF: a job on the app's queue, as a message with a page is.
 	posted := time.Now()
-	first.Open(at(pages.DocumentsPage{}))
-	first.Click("#documents [data-send-pdf]")
+	first.Open(at(pages.Home{}))
+	first.Click("#notes-send")
 	first.WaitText("#sent", address)
 	if file := apptest.MailedFile(t, address, posted); !bytes.HasPrefix(file, []byte("%PDF-")) || len(file) < 5000 {
 		t.Errorf("a page sent as a PDF came with %d bytes that begin %.8q", len(file), file)
@@ -600,21 +600,22 @@ func TestAPageIsADocument(t *testing.T) {
 			t.Fatal("a page asked for by a reader came as a document")
 		}
 	}
-	if res := as(t, cloud.Variable{}, "GET", at(pages.PagePDF{})+"?page="+url.QueryEscape(built), "", nil); res.StatusCode == http.StatusOK {
+	if res := as(t, cloud.Variable{}, "GET", at(pages.NotesPDF{}), "", nil); res.StatusCode == http.StatusOK {
 		t.Errorf("nobody was drawn a PDF: HTTP %d", res.StatusCode)
+	}
+	// Where a drawn page is handed back with its message is the Worker's own to ask: from outside it is no address,
+	// so no one has a message sent in the app's name.
+	if res := as(t, cloud.Variable{}, "POST", app.LetterPath, "text/html", strings.NewReader("<p>x</p>")); res.StatusCode != http.StatusNotFound {
+		t.Errorf("a page handed back from outside: HTTP %d, want 404", res.StatusCode)
 	}
 	page := apptest.Browser(t)
 	page.SignUp(at(screens.SignInPage{}), "Wants it on paper")
-	page.Open(at(pages.DocumentsPage{}))
-	page.WaitText("#documents", "PDF")
+	page.Open(at(pages.Home{}))
+	page.WaitText("#notes-pdf", "PDF")
 	// The file, asked for as the page's reader would by following the link.
-	got := page.JS(`(() => { const x = new XMLHttpRequest(); x.open("GET", document.querySelector("#documents [data-pdf]").href, false); x.overrideMimeType("text/plain; charset=x-user-defined"); x.send(); return x.status + " " + x.getResponseHeader("content-type") + " " + x.responseText.slice(0, 5) + " " + (x.responseText.length > 5000) })()`)
+	got := page.JS(`(() => { const x = new XMLHttpRequest(); x.open("GET", document.querySelector("#notes-pdf").href, false); x.overrideMimeType("text/plain; charset=x-user-defined"); x.send(); return x.status + " " + x.getResponseHeader("content-type") + " " + x.responseText.slice(0, 5) + " " + (x.responseText.length > 5000) })()`)
 	if got != "200 application/pdf %PDF- true" {
-		t.Errorf("the PDF of a page: %s", got)
-	}
-	// A page that is somewhere else is no document of this app.
-	if got := page.JS(`(() => { const x = new XMLHttpRequest(); x.open("GET", ` + "`${location.origin}" + at(pages.PagePDF{}) + "?page=https://example.com/`" + `, false); x.send(); return String(x.status) })()`); got != "422" {
-		t.Errorf("a PDF of an address elsewhere: HTTP %s, want 422", got)
+		t.Errorf("the PDF of the notes: %s", got)
 	}
 }
 

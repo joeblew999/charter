@@ -34,7 +34,7 @@ A binding is declared once, in `wrangler.jsonc`. charter writes each as a Go val
 | `durable_objects.bindings`: `HUB` | `env.HUB` | `live.Feed[Note]{Binding: env.HUB, …}` |
 | `ratelimits`: `WRITE_LIMIT` | `env.WRITE_LIMIT` | `env.WRITE_LIMIT.Allow(key)`; `api.Limit{Binding: env.WRITE_LIMIT}`. It carries the calls and the seconds `wrangler.jsonc` says, so they are said once |
 | `send_email`: `MAIL` | `env.MAIL` | `env.MAIL.Send(from, to, raw)` |
-| `browser`: `BROWSER` | `env.BROWSER` | handed to the app's people (`Browser: env.BROWSER`): [a page as a document](04-pages.md#a-page-as-a-pdf-and-as-a-message) |
+| `browser`: `BROWSER` | `env.BROWSER` | handed to the app (`Browser: env.BROWSER`): [a page as a document](04-pages.md#a-page-as-a-pdf-and-as-a-message) |
 | `vars`: `APP_NAME` | `env.APP_NAME` | `env.APP_NAME.Value()` |
 | a secret named in `.dev.vars.example` or `fnox.toml` | `env.ADMIN_TOKEN` | `env.ADMIN_TOKEN.Value()`; `api.Token{Secret: env.ADMIN_TOKEN}` |
 
@@ -73,6 +73,11 @@ func main() {
 		// method, and whoever is not signed in is sent to the sign-in screen.
 		Auth:   api.Auth,
 		SignIn: screens.SignInPage{},
+		// What the app writes to people with, and draws its pages as documents with: a message is sent through
+		// MAIL, a page is drawn by BROWSER, and a message with a page is a job on DOCUMENTS (wrangler.jsonc).
+		Mail:    env.MAIL,
+		Browser: env.BROWSER,
+		Queue:   env.DOCUMENTS,
 		// The app's own lines on the admin screen's overview: asked when that page is.
 		Facts: []app.Fact{
 			{Label: locales.FactsNotes, Value: func(ctx context.Context) (any, error) {

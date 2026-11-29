@@ -51,12 +51,6 @@ component (p BuiltIndex) Page(f built.Facts) {
 				uses={[]string{"Email"}}
 			/>
 			<BuiltLink
-				href={DocumentsPage{} |> url}
-				title={locales.BuiltDocumentsTitle}
-				about={locales.BuiltDocumentsAbout}
-				uses={[]string{"Browser Run", "Email"}}
-			/>
-			<BuiltLink
 				href={LimitsPage{} |> url}
 				title={locales.BuiltLimitsTitle}
 				about={locales.BuiltLimitsAbout}
@@ -294,48 +288,6 @@ component (p MailPage) Page(v MailView) {
 			</form>
 		} else {
 			<SignInFirst/>
-		} }
-	</BuiltPage>
-}
-
-component (p DocumentsPage) Page(v DocumentsView) {
-	<BuiltPage
-		title={locales.BuiltDocumentsTitle}
-		about={locales.BuiltDocumentsAbout}
-		uses={[]string{"Browser Run", "Email"}}
-	>
-		{ if !v.SignedIn {
-			<SignInFirst/>
-		} else {
-			<screens.Rows id="documents">
-				{ for _, page := range v.Pages {
-					<screens.Row>
-						<span class="flex-1" dir="auto">{ page.Title }</span>
-						// A file, not a page of the app: a page load.
-						<ui.Button variant="outline" size="sm" href={page.PDF} hx-boost="false" data-pdf translate="no">
-							PDF
-						</ui.Button>
-						{ if v.Email != "" {
-							<form method="post" action={PageSend{} |> url}>
-								<input type="hidden" name="page" value={page.Path}/>
-								<input type="hidden" name="title" value={page.Title}/>
-								<ui.Button type="submit" variant="outline" size="sm" data-send>
-									{ locales.BuiltDocumentsSend }
-								</ui.Button>
-								<ui.Button type="submit" name="as" value="pdf" variant="outline" size="sm" data-send-pdf>
-									{ locales.BuiltDocumentsSendPdf }
-								</ui.Button>
-							</form>
-						} }
-					</screens.Row>
-				} }
-			</screens.Rows>
-			{ if v.Sent && v.Email != "" {
-				<p id="sent" role="status" class="text-sm">{ locales.BuiltDocumentsSent(v.Email) }</p>
-			} }
-			{ if v.Email == "" {
-				<p id="no-address" class="text-sm text-muted-foreground">{ locales.BuiltDocumentsNoAddress }</p>
-			} }
 		} }
 	</BuiltPage>
 }

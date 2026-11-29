@@ -10,6 +10,14 @@ What you wrote does not, when a release changes how something is written. This p
 
 charter is before 1.0: a release may change how an app is written, and says so here. This page starts at 0.63; it does not cover what changed before that.
 
+## 0.88
+
+An app that draws documents or sends mail says so in `main.go`, where it said so in its `charter.People`; the compiler names each line.
+
+- **`Mail`, `Browser` and `Queue` are the app's**: `app.App{…, Mail: env.MAIL, Browser: env.BROWSER, Queue: env.DOCUMENTS}`. An app with no people draws PDFs and writes to people too.
+- **`app.PDF(w, r, path)` and `app.Send(w, r, app.Message{…})`**, where they were `auth.PDF`, `auth.Send` and `auth.SendPDF`. A message's page is `Page`, and `File` names the PDF it goes as.
+- **A queue of charter's own** for a message's page: `DOCUMENTS`, in `wrangler.jsonc`'s producers and consumers. It shared the app's queue. Without one a message is its words: nothing is drawn after an answer any more.
+
 ## 0.87
 
 An app that sends a page as a message adds its stylesheet to what `main.go` embeds; the Worker's log names it until it has.

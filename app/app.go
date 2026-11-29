@@ -94,6 +94,14 @@ type App struct {
 	//
 	// and every route at or under it is checked before it runs. nil: an app where every page is everyone's.
 	Auth Auth
+	// Mail, Browser and Queue are what the app writes to people and draws its pages as documents with (mail.go):
+	// its send_email binding (env.MAIL), its browser binding (env.BROWSER), and a queue of its own for the jobs
+	// that drawing a message's page is (env.DOCUMENTS: a queue this Worker consumes, and sends nothing else to).
+	// Each is optional: without Mail the app writes to no one, without Browser a message is its words and no page
+	// is a PDF, without Queue a message is its words.
+	Mail    Sender
+	Browser cloud.Browser
+	Queue   cloud.Queue
 	// Facts are lines the app adds to the admin screen's overview (charter add screen:admin): what an admin wants to
 	// know of the app itself, each asked when the page is.
 	Facts []Fact
@@ -315,15 +323,16 @@ func (a *App) Handler() http.Handler {
 		// A page that was drawn for a message comes back from the Worker's own JavaScript, to be sent (document.go).
 		// From anywhere else it names no message, and is nothing.
 		if r.URL.Path == LetterPath {
-			letters, ok := a.Auth.(Letters)
-			if !ok || r.Method != http.MethodPost {
+			if r.Method != http.MethodPost {
 				http.NotFound(w, r)
 				return
 			}
-			switch err := letters.Deliver(r, a.sheet); {
+			// The handler below is not reached: the request is given what a page's is, the app it is of.
+			r = r.WithContext(context.WithValue(r.Context(), key{}, page{site: a, r: r}))
+			switch err := a.deliver(r); {
 			case err == nil:
 				w.WriteHeader(http.StatusNoContent)
-			case errors.Is(err, ErrNoLetter):
+			case errors.Is(err, errNoLetter):
 				http.NotFound(w, r)
 			default:
 				// The message is still to go: said, so that it is seen, and answered so that its job is given again.

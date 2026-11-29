@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"errors"
 	"net/http"
 )
 
@@ -19,27 +18,16 @@ const DocumentHeader = "X-Charter-Document"
 
 // A browser takes a second or more to draw a page, and nothing long holds a Go runtime. So Go does not ask the
 // browser: its answer says what is to be drawn (DrawHeader), and the Worker's own JavaScript, which has the answer
-// next, asks (worker/go.mjs). A PDF is then the answer itself. What a message shows is drawn after the reader was
-// answered, and handed back to Go, which sends it (LetterPath, with the message's name in LetterHeader).
+// next, asks (worker/go.mjs). A PDF is then the answer itself. A message's page is a job on the app's queue: its
+// consumer has the page drawn and hands it back to Go with the message, which Go sends (LetterPath, with the
+// message in LetterHeader; mail.go).
 const (
 	// DrawHeader is the answer header that says what the Worker's JavaScript is to have the browser draw.
 	DrawHeader = "X-Charter-Draw"
-	// LetterPath is where a page that was drawn for a message is handed back, and LetterHeader names the message.
+	// LetterPath is where a page that was drawn for a message is handed back, and LetterHeader has the message.
 	LetterPath   = "/__charter/letter"
 	LetterHeader = "X-Charter-Letter"
 )
-
-// Letters is an Auth that sends what was drawn for a message: api.Auth. ErrNoLetter is its answer for a page that
-// names no message that waits (one that went already, or none at all); any other error is a message that is
-// still to go.
-type Letters interface {
-	// sheet gives the text of a stylesheet of the app, by the address a page links to it at ("" for one the app
-	// has not got): what the page's styles are written onto its elements from.
-	Deliver(r *http.Request, sheet func(href string) string) error
-}
-
-// ErrNoLetter is a page handed back for no message that waits.
-var ErrNoLetter = errors.New("no such letter")
 
 // What a page is drawn as: a PDF, or what a message says.
 const (

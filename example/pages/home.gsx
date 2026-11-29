@@ -3,6 +3,8 @@ package pages
 import (
 	"strconv"
 
+	"github.com/joeblew999/charter/app"
+
 	charter "github.com/joeblew999/charter/api"
 	"github.com/joeblew999/charter/live"
 
@@ -52,6 +54,30 @@ component (p Home) Page(props HomeProps) {
 					<p.List notes={props.Notes} reader={props.Caller}/>
 				</screens.Rows>
 			</div>
+			// The notes to take along, for whoever is signed in: this page as a PDF (a file, so a page load), and
+			// sent as one to the address they gave. Never in the page as a document, where there is nothing to press.
+			{ if props.Caller.SignedIn() && app.Document(ctx) == "" {
+				<div id="take" class="flex flex-wrap items-center gap-2">
+					<ui.Button
+						variant="outline"
+						size="sm"
+						href={NotesPDF{} |> url}
+						hx-boost="false"
+						id="notes-pdf"
+						translate="no"
+					>
+						PDF
+					</ui.Button>
+					{ if props.Email != "" {
+						<form method="post" action={NotesSend{} |> url}>
+							<ui.Button type="submit" variant="outline" size="sm" id="notes-send">{ locales.HomeSendPdf }</ui.Button>
+						</form>
+					} }
+					{ if props.Sent {
+						<span id="sent" role="status" class="text-sm text-muted-foreground">{ locales.HomeSent(props.Email) }</span>
+					} }
+				</div>
+			} }
 		</screens.Panel>
 	</Layout>
 }

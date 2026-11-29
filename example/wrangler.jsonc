@@ -38,9 +38,11 @@
   // The Cloudflare page (/bindings): one binding of each kind, used through workers-go (package bindings).
   "kv_namespaces": [{ "binding": "KV", "id": "cfa697f605604bddbf81d57c8be01b04" }],
   "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "charter-example" }],
+  // DOCUMENTS is charter's own: a message with a page (a way back in, the notes as a PDF) is a job on it, which
+  // this Worker's consumer does by having BROWSER draw the page. Nothing else is sent to it.
   "queues": {
-    "producers": [{ "binding": "QUEUE", "queue": "charter-example" }],
-    "consumers": [{ "queue": "charter-example", "max_batch_timeout": 1 }]
+    "producers": [{ "binding": "QUEUE", "queue": "charter-example" }, { "binding": "DOCUMENTS", "queue": "charter-example-documents" }],
+    "consumers": [{ "queue": "charter-example", "max_batch_timeout": 1 }, { "queue": "charter-example-documents", "max_batch_timeout": 1 }]
   },
   // How often one caller may create notes: the contract's WriteLimit (api/contract.go), which charter check holds
   // this to.
@@ -48,6 +50,6 @@
   // Once a day the activity page gets the day's count (package built).
   "triggers": { "crons": ["0 6 * * *"] },
   "send_email": [{ "name": "MAIL" }],
-  // Cloudflare's own browser: it draws a page of the app as a document (a PDF) and as what a message says.
+  // Cloudflare's own browser: it draws a page of the app as a PDF, and as what a message shows.
   "browser": { "binding": "BROWSER" }
 }

@@ -13,6 +13,9 @@ notes = "Notes"
 writers = "People who wrote one"
 
 [home]
+# The notes to take along: the button that sends them as a PDF, and what it says after ({to} is an email address).
+send_pdf = "Send them to me as a PDF"
+sent = "Sent to {to}."
 # The page's heading.
 heading = "Notes"
 # Under the heading.
@@ -80,13 +83,6 @@ mail_received = "Received from {from}, {when}"
 mail_none_sent = "None sent yet."
 mail_none_received = "None received yet."
 mail_wait = "The next may be sent {when}."
-# Documents (a page as a PDF and as a message, drawn by Cloudflare's browser). {to} is an email address.
-documents_title = "Documents"
-documents_about = "Any page of the app as a PDF, and as a message sent to you: Cloudflare's browser draws the page itself, as you, in the language you read it in."
-documents_send = "Send it to me"
-documents_send_pdf = "Send it as a PDF"
-documents_sent = "Sent to {to}."
-documents_no_address = "To have a page sent to you, give an address on your account page."
 # Limits and cache (a rate limit, the Cache API).
 limits_title = "Limits and cache"
 limits_about = "Two ways a Worker does less: a limit on how often each caller may write, and an answer kept for a minute where working it out takes a query."

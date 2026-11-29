@@ -80,6 +80,8 @@ const FOLLOW = "x-charter-follow";
 // (app/document.go's DrawHeader and LetterHeader).
 const DRAW = "x-charter-draw";
 const LETTER = "x-charter-letter";
+// Where a drawn page is handed back to Go with its message (app/document.go's LetterPath).
+const LETTER_PATH = "/__charter/letter";
 // What marks a message on the app's queue as charter's own job, and how often one is tried.
 const JOB = "draw";
 const TRIES = 3;
@@ -309,11 +311,14 @@ export function goWorker({ createRuntimeContext, loadModule } = build, size = 64
 	}
 
 	// queue is the Worker's handler for a batch from a queue: workers-go's queues.ConsumeNonBlock gets it.
-	// charter's own jobs on it (a message's page to be drawn: drawn, above) are done here, with no Go runtime held
-	// while a browser draws, each acknowledged or given back by itself; the app's messages go on to Go.
+	// A batch of charter's own jobs (a message's page to be drawn: drawn, above) is done here, with no Go runtime
+	// held while a browser draws, each job acknowledged or given back by itself. They come from a queue of their
+	// own (App's Queue), so a batch is all jobs or none: one of the app's own queues goes to Go whole.
 	async function queue(batch, env, ctx) {
-		const jobs = batch.messages.filter(message => message.body?.charter === JOB);
-		for (const message of jobs) {
+		if (batch.messages.length === 0 || !batch.messages.every(message => message.body?.charter === JOB)) {
+			return run(env, ctx, "handleQueueMessageBatch", batch, "a batch from a queue (queues.ConsumeNonBlock, before app.Run)");
+		}
+		for (const message of batch.messages) {
 			try {
 				await lettered(message.body, env, ctx, message.attempts >= TRIES);
 				message.ack();
@@ -321,11 +326,6 @@ export function goWorker({ createRuntimeContext, loadModule } = build, size = 64
 				message.retry({ delaySeconds: 10 });
 			}
 		}
-		if (jobs.length === 0) return run(env, ctx, "handleQueueMessageBatch", batch, "a batch from a queue (queues.ConsumeNonBlock, before app.Run)");
-		const rest = batch.messages.filter(message => !jobs.includes(message));
-		if (rest.length === 0) return;
-		const theirs = { queue: batch.queue, messages: rest, ackAll: () => rest.forEach(message => message.ack()), retryAll: options => rest.forEach(message => message.retry(options)) };
-		return run(env, ctx, "handleQueueMessageBatch", theirs, "a batch from a queue (queues.ConsumeNonBlock, before app.Run)");
 	}
 
 	// fetch is the Worker's. Whatever answers, the answer says who may keep it: Cloudflare's cache for the Worker
@@ -347,8 +347,12 @@ export function goWorker({ createRuntimeContext, loadModule } = build, size = 64
 			request = new Request(request);
 			request.headers.delete(CF_HEADER);
 		}
-		// A page's stream is the hub's to hold, in JavaScript: no Go runtime waits on it (hub.mjs says why).
 		const url = new URL(request.url);
+		// Where a drawn page is handed back with its message is this Worker's own to ask (lettered, below, which
+		// gives it to Go directly): from anywhere else there is no such address, so no one outside has a message
+		// sent in the app's name.
+		if (url.pathname === LETTER_PATH) return new Response("not found", { status: 404 });
+		// A page's stream is the hub's to hold, in JavaScript: no Go runtime waits on it (hub.mjs says why).
 		if (request.method === "GET" && url.pathname.startsWith(LIVE)) {
 			const [binding, ...name] = url.pathname.slice(LIVE.length).split("/");
 			const namespace = env[binding];
@@ -426,10 +430,10 @@ export function goWorker({ createRuntimeContext, loadModule } = build, size = 64
 	// whom is all in what Go said: nothing is decided here.
 	//
 	//   - a PDF is the answer: Go's said only what to draw.
-	//   - what a message shows is a job for the app's queue (the binding Go names): its reader is answered at
-	//     once, and the queue's consumer, below, has the page drawn and hands it back to Go, which sends the message
-	//     (app.LetterPath). So how long a drawing takes holds nobody up, and one that fails is tried again. An app
-	//     with no queue has it drawn once the answer has left, once.
+	//   - what a message shows, or the PDF that goes with one, is a job for the app's queue (the binding Go
+	//     names): its reader is answered at once, and the queue's consumer, below, has the page drawn and hands it
+	//     back to Go with the message, which Go sends (app.LetterPath). So how long a drawing takes holds nobody
+	//     up, and one that fails is tried again.
 	async function drawn(response, request, env, ctx) {
 		const headers = new Headers(response.headers);
 		headers.delete(DRAW);
@@ -438,7 +442,7 @@ export function goWorker({ createRuntimeContext, loadModule } = build, size = 64
 		if (typeof browser?.quickAction !== "function") {
 			return new Response(`no browser binding called ${ask.binding} in wrangler.jsonc`, { status: 500 });
 		}
-		// A PDF that is the answer names no message; one that goes with a message is a job, as the message is.
+		// A PDF that is the answer has no message with it; one that goes with a message is a job, as the message is.
 		if (ask.action === "pdf" && !ask.letter) {
 			await response.body?.cancel();
 			const pdf = await browser.quickAction("pdf", ask.options);
@@ -447,9 +451,13 @@ export function goWorker({ createRuntimeContext, loadModule } = build, size = 64
 			headers.delete("content-length");
 			return new Response(pdf.body, { status: 200, headers });
 		}
-		const job = { charter: JOB, binding: ask.binding, action: ask.action, options: ask.options, then: new URL(ask.then, request.url).href, letter: ask.letter };
-		if (typeof env[ask.queue]?.send === "function") await env[ask.queue].send(job);
-		else ctx?.waitUntil?.(lettered(job, env, ctx, true).catch(error => console.log(JSON.stringify({ charter: "a message was not sent", error: String(error) }))));
+		// The job is the whole message: what to draw, and the message itself as Go wrote it, which is carried here
+		// and never read.
+		const jobs = env[ask.queue];
+		if (typeof jobs?.send !== "function") {
+			return new Response(`no queue binding called ${ask.queue} in wrangler.jsonc: a message with a page is a job on the app's queue`, { status: 500 });
+		}
+		await jobs.send({ charter: JOB, binding: ask.binding, action: ask.action, options: ask.options, then: new URL(ask.then, request.url).href, letter: ask.letter });
 		return new Response(response.body, { status: response.status, headers });
 	}
 
@@ -468,7 +476,7 @@ export function goWorker({ createRuntimeContext, loadModule } = build, size = 64
 		}
 		if (!(file ? page.byteLength : page) && !last) throw new Error("the page was not drawn");
 		const sent = await serve(new Request(job.then, { method: "POST", headers: { "content-type": file ? "application/pdf" : "text/html; charset=utf-8", [LETTER]: job.letter }, body: page }), env, ctx);
-		// 404: the message went already, and there is nothing to do. Anything else that is no success is a message
+		// 404: what was handed back had no message Go could read, and giving it again changes nothing. Anything else that is no success is a message
 		// still to go.
 		if (!sent.ok && sent.status !== 404) throw new Error(`the message was not sent: HTTP ${sent.status}`);
 	}

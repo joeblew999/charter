@@ -39,6 +39,8 @@ type Pages struct {
 	preferences screens.Preferences `route:"/preferences Preferences"`
 
 	// What the pages call: routes, not pages.
+	paper  NotesPDF   `route:"GET /notes/pdf NotesPDF"`
+	send   NotesSend  `route:"POST /notes/send NotesSend"`
 	post   PostNote   `route:"POST /notes PostNote"`
 	remove RemoveNote `route:"POST /notes/{note}/remove RemoveNote"`
 }
@@ -77,6 +79,11 @@ func (p Home) Props(r *http.Request, store api.Store, caller charter.Caller, tar
 	// One read of KV, for every reader: what it is for.
 	if props.Notice, err = built.NoticeNow(r.Context()); err != nil {
 		return HomeProps{}, nil, caller, api.Note{}, false, false, false, err
+	}
+	// Where the notes go as a PDF: the address someone signed in gave, where the app writes to people.
+	if auth, ok := app.AuthOf(r.Context()).(*charter.Auth); ok && app.Mails(r) && caller.Scheme == charter.SessionScheme {
+		props.Email, _ = auth.Email(r)
+		props.Sent = r.URL.Query().Get("sent") != ""
 	}
 	return props, notes, caller, api.Note{}, false, false, false, nil
 }
@@ -232,44 +239,73 @@ Not checked before the app runs: that a page which says `Shared` really is the s
 
 Anything an app shows as a page can also be a PDF, or what an email shows. Nothing is written a second time: Cloudflare's own browser (the Worker's `browser` binding) draws the page itself, at its own address.
 
+The app says once what it does it with, three bindings of `wrangler.jsonc`:
+
 ```jsonc
 "browser": { "binding": "BROWSER" }
 ```
 
 ```go
-charter.People{Name: "Notes", Accounts: charter.D1Accounts(env.DB), Roles: Roles, Role: "member", Leaving: Leaving, Mail: env.MAIL, Browser: env.BROWSER, Queue: env.QUEUE},
+		Mail:    env.MAIL,
+		Browser: env.BROWSER,
+		Queue:   env.DOCUMENTS,
 ```
+
+`DOCUMENTS` is a queue of charter's own, which this Worker sends to and consumes, and nothing else uses:
+
+```jsonc
+    "producers": [{ "binding": "QUEUE", "queue": "charter-example" }, { "binding": "DOCUMENTS", "queue": "charter-example-documents" }],
+    "consumers": [{ "queue": "charter-example", "max_batch_timeout": 1 }, { "queue": "charter-example-documents", "max_batch_timeout": 1 }]
+```
+
+Then a handler asks, with the path of a page:
 
 | What you want | What you write | What happens |
 |---|---|---|
-| A page as a PDF, for whoever asks | `auth.PDF(w, r, path)` in a handler | The answer is the PDF |
-| A page as what a message shows | `auth.Send(w, r, to, subject, text, path)` | The reader is answered at once; the message is a job on the app's queue, which has the page drawn and sends it with its words and the page |
-| A page as a PDF that goes with a message | `auth.SendPDF(w, r, to, subject, text, path, file)` | The same job: the message goes with its words and the PDF, under the file's name |
+| A page as a PDF, for whoever asks | `app.PDF(w, r, path)` | The answer is the PDF |
+| A message that is its words | `app.Send(w, r, app.Message{To: to, Subject: s, Text: t})` | Sent at once |
+| A page as what a message shows | the same, with `Page: path` | The reader is answered at once; the message is a job on the queue, which has the page drawn and sends it with its words and the page |
+| A page as a PDF that goes with a message | the same, with `Page: path, File: "notes.pdf"` | The same job: the message goes with its words and the PDF |
+
+The example's notes page does it for itself:
+
+```go
+	return app.PDF(w, r, notes)
+```
 
 What follows from the browser drawing the page itself:
 
 - **It is in the reader's language.** The language is in the address (`/de/…`), and the path you hand over has it.
-- **It shows what that person may see.** The browser is let in as whoever asks: it is handed a token that is them for a minute, and sends it as any program sends one. A page they may not open is no document either, and nobody is drawn the page anyone is.
-- **A page says nothing of this itself.** The browser says what it draws for, and the layout then leaves out what is around a page (the header, the footer, the ways to other pages) and sets it in one column. Asked for by a reader, the same page is as it always was.
-- **It is light.** Paper is white, and a mail program's window is its reader's to colour.
+- **It shows what that person may see.** In an app with people the browser is let in as whoever asks: it is handed a token that is them for a while, and sends it as any program sends one. A page they may not open is no document either, and nobody is drawn the page anyone is. A page that reads a database, or is one person's own, needs nothing more: it is asked for as it always is.
+- **A page says nothing of this itself.** The browser says what it draws for, with a header (`X-Charter-Document`), and the layout screen then leaves out what is around a page (the header, the footer, the ways to other pages) and sets it in one column. Asked for by a reader, the same page is as it always was. A part of a page that is for a reader's browser alone asks `app.Document(ctx)` and leaves itself out, as the offer of another language does.
+- **It is light**, whatever the machine that draws it prefers. Paper is white, and a mail program's window is its reader's to colour.
 
-An email is the harder of the two. A mail program is no browser: it follows no stylesheet link, knows no CSS variable and runs no script. So once the browser has drawn the page, Go writes the page's own stylesheet onto its elements, rule by rule as the cascade has it, with the inliner the rest of the world sends email with (juice, as [go-juicer](https://github.com/customerio/go-juicer)). Around it are charter's own steps for what gsxui's stylesheet has that an inliner and a mail program do not read: a colour becomes red, green and blue, arithmetic is done, a rem is pixels, and what a mail program drops is taken out (scripts, forms, icons drawn in the markup). What is sent needs nothing but itself.
+An email is the harder of the two. A mail program is no browser: it follows no stylesheet link, knows no CSS variable and runs no script. So once the browser has drawn the page, Go writes the page's own stylesheet onto its elements, rule by rule as the cascade has it, with the inliner the rest of the world sends email with (juice, as [go-juicer](https://github.com/customerio/go-juicer)). Around it are charter's own steps for what gsxui's stylesheet has that an inliner and a mail program do not read: a colour becomes red, green and blue, arithmetic is done, a rem is pixels, and what a mail program drops is taken out (scripts, forms, icons drawn in the markup). What is sent needs nothing but itself. A message always has its words too, which a program that shows no HTML, and a reader who chose so, read.
 
 For that the app has its stylesheet with it, beside Vite's manifest:
 
 ```go
 //go:embed dist/.vite/manifest.json dist/assets/*.css
-``` A message always has its words too, which a program that shows no HTML, and a reader who chose so, read.
+```
 
 Lay a page that is to be a message out as a letter: one thing under the other. Mail programs that draw with a browser's engine (Gmail, Apple Mail, Outlook on the web and on a phone) follow rows and columns; Outlook for Windows draws with Word's, and stacks them.
 
-A message is a job on the app's queue (`Queue: env.QUEUE`, a queue this Worker consumes): how long a drawing takes holds nobody up, and one that fails is given again, three times, after which the message goes as its words. The queue is the app's own; its other messages reach the app's consumer as before. An app with no queue has the page drawn once the answer has left, once.
+### How it goes
 
-No Go runtime waits on the browser. A browser takes a second or more, and to draw a page of the app it asks the Worker for that page. So Go's answer says what is to be drawn and Go is done; the Worker's own JavaScript asks the browser (for a message, as the queue's consumer) and hands what was drawn back to Go, which sends it. Under `charter dev` the queue is wrangler's, on your machine, as the browser and the mail are, and `go tool charter run mail:sent` shows what was sent ([on your machine](10-deploy.md#on-your-machine)). Under `charter dev` and `charter test` the binding is a Chrome on your machine, which wrangler fetches once, and the same code runs.
+A browser takes a second or more, and to draw a page of the app it asks the Worker for that page. Nothing long holds a Go runtime, so Go never asks the browser.
 
-The example's [documents page](https://charter-example.ubuntusoftware.net/built/documents) does both for its own pages, and the sign-in screen's two messages (a way back in, the confirmation of an address) are a page of that screen. The example's `TestAPageIsADocument` asks for the PDF as its reader would.
+| | Who does what |
+|---|---|
+| A PDF that is the answer | Go's answer says what is to be drawn; the Worker's own JavaScript, which has the answer next, asks the browser, and the browser's answer is the reader's |
+| A message with a page | Go puts a job on the queue and answers. The job is the whole message. The queue's consumer (the same JavaScript) has the browser draw the page, and hands it to Go with the message. Go makes the page a message's, and sends it |
 
-**Checked before the app runs:** the binding (`env.BROWSER` is a name that exists or does not compile). **Not checked until it runs:** how a page of yours reads on paper and in a mail program. Open it as one, and look.
+So how long a drawing takes holds nobody up, and asking for a way back in takes as long whether or not an address is known. A drawing that fails is given again, three times, after which the message goes as its words; a message that could not be sent is given again too, and the Worker's log says why. Where the page is handed back is the Worker's own to ask: from outside it is no address.
+
+Each piece is optional. Without `Mail` the app writes to no one; without `Browser` a message is its words and no page is a PDF; without `Queue` a message is its words.
+
+Under `charter dev` and `charter test` the queue, the browser and the mail are wrangler's, on your machine, and the same code runs. `go tool charter run mail:sent` shows what was sent ([on your machine](10-deploy.md#on-your-machine)). The example's `TestAPageIsADocument` asks for the PDF as its reader would, and `TestAnAddressGetsSomeoneBackIn` reads the messages.
+
+**Checked before the app runs:** the bindings (`env.BROWSER` is a name that exists or does not compile). **Not checked until it runs:** how a page of yours reads on paper and in a mail program. Send it, and look.
 
 ## The head
 

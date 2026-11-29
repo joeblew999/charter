@@ -26,7 +26,9 @@ import (
 	"github.com/joeblew999/charter/app"
 	"github.com/joeblew999/charter/example/api"
 	"github.com/joeblew999/charter/example/built"
+	"github.com/joeblew999/charter/example/locales"
 	"github.com/joeblew999/charter/example/pages/screens"
+	"github.com/joeblew999/charter/intl"
 )
 
 // Pages is the tree.
@@ -48,6 +50,8 @@ type Pages struct {
 	preferences screens.Preferences `route:"/preferences Preferences"`
 
 	// What the pages call: routes, not pages.
+	paper  NotesPDF   `route:"GET /notes/pdf NotesPDF"`
+	send   NotesSend  `route:"POST /notes/send NotesSend"`
 	post   PostNote   `route:"POST /notes PostNote"`
 	remove RemoveNote `route:"POST /notes/{note}/remove RemoveNote"`
 }
@@ -74,6 +78,52 @@ type HomeProps struct {
 	Caller charter.Caller
 	// Notice is the line for everyone (package built: KV keeps it), empty when there is none.
 	Notice built.Notice
+	// Email is where the notes are sent to their reader as a PDF: the address they gave on their account page,
+	// "" when they gave none or the app writes to no one here. Sent: they were, a moment ago.
+	Email string
+	Sent  bool
+}
+
+// NotesPDF is the notes as a PDF, for whoever is signed in: the page itself, drawn by the app's browser as them,
+// in the language they read it in.
+type NotesPDF struct{}
+
+// Needs is someone signed in: a browser is started for each, which is not for anyone passing by.
+func (NotesPDF) Needs() []charter.Scope { return nil }
+
+func (NotesPDF) ServeHTTP(w http.ResponseWriter, r *http.Request) error {
+	notes, err := structpages.URLFor(r.Context(), Home{})
+	if err != nil {
+		return err
+	}
+	w.Header().Set("Content-Disposition", `inline; filename="notes.pdf"`)
+	return app.PDF(w, r, notes)
+}
+
+// NotesSend sends the notes to whoever is signed in, as a PDF, at the address they gave on their account page:
+// a job on the app's queue, so they are answered at once.
+type NotesSend struct{}
+
+func (NotesSend) Needs() []charter.Scope { return nil }
+
+func (NotesSend) ServeHTTP(w http.ResponseWriter, r *http.Request, auth *charter.Auth) error {
+	ctx := r.Context()
+	to, err := auth.Email(r)
+	if err != nil {
+		return err
+	}
+	if to == "" {
+		return app.Status(http.StatusUnprocessableEntity, "give an address on your account page first: the notes are sent there")
+	}
+	notes, err := structpages.URLFor(ctx, Home{})
+	if err != nil {
+		return err
+	}
+	title := intl.Text(ctx, locales.SiteTitle)
+	if err := app.Send(w, r, app.Message{To: to, Subject: title, Text: charter.Origin(r) + notes, Page: notes, File: title}); err != nil {
+		return err
+	}
+	return app.Redirect{To: notes + "?sent=1"}
 }
 
 // Open says whether a note's row shows when it was written in full: what the row's own button asks for.
@@ -114,6 +164,11 @@ func (p Home) Props(r *http.Request, store api.Store, caller charter.Caller, tar
 	// One read of KV, for every reader: what it is for.
 	if props.Notice, err = built.NoticeNow(r.Context()); err != nil {
 		return HomeProps{}, nil, caller, api.Note{}, false, false, false, err
+	}
+	// Where the notes go as a PDF: the address someone signed in gave, where the app writes to people.
+	if auth, ok := app.AuthOf(r.Context()).(*charter.Auth); ok && app.Mails(r) && caller.Scheme == charter.SessionScheme {
+		props.Email, _ = auth.Email(r)
+		props.Sent = r.URL.Query().Get("sent") != ""
 	}
 	return props, notes, caller, api.Note{}, false, false, false, nil
 }

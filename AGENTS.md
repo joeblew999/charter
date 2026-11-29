@@ -126,15 +126,18 @@ How the repo works: the docs, which are `site/docs/*.md`, served by `site/` at h
   with: it is where a way back in is sent, kept once its mailbox answered, and shown to no one.
 - **A PDF and an email are a page of the app.** Cloudflare's browser (the `browser` binding) draws the page at
   its own address, as whoever it is for (a token that is them for a minute), so it is in the address's language
-  and shows what they may see: `auth.PDF`, `auth.Send` (`api/documents.go`). Never a second template for mail or
+  and shows what they may see: `app.PDF`, `app.Send` (`app/mail.go`), for an app with people or without (who the
+  browser asks as is the one thing its Auth adds: `api/documents.go`). Never a second template for mail or
   for paper. A page says nothing of it: the layout screen leaves out what is around a page when the browser asks
   for it as a document (`app/document.go`). What makes a drawn page a message is Go, and no
   script in the page: its own stylesheet is written onto its elements by go-juicer (the port of juice), between
   charter's own mechanical steps for what an inliner and a mail program do not read (layers, registered
   properties, oklch, calc, rem: `internal/letter`), each held by a `go test` with a page and a stylesheet in and
   HTML out. It decides nothing about what the page says or how it looks. Go never asks the browser: its
-  answer says what to draw, and `worker/go.mjs` asks. What need not be the answer (a message) is a job on the
-  app's queue, never work left running after an answer: how long it takes holds nobody up, and it is tried again.
+  answer says what to draw, and `worker/go.mjs` asks. What need not be the answer (a message) is a job on a
+  queue of charter's own (`App.Queue`), and the job is the whole message: never work left running after an answer,
+  never a message kept somewhere else until its page comes. How long it takes holds nobody up, and it is tried
+  again. Where a drawn page is handed back is no address from outside.
 - **A resource is its id.** `charter deploy` writes the database's and the KV namespace's ids into
   `wrangler.jsonc` and stops on a renamed bucket or queue (a new, empty one). `charter run delete` takes the whole
   app away, asked twice; nothing on Cloudflare is made or removed by hand.

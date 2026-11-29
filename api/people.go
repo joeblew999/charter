@@ -48,18 +48,6 @@ type People struct {
 	// Leaving is what the app does when someone deletes their account (Auth.Leave), before the account goes: its
 	// own rows that are theirs, such as what they wrote. An error keeps the account.
 	Leaving func(ctx context.Context, who Person) error
-	// Mail is what the app sends email through (env.MAIL, its send_email binding): with it, someone who gave an
-	// address is sent a way back in when they have no device left (recovery.go). Without it, an admin gives them
-	// one.
-	Mail Sender
-	// Browser is what draws the app's pages as documents (env.BROWSER, its browser binding): with it, a page is a
-	// PDF for whoever may open it, and what the app writes to its people is a page of the app, as a message
-	// (documents.go). Without it a message is its words.
-	Browser cloud.Browser
-	// Queue is the app's queue (env.QUEUE, with a consumer on this Worker in wrangler.jsonc): what a message with a
-	// page is a job of. Its reader is answered at once, the page is drawn when the queue hands the job over, and a
-	// drawing that fails is tried again. Without one the page is drawn once the answer has left, once.
-	Queue cloud.Queue
 }
 
 // scopes are what a role may do; a role that is no longer one of them is the one new people get.

@@ -16,6 +16,7 @@ import (
 	"github.com/joeblew999/charter/example/api"
 	"github.com/joeblew999/charter/example/built"
 	"github.com/joeblew999/charter/example/docs"
+	"github.com/joeblew999/charter/example/env"
 	"github.com/joeblew999/charter/example/locales"
 	"github.com/joeblew999/charter/example/pages"
 	"github.com/joeblew999/charter/example/pages/screens"
@@ -47,6 +48,11 @@ func main() {
 		// method, and whoever is not signed in is sent to the sign-in screen.
 		Auth:   api.Auth,
 		SignIn: screens.SignInPage{},
+		// What the app writes to people with, and draws its pages as documents with: a message is sent through
+		// MAIL, a page is drawn by BROWSER, and a message with a page is a job on DOCUMENTS (wrangler.jsonc).
+		Mail:    env.MAIL,
+		Browser: env.BROWSER,
+		Queue:   env.DOCUMENTS,
 		// The app's own lines on the admin screen's overview: asked when that page is.
 		Facts: []app.Fact{
 			{Label: locales.FactsNotes, Value: func(ctx context.Context) (any, error) {
