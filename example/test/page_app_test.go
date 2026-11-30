@@ -44,6 +44,13 @@ func TestInThePhoneAppTheBarsAreTheApps(t *testing.T) {
 	if got, want := app.JS(`document.title`), strings.TrimSpace(app.Text("h1")); got != want {
 		t.Errorf("the page in the app is titled %q for the app's bar, want its heading %q", got, want)
 	}
+	// A language the web view kept from a page viewed before (which the bare "/" follows) does not overrule the
+	// phone's: a tab's address says its language, and lands on the page in it at its clean address.
+	app.Open("/de" + at(pages.Home{}))
+	app.Open(at(pages.Home{}) + "?locale=en")
+	if lang, path := app.Attr("html", "lang"), app.Path(); lang != "en" || path != at(pages.Home{}) {
+		t.Errorf("the English tab, after a German page, is %s at %s", lang, path)
+	}
 	// The docs' front page lists their pages, as a tab of the app opens on it: the list at the side is in the
 	// header's drawer, which the app has not.
 	pagesOfDocs := "[data-layout-in-app] li a"
@@ -114,10 +121,11 @@ func TestTheAppsAskTheWorkerForTheirTabs(t *testing.T) {
 		return c
 	}
 	en, de := ask(app.NativeConfigPath), ask("/de"+app.NativeConfigPath)
-	if len(en.Settings.Tabs) != 4 || en.Settings.Tabs[0].URL != at(pages.Home{}) || en.Settings.Tabs[3].URL != at(screens.AccountPage{}) {
+	// Each tab says its language, so its first load keeps the phone's.
+	if len(en.Settings.Tabs) != 4 || en.Settings.Tabs[0].URL != at(pages.Home{})+"?locale=en" || en.Settings.Tabs[3].URL != at(screens.AccountPage{})+"?locale=en" {
 		t.Errorf("the tabs in English are %+v", en.Settings.Tabs)
 	}
-	if len(de.Settings.Tabs) != 4 || de.Settings.Tabs[0].URL != "/de"+at(pages.Home{}) || de.Settings.Tabs[0].Title == en.Settings.Tabs[0].Title {
+	if len(de.Settings.Tabs) != 4 || de.Settings.Tabs[0].URL != "/de"+at(pages.Home{})+"?locale=de" || de.Settings.Tabs[0].Title == en.Settings.Tabs[0].Title {
 		t.Errorf("the tabs in German are %+v, in English %+v", de.Settings.Tabs, en.Settings.Tabs)
 	}
 	if len(en.Settings.Languages) < 2 || en.Settings.Languages[0].URL != "/" {

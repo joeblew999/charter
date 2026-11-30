@@ -339,6 +339,18 @@ func (p *Page) Click(selector string) {
 	p.js("click "+selector, fmt.Sprintf(`(() => { document.querySelector(%q).click(); return "" })()`, selector))
 }
 
+// Press clicks the element a CSS selector names as a reader's finger does, a real click: for what a browser does only
+// for something its user did, such as asking the device for a passkey (Click is the page's own click).
+func (p *Page) Press(selector string) {
+	p.t.Helper()
+	p.until(selector)
+	ctx, cancel := context.WithTimeout(p.ctx, wait)
+	defer cancel()
+	if err := chromedp.Do(ctx, chromedp.Click(selector)); err != nil {
+		p.t.Fatalf("press %s: %v", selector, err)
+	}
+}
+
 // Text is the text of the element a CSS selector names.
 func (p *Page) Text(selector string) string {
 	p.t.Helper()

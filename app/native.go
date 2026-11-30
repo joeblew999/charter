@@ -3,6 +3,7 @@ package app
 import (
 	"encoding/json"
 	"net/http"
+	"net/url"
 	"regexp"
 
 	"github.com/joeblew999/charter/intl"
@@ -113,7 +114,11 @@ func (a *App) nativeConfig(w http.ResponseWriter, r *http.Request) (ok bool) {
 			http.Error(w, "app: a tab's page: "+err.Error(), http.StatusInternalServerError)
 			return true
 		}
-		tabs = append(tabs, map[string]string{"title": intl.Translate(ctx, t.Name), "url": intl.Prefix(lang) + path, "symbol": t.Symbol})
+		// The tab says the app's language (?locale=), as the language list does: its first load keeps it and is
+		// redirected to the clean address, so what the Worker remembers of the last language viewed, which the bare
+		// "/" follows, is the phone's and not one the web view kept from before.
+		at := intl.Prefix(lang) + path + "?" + url.Values{intl.LocaleCookie: {lang.ID()}}.Encode()
+		tabs = append(tabs, map[string]string{"title": intl.Translate(ctx, t.Name), "url": at, "symbol": t.Symbol})
 	}
 	languages := []map[string]string{}
 	for _, l := range intl.Shipped() {

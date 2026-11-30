@@ -177,6 +177,7 @@ ar screens.name_hint 2f69a20f383c 584aa6729faa
 ar screens.no_thanks 49780701dc2d 1724c2e89ea0
 ar screens.passkey 105d9e5e96c6 94c9e85759aa
 ar screens.passkey_remove_confirm aa092207d312 a867f11ddf4d
+ar screens.passkey_unknown a8300476e877 621db516ac3b
 ar screens.passkey_used 830ec7f812f9 d85a27e0e37f
 ar screens.people 7db20897053b 8dbd6b8bdba4
 ar screens.people_intro 5feb6f4e2d85 f9e42efb463b
@@ -390,6 +391,7 @@ de screens.name_hint 2f69a20f383c 0efa1298efb8
 de screens.no_thanks 49780701dc2d 98fb8c35dc94
 de screens.passkey 105d9e5e96c6 e1c8100512f7
 de screens.passkey_remove_confirm aa092207d312 bb00e08538f4
+de screens.passkey_unknown a8300476e877 49291d6d7257
 de screens.passkey_used 830ec7f812f9 6a5baed4601e
 de screens.people 7db20897053b cf996a8dbe36
 de screens.people_intro 5feb6f4e2d85 c7a592d41fd6
@@ -431,7 +433,7 @@ file pages/screens/language-list.gsx 74bcfb8c2a0c
 file pages/screens/language-offer.gsx b30e502b5b24
 file pages/screens/layout.gsx 4795f35ae41d
 file pages/screens/preferences.gsx e966a5ffd3ce
-file pages/screens/sign-in.gsx 1415737fa2ab
+file pages/screens/sign-in.gsx a20c270b545b
 file pages/screens/theme-picker.gsx b4f5aab0bf1e
 file pages/screens/theme-toggle.gsx 87729672375c
 file pages/screens/theme.gsx f7410c1c2396
@@ -548,6 +550,7 @@ file text:screens.name_hint 2f69a20f383c
 file text:screens.no_thanks 49780701dc2d
 file text:screens.passkey 105d9e5e96c6
 file text:screens.passkey_remove_confirm aa092207d312
+file text:screens.passkey_unknown a8300476e877
 file text:screens.passkey_used 830ec7f812f9
 file text:screens.people 7db20897053b
 file text:screens.people_intro 5feb6f4e2d85

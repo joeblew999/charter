@@ -302,6 +302,22 @@ func TestAnAccountIsDeletedWithWhatItWrote(t *testing.T) {
 	}
 }
 
+// A passkey the device still has after its account was deleted is said so, in the reader's words (the screen's own
+// message, not the passkey library's), and the device is told to forget it.
+func TestAPasskeyWhoseAccountIsGoneIsSaidSo(t *testing.T) {
+	t.Parallel()
+	page := apptest.Browser(t)
+	page.SignUp(at(screens.SignInPage{}), "Gone")
+	page.Open(at(screens.AccountPage{}))
+	page.Click(`#leave [aria-haspopup=dialog]`)
+	page.Click(`#leave button[type=submit]`)
+	page.WaitText("#sign-in-link", "Sign in")
+
+	page.Open(at(screens.SignInPage{}))
+	page.Press("#sign-in-passkey")
+	page.WaitText("#sign-in-error", page.Attr("#sign-in", "data-unknown"))
+}
+
 // An invitation makes whoever signs up through it what it says, once: how an app gets its first admin (go tool
 // charter run people:invite admin makes the same thing), and how an admin brings in another on the people page.
 // Whoever may not manage people makes none.

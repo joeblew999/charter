@@ -292,3 +292,6 @@ admin_outcome_queued = "waiting for its page"
 admin_outcome_sent = "sent"
 admin_outcome_words = "sent as words"
 admin_outcome_failed = "not sent"
+# A passkey the device still offers whose account is gone, or which was taken away from it: the device is told to
+# forget it.
+passkey_unknown = "This passkey has no account here any more: your device forgets it. Create an account, or sign in with another passkey."

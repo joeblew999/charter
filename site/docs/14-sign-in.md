@@ -203,6 +203,8 @@ The example takes away the notes they wrote, what the activity page recorded of 
 
 A passkey belongs to a host name. Under `charter dev` that is `localhost`, or the app's name under it (`charter-example.localhost`) where `charter dev` starts the iOS app beside the web; an IP address has none.
 
+A device keeps a passkey after its account is gone (deleted, or the passkey taken away from it on the account page), and goes on offering it. Signing in with one, the Worker answers that no account has it, the page says so in the reader's words, and tells the device to forget it (WebAuthn's `signalUnknownCredential`, where the browser has it), so it is not offered again.
+
 ### Another device
 
 A passkey stays with the device that made it, or with the devices of one maker: Apple's keychain takes it to that person's other Apple devices, Google's to their Android phones and their Chrome, and one a Windows computer made is usually that computer's alone. So someone who signed up on a Windows computer has nothing to sign in with on their iPhone, and an account that could only ever have the passkey it was made with would be an account for one device.
@@ -267,7 +269,7 @@ The iOS app is said once, where Xcode reads it: `native/ios/project.yml`'s `DEVE
 | Test | How it has a caller |
 |---|---|
 | A page's logic (`pages/pages_test.go`) | The test hands the page a caller, as it hands it a store |
-| A page in a browser | `page.SignUp(path, "Ada")`: Chrome's own virtual authenticator makes the passkey, in a fraction of a second |
+| A page in a browser | `page.SignUp(path, "Ada")`: Chrome's own virtual authenticator makes the passkey, in a fraction of a second; `page.Press(selector)` is a real click, for a passkey asked for by hand |
 | The API | A bearer token: one of the Worker's secrets |
 
 The example holds both sides to one rule in `test/page_signin_test.go`: nobody is refused by the page's form and by the API's `createNote`; someone signed in is let through by both, and so is the token they made. A member may not remove another's note, on the page or through the API; made a moderator, they may, through both, at once.

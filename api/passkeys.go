@@ -1,11 +1,13 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -375,14 +377,28 @@ func (a *Auth) SignInFinish(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	var who Person
-	find := func(_, userHandle []byte) (webauthn.User, error) {
+	// A passkey nobody here has: its account was deleted, or the passkey taken away from it, and the device still
+	// offers it. That is said as itself (404), so the page can say so in the reader's words and have the device
+	// forget it.
+	unknown := false
+	find := func(rawID, userHandle []byte) (webauthn.User, error) {
 		who, err = accounts.Person(r.Context(), string(userHandle))
+		if errors.Is(err, ErrNoAccount) {
+			unknown = true
+		}
 		if err != nil {
 			return nil, err
 		}
-		return passkeysOf(r.Context(), accounts, who)
+		user, err := passkeysOf(r.Context(), accounts, who)
+		if err == nil && !slices.ContainsFunc(user.credentials, func(c webauthn.Credential) bool { return bytes.Equal(c.ID, rawID) }) {
+			unknown = true
+		}
+		return user, err
 	}
 	credential, err := wa.FinishDiscoverableLogin(find, s.Session, r)
+	if unknown {
+		return app.Status(http.StatusNotFound, "no account here has this passkey: it was deleted, or the passkey taken away from it")
+	}
 	if err != nil {
 		return refused(err)
 	}

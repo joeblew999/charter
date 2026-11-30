@@ -89,6 +89,9 @@ device_add = "Add this device to {name}’s account"
 device_add_intro = "Your device makes a passkey and keeps it. From then on you sign in here with it."
 device_add_button = "Add this device"
 device_has = "This device already has a passkey for this account: sign in with it."
+# A passkey the device still offers whose account is gone, or which was taken away from it: the device is told to
+# forget it.
+passkey_unknown = "This passkey has no account here any more: your device forgets it. Create an account, or sign in with another passkey."
 person_device = "A link for {name} to sign in on a new device"
 # Getting back in with no device: the sign-in page's form, the account page's address and list of passkeys, and
 # the two messages the app sends ({app} is the app's name, {name} a person's, {address} an email address).

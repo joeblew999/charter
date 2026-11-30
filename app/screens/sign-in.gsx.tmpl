@@ -273,6 +273,7 @@ component (p SignInPage) Page(v SignInView) {
 					data-up-finish={SignUpFinish{} |> url}
 					data-failed={locales.ScreensSignInFailed |> text}
 					data-has={locales.ScreensDeviceHas |> text}
+					data-unknown={locales.ScreensPasskeyUnknown |> text}
 				>
 					// By a device link there is one thing to do. By an invitation, the account to make comes first:
 					// signing in is for whoever has one.
@@ -416,13 +417,22 @@ component signInScript() {
 			var error = document.getElementById("sign-in-error");
 			var post = function (path, body) {
 				return fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined }).then(function (response) {
-					return response.ok ? response.json() : response.text().then(function (text) { throw new Error(text); });
+					return response.ok ? response.json() : response.text().then(function (text) {
+						var e = new Error(text);
+						e.status = response.status;
+						throw e;
+					});
 				});
 			};
 			var invite = box.dataset.invite;
 			var run = function (begin, finish, ask, body) {
 				error.hidden = true;
-				return post(begin, body).then(function (options) { return ask(options.publicKey); }).then(function (credential) {
+				var rpId, asked;
+				return post(begin, body).then(function (options) {
+					rpId = options.publicKey.rpId;
+					return ask(options.publicKey);
+				}).then(function (credential) {
+					asked = credential;
 					return post(finish, credential.toJSON());
 				}).then(function () {
 					// Signed in by an invitation's link, with an account they had: the invitation is theirs. (An
@@ -435,9 +445,16 @@ component signInScript() {
 					// (what HX-Location does for app.Redirect), so the document stays.
 					htmx.ajax("GET", invite ? box.dataset.account : box.dataset.return || "/", { push: "true" });
 				}).catch(function (e) {
+					// A passkey no account here has (the Worker's 404): its account was deleted, or it was taken away
+					// from it. The device is told to forget it where it can be (WebAuthn's signal), so it is not
+					// offered again.
+					var unknown = e && e.status === 404;
+					if (unknown && asked && rpId && PublicKeyCredential.signalUnknownCredential) {
+						PublicKeyCredential.signalUnknownCredential({ rpId: rpId, credentialId: asked.id }).catch(function () {});
+					}
 					// The device holds a passkey of the account already (the browser's InvalidStateError): it says so
 					// in the reader's words, not the browser's.
-					error.textContent = e && e.name === "InvalidStateError" ? box.dataset.has : e && e.message && e.name !== "NotAllowedError" ? e.message : box.dataset.failed;
+					error.textContent = unknown ? box.dataset.unknown : e && e.name === "InvalidStateError" ? box.dataset.has : e && e.message && e.name !== "NotAllowedError" ? e.message : box.dataset.failed;
 					error.hidden = false;
 				});
 			};
