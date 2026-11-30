@@ -155,9 +155,10 @@ func kiriHasHTTPS443(domains string) bool {
 }
 
 // iosTrust readies the simulator device for charter dev: it trusts mkcert's authority, so that it takes charter dev's
-// https (the pages, and Apple's file), and for passkeys it has Face ID enrolled, without which it makes no passkey ("Simulator requires enrolled
-// biometrics to use passkeys"): what the Simulator's Features, Face ID, Enrolled does. The face is the developer's to
-// show when it asks (Features, Face ID, Matching Face).
+// https (the pages, and Apple's file), and for passkeys it has Face ID enrolled, without which it makes no passkey
+// ("Simulator requires enrolled biometrics to use passkeys"): what the simulator's own Face ID, Enrolled does. The
+// face is the developer's to show when it asks: in DeviceHub, Device, Face ID, Authorized with Face ID (⌥⌘M); in
+// Simulator before Xcode 27, Features, Face ID, Matching Face.
 func iosTrust(device string) error {
 	path, err := mkcertAuthority()
 	if err != nil {

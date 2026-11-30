@@ -69,7 +69,7 @@ Signing in inside the app works under `charter dev`, in the simulator, with noth
 | A domain with a period in it, which `localhost` has not | `charter dev`'s address is the app's name under `localhost` (`https://charter-example.localhost:5173`), for the browser and the app alike |
 | The app names the domain | the app is built as Xcode builds one for the simulator, signed to run on this Mac, with that address among its entitlements (`webcredentials`, in developer mode) |
 | The domain names the app | the simulator asks the address itself, on port 443, for Apple's file, which `charter dev` answers from the Worker with its own certificate, mkcert's, whose authority the simulator is told to trust (as it is for the pages, which are https too) |
-| A face | `charter dev` enrolls Face ID in the simulator; show it when it asks (Features, Face ID, Matching Face) |
+| A face | `charter dev` enrolls Face ID in the simulator; show it when it asks: in DeviceHub, Device › Face ID › Authorized with Face ID (⌥⌘M); in Simulator before Xcode 27, Features › Face ID › Matching Face |
 
 Kiri's router for `https://*.kiri.local` has port 443 until then: `charter dev` moves it to 8443 with Kiri's own command, and says so. On a Mac without the iOS app, and on Linux and Windows, `charter dev`'s address stays `localhost`.
 
