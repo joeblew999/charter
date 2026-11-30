@@ -21,7 +21,7 @@ require (
 	github.com/chromedp/cdproto v0.160.11 // indirect
 	github.com/chromedp/chromedp v0.24.0 // indirect
 	github.com/customerio/go-juicer v0.4.0 // indirect
-	github.com/dlclark/regexp2/v2 v2.2.1 // indirect
+	github.com/dlclark/regexp2/v2 v2.10.1 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
 	github.com/editorconfig/editorconfig-core-go/v2 v2.6.4 // indirect
 	github.com/fsnotify/fsnotify v1.10.1 // indirect
