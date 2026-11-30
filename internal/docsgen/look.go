@@ -2,10 +2,11 @@ package docsgen
 
 import (
 	"bytes"
+	"fmt"
 	"html"
 
-	"github.com/alecthomas/chroma/v2"
-	"github.com/alecthomas/chroma/v2/lexers"
+	"github.com/alecthomas/chroma/v3"
+	"github.com/alecthomas/chroma/v3/lexers"
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/ast"
 	east "github.com/yuin/goldmark/extension/ast"
@@ -133,16 +134,8 @@ func (code) RegisterFuncs(r renderer.NodeRendererFuncRegisterer) {
 		if lexer == nil {
 			_, _ = w.WriteString(html.EscapeString(text.String()))
 		} else {
-			tokens, err := chroma.Coalesce(lexer).Tokenise(nil, text.String())
-			if err != nil {
+			if err := highlight(w, chroma.Coalesce(lexer), text.String()); err != nil {
 				return ast.WalkStop, err
-			}
-			for token := tokens(); token != chroma.EOF; token = tokens() {
-				if class := Named(token.Type); class != "" {
-					_, _ = w.WriteString(`<span class="` + class + `">` + html.EscapeString(token.Value) + `</span>`)
-				} else {
-					_, _ = w.WriteString(html.EscapeString(token.Value))
-				}
 			}
 		}
 		_, _ = w.WriteString("</code></pre>\n")
@@ -187,4 +180,27 @@ func Named(t chroma.TokenType) string {
 		return "ts-punctuation-delimiter"
 	}
 	return ""
+}
+
+// highlight writes code as its tokens, each in the span its kind has (Named). chroma gives the tokens as they are
+// read, and stops by panicking when it cannot go on (a pattern that took too long): that is an error here, and the
+// page is not written half highlighted.
+func highlight(w util.BufWriter, lexer chroma.Lexer, code string) (err error) {
+	tokens, err := lexer.Tokenise(code)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("highlighting: %v", r)
+		}
+	}()
+	for token := range tokens {
+		if class := Named(token.Type); class != "" {
+			_, _ = w.WriteString(`<span class="` + class + `">` + html.EscapeString(token.Value) + `</span>`)
+		} else {
+			_, _ = w.WriteString(html.EscapeString(token.Value))
+		}
+	}
+	return nil
 }
