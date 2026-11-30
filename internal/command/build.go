@@ -77,6 +77,11 @@ func Build(args []string) {
 	if *only == "env" {
 		// As charter dev does on a change to wrangler.jsonc, .dev.vars.example or fnox.toml.
 		check(envcode.Write(p.Root))
+		// And the configuration wrangler dev runs on here, which it watches: a change to wrangler.jsonc (a variable, a
+		// binding) reaches the running Worker. Written only where charter dev or test has one, and only when it differs.
+		if exists(filepath.Join(p.Root, localConfig)) {
+			onThisMachine(p)
+		}
 		return
 	}
 	if *only == "messages" {

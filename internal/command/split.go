@@ -136,7 +136,12 @@ func writeConfig(p *project.Project, name string, c map[string]any) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(p.Root, name), append(b, '\n'), 0o644)
+	b = append(b, '\n')
+	// Only when it differs: wrangler dev watches the file it runs on, and a write is a restart.
+	if old, err := os.ReadFile(filepath.Join(p.Root, name)); err == nil && string(old) == string(b) {
+		return nil
+	}
+	return os.WriteFile(filepath.Join(p.Root, name), b, 0o644)
 }
 
 // ofTheWorker are wrangler's commands that are about a deployed Worker by its name: charter means the Go Worker
