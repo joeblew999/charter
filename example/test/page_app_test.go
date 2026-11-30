@@ -19,11 +19,13 @@ func seen(p *apptest.Page, selector string) bool {
 }
 
 // In the app's own phone app (Hotwire Native, which says so in its user agent) a page has no header, no footer and
-// no heading: the app's own bars take their place, and its title is the page's heading. What a reader chooses of the app itself (Around's Settings) is on the page
-// the app's last tab shows, the sign-in page or the account page. In a browser, nothing of that changes.
+// no heading: the app's own bars take their place, and its title is the page's heading. What a reader chooses of the
+// app itself (Around's Settings) is on the page the app's last tab shows, the sign-in page or the account page, and
+// its language is the phone's: the settings name it and lead to where the phone chooses it. In a browser, nothing of
+// that changes.
 func TestInThePhoneAppTheBarsAreTheApps(t *testing.T) {
 	t.Parallel()
-	settings := "[data-layout-in-app] nav"
+	settings := `[data-layout-in-app] a[href="app-settings:"]`
 
 	app := apptest.Browser(t)
 	app.Phone()
@@ -66,12 +68,12 @@ func TestInThePhoneAppTheBarsAreTheApps(t *testing.T) {
 	signIn := at(screens.SignInPage{})
 	app.Open(signIn)
 	if !seen(app, settings) {
-		t.Error("the sign-in page in the app has no languages to choose")
+		t.Error("the sign-in page in the app has no way to its language")
 	}
 	app.SignUp(signIn, "In The App")
 	app.Open(at(screens.AccountPage{}))
 	if !seen(app, settings) {
-		t.Error("the account page in the app has no languages to choose")
+		t.Error("the account page in the app has no way to its language")
 	}
 
 	web := apptest.Browser(t)

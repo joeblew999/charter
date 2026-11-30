@@ -43,6 +43,10 @@ An age ("3 minutes ago"), a full date and time, and a time zone by its name, as 
 
 These docs are the exception: they are written in English.
 
+### In the app's own phone apps
+
+In a browser the language is the page's address, chosen with the language list and offered from the browser's own languages. In the app's own phone app it is the phone's, as light or dark is. charter writes the app's languages, its catalogs, into the iOS app; iOS offers them as the app's own Language in its Settings, where a phone has more than one; and the app opens in the language iOS gives it, its bars and its pages in one language and one direction. The language list and the offer are not shown there: the app's settings name its language, and lead to that page of the phone's Settings ([the app on phones](18-phone-apps.md)).
+
 ## Search engines
 
 charter serves `robots.txt`, a sitemap in every language, the canonical address and every alternate in each page's head, and `noindex` on whatever is no page.

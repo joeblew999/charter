@@ -36,8 +36,8 @@ go tool charter add screen:docs screen:theme-toggle
 | `docs` | The docs' pages, from `docs/*.md` | `docs screens.Docs` at `/docs` |
 | `theme-toggle` | `<screens.ThemeToggle/>`: light and dark | |
 | `theme` | `screens.Theme`: gsxui's theme editor, and `<screens.ThemeLink/>`, the way to it | |
-| `language-list` | `<screens.LanguageList/>`: the page in every language | |
-| `language-offer` | `<screens.LanguageOffer/>`: the page offered in the reader's own language | |
+| `language-list` | `<screens.LanguageList/>`: the page in every language; `<screens.LanguageSetting/>`: in the app's own phone app, its language and the way to where the phone chooses it | |
+| `language-offer` | `<screens.LanguageOffer/>`: the page offered in the reader's own language, in a browser | |
 | `admin` | [The admin screen](15-admin.md): the app at a glance, its bindings, its databases; `<screens.AdminLink/>` | `screens.Admin` at `/admin` |
 | `sign-in` | [Signing in](14-sign-in.md) with a passkey, the account page, `<screens.AccountLink/>` | `screens.SignIn` at `/sign-in`, `screens.Account` at `/account` |
 

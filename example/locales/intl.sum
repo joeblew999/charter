@@ -427,8 +427,8 @@ de site.description 4678adbf73e2 770309db6d44
 de site.title a53f68bc82b2 b6d1b994b50b
 file pages/screens/admin.gsx af4cd4e9b30c
 file pages/screens/docs.gsx cc5c1152e50d
-file pages/screens/language-list.gsx ce47df07b55f
-file pages/screens/language-offer.gsx 21b65398be1f
+file pages/screens/language-list.gsx 74bcfb8c2a0c
+file pages/screens/language-offer.gsx b30e502b5b24
 file pages/screens/layout.gsx 4795f35ae41d
 file pages/screens/preferences.gsx e966a5ffd3ce
 file pages/screens/sign-in.gsx 1415737fa2ab

@@ -13,14 +13,15 @@ import (
 // choose one: the language they chose, or the one their browser asks for, when the site has it and the page is in
 // another (intl.Suggested). A link, never a redirect, so search engines still reach every language version. "No
 // thanks" (intl.Decline) keeps the page's language as their choice. Nothing renders when there is nothing to offer.
-// Extra attributes fall through to the alert.
+// Never in the app's own phone app, whose language is the phone's (LanguageSetting). Extra attributes fall through
+// to the alert.
 //
 // From charter add screen:language-offer: the app's own now, to change as it likes.
 component LanguageOffer(attrs gsx.Attrs) {
 	// Never in a page drawn as a document (app.Document): its language is the one it was asked for in, and whoever
 	// reads a PDF or a message has nothing to press.
 	{ if s, ok := intl.Suggested(ctx); ok && app.Document(ctx) == "" {
-		<ui.Alert lang={s.Lang} dir="auto" { attrs... }>
+		<ui.Alert lang={s.Lang} dir="auto" class="[[data-bridge-platform]_&]:hidden" { attrs... }>
 			<icon.Languages/>
 			<ui.AlertTitle>
 				<a href={s.Href} hreflang={s.Lang} class="underline underline-offset-4" hx-boost="false">{ locales.ScreensAlsoIn(s.Name).In(s.Lang) }</a>

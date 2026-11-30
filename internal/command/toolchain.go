@@ -18,8 +18,8 @@ import (
 	"github.com/joeblew999/charter/internal/tools"
 )
 
-// An app's tools: Go, Node and fnox, at the versions its mise.toml pins, installed by mise on every machine and in
-// CI. charter check holds two things to that:
+// An app's tools: Go, Node, fnox and mkcert (charter dev's https: devtls.go), at the versions its mise.toml pins,
+// installed by mise on every machine and in CI. charter check holds two things to that:
 //
 //   - the app pins at least what the charter it builds with was tested with (charter's own mise.toml, which comes
 //     with the library): an app made by charter create starts with those pins, and check --fix raises them after a
@@ -28,7 +28,7 @@ import (
 //     what is built on this machine is then not what CI builds.
 
 // pinned are the tools charter's own mise.toml pins, by their names there.
-var pinned = []string{"go", "node", "github:jdx/fnox"}
+var pinned = []string{"go", "node", "github:jdx/fnox", "mkcert"}
 
 // fnoxTool is fnox's name in a mise.toml.
 const fnoxTool = "github:jdx/fnox"
@@ -213,6 +213,13 @@ func running(p *project.Project, name string) string {
 		}
 		out, _ := exec.Command(bin, "--version").Output()
 		return strings.TrimPrefix(strings.TrimSpace(string(out)), "fnox ")
+	case "mkcert":
+		bin, err := mkcert()
+		if err != nil {
+			return ""
+		}
+		out, _ := exec.Command(bin, "-version").Output()
+		return strings.TrimSpace(string(out))
 	}
 	return ""
 }

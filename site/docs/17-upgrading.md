@@ -10,6 +10,14 @@ What you wrote does not, when a release changes how something is written. This p
 
 charter is before 1.0: a release may change how an app is written, and says so here. This page starts at 0.63; it does not cover what changed before that.
 
+## 0.101
+
+`charter dev` is https: an app's `vite.config.ts` takes its certificate, and `charter dev` says the line when it does not. An app with an iOS app gives its settings the phone's language.
+
+- **`vite.config.ts` serves charter dev's https** ([the commands](02-commands.md#dev)): its `server` takes `https: env.CHARTER_DEV_CERT ? { cert: readFileSync(env.CHARTER_DEV_CERT), key: readFileSync(env.CHARTER_DEV_KEY) } : undefined`, with `import { readFileSync } from "node:fs"`. `go tool charter check --fix` pins mkcert in the app's `mise.toml`.
+- **In `screens.Around.Settings`, `screens.LanguageSetting` takes the place of `screens.LanguageList`**: in the app the language is the phone's, chosen in its Settings ([languages](08-languages.md#in-the-apps-own-phone-apps)). With the list there, the app shows a browser's way of choosing.
+- **`native/ios/project.yml` needs no exception for plain http** (`NSAppTransportSecurity`): the pages are https.
+
 ## 0.100
 
 Nothing of yours has to change; an app with an iOS app may drop `<screens.ThemeToggle/>` from its `Around.Settings`, which the app no longer has a use for.

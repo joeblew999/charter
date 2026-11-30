@@ -14,11 +14,12 @@ enum Place {
         return URL(string: defaults.string(forKey: "CharterAddress") ?? Bundle.main.object(forInfoDictionaryKey: "CharterURL") as? String ?? "")!
     }()
 
-    /// The language the app is in, as its addresses' prefix ("/", "/de/"): the one chosen last, kept.
-    static var language: String {
-        get { UserDefaults.standard.string(forKey: "CharterLanguage") ?? "/" }
-        set { UserDefaults.standard.set(newValue, forKey: "CharterLanguage") }
-    }
+    /// The app's language, as iOS resolves it: the one chosen for this app in its Settings (Language), else the
+    /// phone's first that the app has. Its languages are the app's catalogs, which charter writes into Info.plist.
+    static let localization = Bundle.main.preferredLocalizations.first ?? ""
+
+    /// That language's prefix of the Worker's addresses ("/", "/de/"), as the Worker's path configuration says it.
+    static var language = "/"
 
     /// A path of the Worker's, as an address.
     static func url(_ path: String) -> URL {
@@ -28,7 +29,7 @@ enum Place {
 
 final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
-    private lazy var tabBarController = HotwireTabBarController(navigatorDelegate: self)
+    private lazy var tabBarController = HotwireTabBarController()
     private var shown: [[String: String]] = []
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
@@ -52,27 +53,19 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 }
 
 extension SceneDelegate: PathConfigurationDelegate {
-    /// The tabs, as the Worker says them; made again only when they changed.
+    /// The app's language first: in another, the configuration is asked for again in the app's own, whose prefix
+    /// the Worker says among its languages. Then the tabs, as the Worker says them; made again only when they changed.
     func pathConfigurationDidUpdate() {
+        let languages = settings["languages"] as? [[String: String]] ?? []
+        if let mine = languages.first(where: { $0["id"] == Place.localization })?["url"], mine != Place.language {
+            Place.language = mine
+            configure()
+            return
+        }
         guard let tabs = settings["tabs"] as? [[String: String]], tabs != shown else { return }
         shown = tabs
         tabBarController.load(tabs.map { tab in
             HotwireTab(title: tab["title"] ?? "", image: UIImage(systemName: tab["symbol"] ?? ""), url: Place.url(tab["url"] ?? "/"))
         })
-    }
-}
-
-extension SceneDelegate: NavigatorDelegate {
-    /// A link to the app in another language (the language list, the offer) changes the whole app's language, as a
-    /// page load does in a browser: the tabs are made again in it, and nothing is pushed.
-    func handle(proposal: VisitProposal, from navigator: Navigator) -> ProposalResult {
-        guard proposal.url.host() == Place.worker.host() else { return .accept }
-        let languages = (settings["languages"] as? [[String: String]] ?? []).compactMap { $0["url"] }
-        let path = proposal.url.path(percentEncoded: false) + "/"
-        let to = languages.filter { $0 != "/" && path.hasPrefix($0) }.max { $0.count < $1.count } ?? "/"
-        guard to != Place.language else { return .accept }
-        Place.language = to
-        configure()
-        return .reject
     }
 }

@@ -48,3 +48,26 @@ func languageVariant(current bool) string {
 	}
 	return "ghost"
 }
+
+// LanguageSetting is the app's language where the phone chooses it: in the app's own phone app, whose language is
+// the one iOS gives it (its Settings, the app, Language), so that the app's bars and its pages are in one language
+// and one direction. It names the language the app is in, in that language, and opens the app's own page of the
+// phone's Settings (app-settings:, which the app hands to the phone), where it is chosen; the app opens in it again.
+// Extra attributes fall through to the link.
+component LanguageSetting(attrs gsx.Attrs) {
+	<a
+		href="app-settings:"
+		hx-boost="false"
+		aria-label={locales.ScreensLanguages}
+		class="flex flex-1 items-center gap-2"
+		{ attrs... }
+	>
+		<icon.Languages class="size-4 text-muted-foreground"/>
+		{ for _, l := range intl.Links(ctx) {
+			{ if l.Current {
+				<span class="flex-1" lang={l.Lang} translate="no">{ l.Name }</span>
+			} }
+		} }
+		<icon.ChevronRight class="size-4 text-muted-foreground rtl:rotate-180"/>
+	</a>
+}

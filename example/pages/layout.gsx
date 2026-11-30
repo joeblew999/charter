@@ -57,12 +57,12 @@ component Footer() {
 }
 
 // Settings is what a reader chooses of the app itself where there is no header and no footer: in the app's own
-// phone app, on the page its last tab shows, as a phone's own settings are, a list. The page in each language, and
-// the theme editor, by its name; light or dark is the phone's there.
+// phone app, on the page its last tab shows, as a phone's own settings are, a list. Its language, which is the
+// phone's there as light or dark is, and the way to where the phone chooses it; and the theme editor, by its name.
 component Settings() {
 	<screens.Rows>
 		<screens.Row>
-			<screens.LanguageList/>
+			<screens.LanguageSetting/>
 		</screens.Row>
 		<screens.Row>
 			<screens.ThemeLink labelled={true}/>

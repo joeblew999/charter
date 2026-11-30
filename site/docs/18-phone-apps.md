@@ -30,7 +30,7 @@ The app asks the Worker for the rest as it starts, in its language: Hotwire Nati
 | What | Where it is said | What the app gets |
 |---|---|---|
 | The tabs | `app.App`'s `Native.Tabs`, in `main.go`: each a page of the tree, a message and an SF Symbol | each tab's name in the app's language, and its address |
-| The languages | the app's catalogs (`locales/`) | each language's address prefix |
+| The languages | the app's catalogs (`locales/`) | each language's address prefix; and, written into the app as it is built, its languages, which iOS offers in its Settings |
 | How an address is shown | the page tree: a page that must be a page load (`FullLoad`) | a rule that opens it as a modal: the theme editor |
 | Which apps may use the site's passkeys | `app.App`'s `Native`, in `main.go` ([in the app's own phone apps](14-sign-in.md#in-the-apps-own-phone-apps)) | |
 
@@ -38,7 +38,7 @@ The app asks the Worker for the rest as it starts, in its language: Hotwire Nati
 				{Page: pages.Home{}, Name: locales.HomeHeading, Symbol: "note.text"},
 ```
 
-A link into another language (the language list, the offer) switches the whole app, as a page load does in a browser. The tabs are made again in that language, and no screen is pushed.
+The app's language is the phone's, as light or dark is: the one iOS gives the app, from the app's own Language in the phone's Settings, else the phone's first that the app has. The app opens the Worker in it, so its bars (the tabs, Back, Done) and its pages are in one language and one direction, right to left in Arabic. The language list and the offer are a browser's; in the app, the settings name the language and lead to that page of the phone's Settings, and the app opens in the one chosen there.
 
 ## How the pages are driven
 

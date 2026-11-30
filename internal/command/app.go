@@ -15,6 +15,7 @@ import (
 	"github.com/joeblew999/charter/internal/project"
 	"github.com/joeblew999/charter/internal/run"
 	"github.com/joeblew999/charter/internal/tools"
+	intlconfig "github.com/joeblew999/charter/intl/config"
 )
 
 // appIOS is charter run app:ios: the app's own iOS app (native/ios: Hotwire Native around the same pages), built by
@@ -71,6 +72,9 @@ func iosStart(p *project.Project, address string) (iphone string, err error) {
 		return "", errors.New("XcodeGen is not installed for this folder: mise install (mise.toml pins it)")
 	}
 	if err := run.Run(dir, nil, strings.TrimSpace(string(out)), "generate", "--spec", "project.yml", "--quiet"); err != nil {
+		return "", err
+	}
+	if err := iosLanguages(p, dir); err != nil {
 		return "", err
 	}
 	projects, _ := filepath.Glob(filepath.Join(dir, "*.xcodeproj"))
@@ -229,4 +233,30 @@ func showSimulator() {
 			return
 		}
 	}
+}
+
+// iosLanguages writes the app's languages, its catalogs' (the first is the source), into the iOS app's Info.plist,
+// which XcodeGen has just written from project.yml: in the app the language is the phone's, as light or dark is.
+// iOS then offers the app's own Language in its Settings (where a phone has more than one language), resolves the
+// app's language from it and the phone's, and draws the app's bars in it, right to left where it is; the app opens
+// the Worker in that language (SceneDelegate). Nothing else says the languages.
+func iosLanguages(p *project.Project, dir string) error {
+	c, err := intlconfig.Find(p.Root)
+	if err != nil || len(c.Locales) == 0 {
+		return nil // an app in one language: iOS has nothing to offer
+	}
+	languages, err := json.Marshal(c.Locales)
+	if err != nil {
+		return err
+	}
+	plist := filepath.Join(dir, "App", "Info.plist")
+	for _, set := range [][]string{
+		{"-replace", "CFBundleLocalizations", "-json", string(languages), plist},
+		{"-replace", "CFBundleDevelopmentRegion", "-string", c.Locales[0], plist},
+	} {
+		if b, err := exec.Command("plutil", set...).CombinedOutput(); err != nil {
+			return fmt.Errorf("the iOS app's languages: plutil %s: %v: %s", strings.Join(set, " "), err, b)
+		}
+	}
+	return nil
 }
