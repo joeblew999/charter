@@ -155,6 +155,10 @@ var seeds []seed
 // InvitePath is the address of an invitation's link, with its code: ?code=…
 const InvitePath = "/__charter/invite"
 
+// SessionCookie is the cookie a session is kept in (api.Auth's). The app's own phone apps are told its name and
+// watch it: when it changes, someone signed in or out, and every screen is shown again as it is now for them.
+const SessionCookie = "session"
+
 // SeedPath is where charter asks a Worker built with its seed to run it.
 const SeedPath = "/__charter/seed"
 

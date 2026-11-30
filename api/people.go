@@ -67,9 +67,6 @@ const (
 	TokenScheme   = "token"
 )
 
-// SessionCookie is the cookie a session is kept in.
-const SessionCookie = "session"
-
 // tokenPrefix starts every token the app issues: what tells one from a secret of the Worker's before the database
 // is asked.
 const tokenPrefix = "ch_"
@@ -167,7 +164,7 @@ func (g gate) person(ctx context.Context, bearerToken, cookies string) (Caller, 
 	token, fromCookie := bearerToken, false
 	if token == "" {
 		r := http.Request{Header: http.Header{"Cookie": {cookies}}}
-		if c, err := r.Cookie(SessionCookie); err == nil {
+		if c, err := r.Cookie(app.SessionCookie); err == nil {
 			token, fromCookie = c.Value, true
 		}
 	}

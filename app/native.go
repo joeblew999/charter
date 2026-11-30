@@ -137,7 +137,9 @@ func (a *App) nativeConfig(w http.ResponseWriter, r *http.Request) (ok bool) {
 		// of itself) closes it and goes there in that screen's place: nothing stale is left under it.
 		rules = append(rules, map[string]any{"patterns": []string{regexp.QuoteMeta(path) + "$"}, "properties": map[string]any{"context": "modal", "pull_to_refresh_enabled": false}})
 	}
-	b, err := json.Marshal(map[string]any{"settings": map[string]any{"tabs": tabs, "languages": languages}, "rules": rules})
+	// The session's cookie, by its name: the apps watch it, and show every tab again when it changes.
+	settings := map[string]any{"tabs": tabs, "languages": languages, "session_cookie": SessionCookie}
+	b, err := json.Marshal(map[string]any{"settings": settings, "rules": rules})
 	if err != nil {
 		http.Error(w, "app: "+err.Error(), http.StatusInternalServerError)
 		return true

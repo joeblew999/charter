@@ -188,7 +188,7 @@ func TestPeopleAreOneCallerByCookieAndByToken(t *testing.T) {
 	session, hash := newToken()
 	accounts.Issue(t.Context(), ada.ID, SessionScheme, "", hash, nil, time.Time{})
 	page := httptest.NewRequest("GET", "/", nil)
-	page.AddCookie(&http.Cookie{Name: SessionCookie, Value: session})
+	page.AddCookie(&http.Cookie{Name: app.SessionCookie, Value: session})
 	if c, _ := auth.Caller(page); c.Scheme != SessionScheme || c.Person != "Ada" || !c.May(write) {
 		t.Fatalf("the session's caller: %+v", c)
 	}
@@ -243,7 +243,7 @@ func TestPeopleAreOneCallerByCookieAndByToken(t *testing.T) {
 	}
 
 	gone := httptest.NewRequest("GET", "/", nil)
-	gone.AddCookie(&http.Cookie{Name: SessionCookie, Value: tokenPrefix + "ended"})
+	gone.AddCookie(&http.Cookie{Name: app.SessionCookie, Value: tokenPrefix + "ended"})
 	if c, err := auth.Caller(gone); err != nil || c.SignedIn() {
 		t.Errorf("a session that has ended: %+v %v", c, err)
 	}
@@ -255,7 +255,7 @@ func TestPeopleAreOneCallerByCookieAndByToken(t *testing.T) {
 // httptestWith is a page's request with a session's cookie.
 func httptestWith(session string) *http.Request {
 	r := httptest.NewRequest("GET", "/", nil)
-	r.AddCookie(&http.Cookie{Name: SessionCookie, Value: session})
+	r.AddCookie(&http.Cookie{Name: app.SessionCookie, Value: session})
 	return r
 }
 

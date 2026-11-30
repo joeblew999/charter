@@ -104,8 +104,9 @@ func TestTheAppsAskTheWorkerForTheirTabs(t *testing.T) {
 	t.Parallel()
 	type config struct {
 		Settings struct {
-			Tabs      []struct{ Title, URL, Symbol string }
-			Languages []struct{ ID, URL string }
+			Tabs          []struct{ Title, URL, Symbol string }
+			Languages     []struct{ ID, URL string }
+			SessionCookie string `json:"session_cookie"`
 		}
 		Rules []struct {
 			Patterns   []string
@@ -139,6 +140,10 @@ func TestTheAppsAskTheWorkerForTheirTabs(t *testing.T) {
 	}
 	if !modal {
 		t.Errorf("the theme editor, a page that must be a page load, is not a modal: %+v", en.Rules)
+	}
+	// The session's cookie, which the apps watch to show every tab again when someone signs in or out.
+	if en.Settings.SessionCookie != app.SessionCookie {
+		t.Errorf("the apps are told the session's cookie is %q, want %q", en.Settings.SessionCookie, app.SessionCookie)
 	}
 	// A page is one screen whatever its query says, so a tab's address with its language is the page it lands on.
 	if len(en.Rules) == 0 || en.Rules[0].Properties["query_string_presentation"] != "replace" {

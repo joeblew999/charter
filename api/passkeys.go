@@ -429,7 +429,7 @@ func (a *Auth) signIn(w http.ResponseWriter, r *http.Request, accounts Accounts,
 		return err
 	}
 	// Not readable by scripts, sent on a link from elsewhere but on no request another site makes for itself.
-	http.SetCookie(w, &http.Cookie{Name: SessionCookie, Value: token, Path: "/", Expires: expires, HttpOnly: true, Secure: secure(r), SameSite: http.SameSiteLaxMode})
+	http.SetCookie(w, &http.Cookie{Name: app.SessionCookie, Value: token, Path: "/", Expires: expires, HttpOnly: true, Secure: secure(r), SameSite: http.SameSiteLaxMode})
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
 	return json.NewEncoder(w).Encode(map[string]string{"name": who.Name})
@@ -437,7 +437,7 @@ func (a *Auth) signIn(w http.ResponseWriter, r *http.Request, accounts Accounts,
 
 // SignOut ends the request's session: its token is gone from the database, and its cookie from the browser.
 func (a *Auth) SignOut(w http.ResponseWriter, r *http.Request) error {
-	if c, err := r.Cookie(SessionCookie); err == nil && a.people != nil {
+	if c, err := r.Cookie(app.SessionCookie); err == nil && a.people != nil {
 		who, _ := a.Caller(r)
 		accounts, err := a.people.Accounts()
 		if err != nil {
@@ -447,7 +447,7 @@ func (a *Auth) SignOut(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 	}
-	http.SetCookie(w, &http.Cookie{Name: SessionCookie, Path: "/", MaxAge: -1})
+	http.SetCookie(w, &http.Cookie{Name: app.SessionCookie, Path: "/", MaxAge: -1})
 	return nil
 }
 
@@ -468,7 +468,7 @@ func (a *Auth) Leave(w http.ResponseWriter, r *http.Request) error {
 	if err := accounts.Remove(r.Context(), person.ID); err != nil {
 		return err
 	}
-	http.SetCookie(w, &http.Cookie{Name: SessionCookie, Path: "/", MaxAge: -1})
+	http.SetCookie(w, &http.Cookie{Name: app.SessionCookie, Path: "/", MaxAge: -1})
 	return nil
 }
 

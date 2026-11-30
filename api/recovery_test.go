@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/joeblew999/charter/app"
 )
 
 // signedInAs is an app with one person, and a request that is their session, at an address.
@@ -19,7 +21,7 @@ func signedInAs(t *testing.T, at string) (*Auth, *fakeAccounts, *http.Request) {
 	session, hash := newToken()
 	accounts.Issue(t.Context(), "ada", SessionScheme, "", hash, nil, time.Time{})
 	r := httptest.NewRequest("POST", at, nil)
-	r.AddCookie(&http.Cookie{Name: SessionCookie, Value: session})
+	r.AddCookie(&http.Cookie{Name: app.SessionCookie, Value: session})
 	return auth, accounts, r
 }
 

@@ -31,6 +31,7 @@ The app asks the Worker for the rest as it starts, in its language: Hotwire Nati
 |---|---|---|
 | The tabs | `app.App`'s `Native.Tabs`, in `main.go`: each a page of the tree, a message and an SF Symbol | each tab's name in the app's language, and its address |
 | The languages | the app's catalogs (`locales/`) | each language's address prefix; and, written into the app as it is built, its languages, which iOS offers in its Settings |
+| Who is signed in | the session's cookie, by its name | when it changes (signed in, signed out, the account gone), every other tab goes back to its first page and loads it again |
 | How an address is shown | the page tree: a page that must be a page load (`FullLoad`), and a page that is a sheet (`Sheet() bool` on its type) | a rule that opens each as a modal: the theme editor, and signing in, which closes once signed in and leaves the screen it was opened from signed in |
 | Which apps may use the site's passkeys | `app.App`'s `Native`, in `main.go` ([in the app's own phone apps](14-sign-in.md#in-the-apps-own-phone-apps)) | |
 
