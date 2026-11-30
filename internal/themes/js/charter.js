@@ -100,7 +100,11 @@ async function editor(element) {
       localStorage.removeItem(KEPT_CSS);
     } catch {}
     setStyle("");
-    location.assign(location.pathname);
+    // Started again in place: the address loses its preset, so gsxui's editor starts from the app's own, and the
+    // page is loaded again where it is. Nothing is put on top of it: no Back that brings the preset back, and no
+    // second screen in a shell that drives the pages (Hotwire Native), which stacks one for every navigation.
+    replace(null, "", location.pathname);
+    location.reload();
   });
   // gsxui's editor previews two pages of its own (its components, a product page). Here the preview is the app's
   // front page, one page: the two buttons that choose between gsxui's have nothing to choose.
