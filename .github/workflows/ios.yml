@@ -1,0 +1,47 @@
+# The example's iOS app, built and started on macOS (the only system that builds iOS), as a developer's Mac does it
+# (charter run app:ios), so that it builds for everyone who has no Mac. Not on every push: when something the app is
+# made of changes (its Swift and project, the shim its pages drive it through, the command, what the Worker tells it,
+# the tools that build it), for every release, and by hand.
+name: ios
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths:
+      - "example/native/**"
+      - "internal/native/**"
+      - "internal/command/app.go"
+      - "app/native.go"
+      - "mise.toml"
+      - "mise.lock"
+      - ".github/actions/tools/**"
+      - ".github/workflows/ios.yml"
+  pull_request:
+    paths:
+      - "example/native/**"
+      - "internal/native/**"
+      - "internal/command/app.go"
+      - "app/native.go"
+      - "mise.toml"
+      - "mise.lock"
+      - ".github/actions/tools/**"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/tools
+      - run: npm ci
+      # XcodeGen (mise.toml pins it on macOS), Xcode's build for the simulator, an iPhone started, the app installed
+      # and started on the deployed Worker.
+      - run: go tool charter run app:ios --deployed
+        working-directory: example

@@ -174,8 +174,9 @@ How the repo works: the docs, which are `site/docs/*.md`, served by `site/` at h
 - **`charter dev` stays running.** A command is not done until it has been run beside a live `charter dev`
   (`example/test/devloop`).
 - **Checks:** `go test ./...` at the top, then in `example/` and in `site/`: `go tool charter check && go tool charter test`, and
-  `go tool charter test --deployed` after a deploy. Work is on `main`. CI is one Linux job per push, and one on
-  macOS that builds and starts the example's iOS app (`charter run app:ios`).
+  `go tool charter test --deployed` after a deploy. Work is on `main`. CI is one Linux job per push; the example's iOS
+  app is built and started on macOS (`charter run app:ios`, `ios.yml`) when something it is made of changes, and for
+  every release.
 - **Needs the owner's OK:** anything on another owner's repository.
 - JavaScript only in `app/worker/` (the glue that runs Go, the hub's Durable Object, the Worker in front), `internal/intlkit/js`,
   `internal/native/js` (htmx's boost as Hotwire Native's `window.Turbo`, for an app's own phone apps),

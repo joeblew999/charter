@@ -11,7 +11,7 @@ The same pages in an iOS app of the app's own, with [Hotwire Native](https://nat
 
 **Checked before the app runs:**
 - **That this Mac has Xcode**, by `check`, for an app with `native/ios`.
-- **The app's Swift**, by Xcode as it builds, and on every push by CI on macOS, so it builds for everyone without a Mac.
+- **The app's Swift**, by Xcode as it builds, and by CI on macOS whenever something the app is made of changes and for every release, so it builds for everyone without a Mac.
 - **What the pages do in the app**, by `test`, in a browser that says it is the app: no header, the settings on the account page, and `window.Turbo` there and not in a browser.
 
 **Not checked until it runs:** how each screen is shown (pushed, or as a modal) and how the app moves between them. That is seen in the simulator. Apple builds iOS on a Mac only.
