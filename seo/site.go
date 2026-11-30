@@ -121,8 +121,8 @@ func Origin(r *http.Request) string {
 	return scheme + "://" + host
 }
 
-// loopback reports whether the request is for localhost or a loopback address: a local server never redirects. (Plain
-// string handling: the net package is thin under TinyGo.)
+// loopback reports whether the request is for localhost (or a name under it, which is this machine too) or a loopback
+// address: a local server never redirects. (Plain string handling: the net package is thin under TinyGo.)
 func loopback(r *http.Request) bool {
 	host := r.URL.Host
 	if host == "" {
@@ -133,5 +133,5 @@ func loopback(r *http.Request) bool {
 	} else if h, _, ok := strings.Cut(host, ":"); ok { // 127.0.0.1:8913
 		host = h
 	}
-	return host == "localhost" || host == "::1" || strings.HasPrefix(host, "127.")
+	return host == "localhost" || strings.HasSuffix(host, ".localhost") || host == "::1" || strings.HasPrefix(host, "127.")
 }

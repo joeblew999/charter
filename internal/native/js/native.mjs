@@ -88,6 +88,10 @@ if (/Hotwire Native (iOS|Android);/.test(navigator.userAgent) && !window.Turbo) 
     if (!visit || visit !== rendering) return;
     rendering = null;
     titled(e.detail.ctx);
+    // A page put in place starts at its top, as one loaded does: the app has one web view for a tab's screens, and
+    // the last page's scroll (the phone scrolls a field into view above its keyboard) would put the next one's top
+    // under the app's bar. Back is Turbo's restore, which keeps it.
+    if (visit.action !== "restore") window.scrollTo(0, 0);
     adapter.visitRendered(visit);
     adapter.visitCompleted(visit);
   });

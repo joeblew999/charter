@@ -6,7 +6,7 @@ The same pages in an iOS app of the app's own, with [Hotwire Native](https://nat
 
 | When | Command | What it does |
 |---|---|---|
-| Working on the app | `dev` | on a Mac, the app's iOS app (`native/ios`) beside the web: built by the Mac's Xcode and started in a simulator once the Worker answers, on the same address, and built and started again when a file of `native/ios` changes |
+| Working on the app | `dev` | on a Mac, the app's iOS app (`native/ios`) beside the web: built by the Mac's Xcode and started in a simulator once the Worker answers, on the same address, and built and started again when a file of `native/ios` changes. Signing in with a passkey works in it |
 | Starting it again by hand | `run app:ios` | the same, once, on the running `charter dev` |
 | On the deployed Worker | `run app:ios --deployed` | the same, at `charter.toml`'s `url` |
 
@@ -60,6 +60,19 @@ Inside the app, a page marks itself (`data-bridge-platform`), and the layout lea
 
 Under `charter dev` on a Mac, the app is there as soon as the web is, with nothing to run: `dev` starts it, on the same address as your browser, Vite's. A save rebuilds once, and the browser and the app both show the change: the page reloads in each, and in the app the reload is Hotwire Native's own. A change to the app's Swift or `project.yml` builds and starts the app again. On Linux and Windows `dev` is the web alone. The app keeps the address `run app:ios` gave it, so opening it again by hand, or a relaunch by iOS, lands on your `charter dev` too. A tab's name changes when the app starts again.
 
+## Signing in, in the simulator
+
+Signing in inside the app works under `charter dev`, in the simulator, with nothing deployed and no Apple account. A phone lets an app use a site's passkeys only for a domain that the app names and that names the app back, and `charter dev` does both on this Mac:
+
+| What the phone asks | How it is so |
+|---|---|
+| A domain with a period in it, which `localhost` has not | `charter dev`'s address is the app's name under `localhost` (`http://charter-example.localhost:5173`), for the browser and the app alike |
+| The app names the domain | the app is built as Xcode builds one for the simulator, signed to run on this Mac, with that address among its entitlements (`webcredentials`, in developer mode) |
+| The domain names the app | the simulator asks the address itself, on port 443, for Apple's file, which `charter dev` answers from the Worker over https, with a certificate from an authority of charter's own that the simulator is told to trust |
+| A face | `charter dev` enrolls Face ID in the simulator; show it when it asks (Features, Face ID, Matching Face) |
+
+Kiri's router for `https://*.kiri.local` has port 443 until then: `charter dev` moves it to 8443 with Kiri's own command, and says so. On a Mac without the iOS app, and on Linux and Windows, `charter dev`'s address stays `localhost`.
+
 ## Seeing it, as an agent
 
 An agent working on a charter app on a Mac sees the simulator and presses its buttons with Xcode's own tools (`xcrun mcpbridge`), which charter's Claude Code plugin declares. Xcode asks you to approve the agent before it may use them.
@@ -74,5 +87,5 @@ An agent working on a charter app on a Mac sees the simulator and presses its bu
 ## Not yet
 
 - **Android:** the same, built in a container through Kiri.
-- **Signing in inside the app:** passkeys need the app signed with a real Apple team (`DEVELOPMENT_TEAM`), and a phone or a simulator that has it.
+- **Signing in on a phone of one's own, and in the App Store:** these need the app signed by a paid Apple team (`DEVELOPMENT_TEAM`); the simulator needs none.
 - **The admin's pages and the docs' search inside the app:** both are reached from the header, which the app leaves out.

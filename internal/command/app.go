@@ -57,7 +57,9 @@ func iosCanBuild(p *project.Project) error {
 // iosStart builds the app's iOS app and starts it on an iPhone simulator, at address, and says which iPhone. XcodeGen
 // writes the Xcode project from native/ios/project.yml, xcodebuild builds it for the simulator into
 // .charter/native/ios (with the deployed address as the one it keeps when no other is given), and simctl starts an
-// iPhone, shows it, installs the app and starts it with the address.
+// iPhone, shows it, installs the app and starts it with the address. It is built as Xcode builds an app for the
+// simulator, signed to run here with no Apple account, and with the entitlements that let it use the passkeys of the
+// site at address (ios_passkeys.go); where that is this machine, the simulator trusts charter's own authority.
 func iosStart(p *project.Project, address string) (iphone string, err error) {
 	dir := filepath.Join(p.Root, "native", "ios")
 	mise := tools.Mise()
@@ -76,9 +78,14 @@ func iosStart(p *project.Project, address string) (iphone string, err error) {
 		return "", fmt.Errorf("XcodeGen wrote %d Xcode projects in native/ios, want one", len(projects))
 	}
 	built := filepath.Join(p.Root, ".charter", "native", "ios")
+	entitlements := filepath.Join(built, "App.entitlements")
+	if err := iosEntitlements(entitlements, address); err != nil {
+		return "", err
+	}
 	if err := run.Run(dir, nil, "xcrun", "xcodebuild", "-quiet", "-project", filepath.Base(projects[0]), "-scheme", "App",
 		"-configuration", "Debug", "-destination", "generic/platform=iOS Simulator", "-derivedDataPath", built,
-		"CODE_SIGNING_ALLOWED=NO", "CHARTER_URL="+p.URL, "build"); err != nil {
+		"CODE_SIGN_IDENTITY=-", "CODE_SIGN_STYLE=Manual", "CODE_SIGN_ENTITLEMENTS="+entitlements,
+		"CHARTER_URL="+p.URL, "build"); err != nil {
 		return "", err
 	}
 	apps, _ := filepath.Glob(filepath.Join(built, "Build", "Products", "Debug-iphonesimulator", "*.app"))
@@ -99,6 +106,11 @@ func iosStart(p *project.Project, address string) (iphone string, err error) {
 		return "", err
 	}
 	showSimulator()
+	if strings.HasSuffix(hostOf(address), ".localhost") {
+		if err := iosTrust(device); err != nil {
+			return "", err
+		}
+	}
 	if err := run.Run(p.Root, nil, "xcrun", "simctl", "install", device, apps[0]); err != nil {
 		return "", err
 	}
@@ -111,18 +123,24 @@ func iosStart(p *project.Project, address string) (iphone string, err error) {
 
 // iosBeside is charter dev's iOS app, on a developer's Mac, for an app with one: started once charter dev's Worker
 // answers, at charter dev's address, so the web and the app are there together and a save shows in both (the app's
-// pages reload as the browser's do); and built and started again when a file of native/ios changes. Elsewhere, or
-// in CI, nothing. A failure is said, and the web goes on.
+// pages reload as the browser's do); and built and started again when a file of native/ios changes. Signing in with
+// a passkey works in it (ios_passkeys.go): Apple's file is answered at the address on 443 first. Elsewhere, or in CI,
+// nothing. A failure is said, and the web goes on.
 func iosBeside(p *project.Project) {
-	if os.Getenv("CI") != "" || iosCanBuild(p) != nil {
+	if !iosHere(p) {
 		return
 	}
-	var address string
+	var address, worker string
 	for start := time.Now(); address == ""; time.Sleep(time.Second) {
 		if state, ok := devState(p); ok {
-			address = state.URL
+			address, worker = state.URL, state.Worker
 		} else if time.Since(start) > 5*time.Minute {
 			return
+		}
+	}
+	if host := hostOf(address); strings.HasSuffix(host, ".localhost") {
+		if err := serveAssociation(host, worker); err != nil {
+			fmt.Printf("charter dev: signing in with a passkey in the iOS app will not work: %v\n", err)
 		}
 	}
 	start := func() {

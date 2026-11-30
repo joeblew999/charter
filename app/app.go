@@ -172,10 +172,11 @@ func SeedIsDeployed(ctx context.Context) bool {
 
 // seeded runs the seeds, for a request from this machine.
 func seeded(w http.ResponseWriter, r *http.Request) {
-	// From this machine itself, by its name: the address charter asks at. An address of the network around it is
-	// local for a page, and not for this.
+	// From this machine itself, by its name: the address charter asks at (localhost, or the app's name under it,
+	// charter dev's with the iOS app beside it). An address of the network around it is local for a page, and not
+	// for this.
 	host, _, _ := strings.Cut(r.Host, ":")
-	if r.Method != http.MethodPost || host != "localhost" {
+	if r.Method != http.MethodPost || (host != "localhost" && !strings.HasSuffix(host, ".localhost")) {
 		http.Error(w, "a seed runs for charter, on this machine", http.StatusForbidden)
 		return
 	}

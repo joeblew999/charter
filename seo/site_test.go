@@ -127,6 +127,7 @@ func TestOneAddress(t *testing.T) {
 		{"GET", "https://app.123.workers.dev/fragments/stats", ""},
 		{"POST", "http://app.example.com/about", ""},
 		{"GET", "http://localhost:8913/", ""},
+		{"GET", "http://charter-example.localhost:5173/", ""},
 		{"GET", "http://127.0.0.1:8913/about", ""},
 		{"GET", "http://[::1]:8913/", ""},
 	} {

@@ -55,3 +55,28 @@ func TestNativeFiles(t *testing.T) {
 		t.Error("another address was answered")
 	}
 }
+
+// A seed runs for charter on this machine, asked by its name: localhost, or the app's name under it, which charter
+// dev's address is with the iOS app beside the web (wrangler gives the Worker the front door's host). An address of
+// the network around it, or a page's GET, is refused.
+func TestASeedRunsForThisMachineByName(t *testing.T) {
+	for host, want := range map[string]int{
+		"localhost:8787":                 http.StatusOK,
+		"charter-example.localhost:5173": http.StatusOK,
+		"192.168.1.20:5173":              http.StatusForbidden,
+		"localhost.example.com":          http.StatusForbidden,
+	} {
+		r := httptest.NewRequest(http.MethodPost, SeedPath, nil)
+		r.Host = host
+		w := httptest.NewRecorder()
+		seeded(w, r)
+		if w.Code != want {
+			t.Errorf("a seed asked at %s answered %d, want %d", host, w.Code, want)
+		}
+	}
+	w := httptest.NewRecorder()
+	seeded(w, httptest.NewRequest(http.MethodGet, "http://localhost"+SeedPath, nil))
+	if w.Code != http.StatusForbidden {
+		t.Errorf("a GET ran the seed: %d", w.Code)
+	}
+}

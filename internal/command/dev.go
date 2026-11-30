@@ -94,6 +94,12 @@ func Dev(args []string) {
 	// the terminal tells gsx dev too; a parent ending it), gsx dev is stopped first and then the Worker.
 	cmd := exec.Command("go", append(gsx, args...)...)
 	cmd.Dir, cmd.Stdin, cmd.Stdout, cmd.Stderr = p.Root, os.Stdin, os.Stdout, os.Stderr
+	// With the iOS app beside the web, the address is the app's name under .localhost, for the browser and the app
+	// alike: Apple lets an app use a site's passkeys only for a name with a period in it (ios_passkeys.go). gsx keeps
+	// the host of a VITE_DEV_URL it is given, and chooses its port; one a developer set is theirs.
+	if iosHere(p) && os.Getenv("VITE_DEV_URL") == "" {
+		cmd.Env = append(os.Environ(), "VITE_DEV_URL=http://"+devHost(p))
+	}
 	check(cmd.Start())
 	// On a Mac, the app's iOS app beside the web, on the same charter dev.
 	go iosBeside(p)

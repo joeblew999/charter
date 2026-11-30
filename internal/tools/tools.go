@@ -76,6 +76,17 @@ func kiriBin() string {
 	return filepath.Join(home, ".kiri", "bin")
 }
 
+// Kiri is Kiri's own command, "" where Kiri is not installed.
+func Kiri() string {
+	if path, err := exec.LookPath("kiri"); err == nil {
+		return path
+	}
+	if path := filepath.Join(kiriBin(), exe("kiri")); exists(path) {
+		return path
+	}
+	return ""
+}
+
 // docker is the docker command to run: the PATH's, else Kiri's.
 func docker() string {
 	if path, err := exec.LookPath("docker"); err == nil {

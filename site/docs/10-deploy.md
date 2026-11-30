@@ -142,7 +142,7 @@ Nothing here needs a deploy to work on. Under `charter dev` and `charter test` e
 
 | What | Deployed | Under `charter dev` and `charter test` |
 |---|---|---|
-| The app's address | its domain | `localhost`, at the dev loop's front door: a passkey is made for it, a link in a message leads to it |
+| The app's address | its domain | `localhost`, at the dev loop's front door, or the app's name under it where the iOS app is beside the web: a passkey is made for it, a link in a message leads to it |
 | A queue | Cloudflare's | wrangler's, with the same consumer |
 | The browser that draws a page | Cloudflare's | a Chrome wrangler fetches once |
 | Mail | sent | kept: each message is a file under `.wrangler/` for as long as wrangler runs |

@@ -45,13 +45,14 @@ func TestDev(t *testing.T) {
 	}
 	t.Cleanup(func() { stop(dev) })
 
-	// The address gsx dev prints: "open http://localhost:5173".
+	// The address gsx dev prints: "open http://localhost:5173", or the app's name under localhost where charter dev
+	// starts the iOS app beside the web (a Mac with Xcode).
 	found := make(chan string, 1)
 	var log strings.Builder
 	go func() {
 		lines := bufio.NewScanner(out)
 		lines.Buffer(make([]byte, 1<<20), 1<<20)
-		open := regexp.MustCompile(`open (http://localhost:\d+)`)
+		open := regexp.MustCompile(`open (http://(?:[a-z0-9-]+\.)?localhost:\d+)`)
 		for lines.Scan() {
 			log.WriteString(lines.Text() + "\n")
 			if m := open.FindStringSubmatch(lines.Text()); m != nil {

@@ -201,7 +201,7 @@ charter.People{Name: "Notes", Accounts: charter.D1Accounts(env.DB), Roles: Roles
 
 The example takes away the notes they wrote, what the activity page recorded of those, and the files they attached. Only the person can do this, signed in on the page: a program with one of their tokens cannot.
 
-A passkey belongs to a host name. Under `charter dev` that is `localhost`; an IP address has none.
+A passkey belongs to a host name. Under `charter dev` that is `localhost`, or the app's name under it (`charter-example.localhost`) where `charter dev` starts the iOS app beside the web; an IP address has none.
 
 ### Another device
 
@@ -260,7 +260,7 @@ and the Worker answers both files from that:
 | `/.well-known/apple-app-site-association` | the iOS app, by its team ID and bundle ID, may use the domain's passkeys (`webcredentials`) |
 | `/.well-known/assetlinks.json` | the Android app, by its package and the SHA-256 of each certificate it is signed with, may (`delegate_permission/common.get_login_creds`) |
 
-The iOS app is said once, where Xcode reads it: `native/ios/project.yml`'s `DEVELOPMENT_TEAM` and `PRODUCT_BUNDLE_IDENTIFIER`, which charter writes into `env.IOSApp`. A file is answered only when its app is said. The example's team ID and fingerprint are made up until its apps exist. Apple reads its file through its own cache, from the deployed domain, so this is seen on a phone after a deploy and not before.
+The iOS app is said once, where Xcode reads it: `native/ios/project.yml`'s `DEVELOPMENT_TEAM` and `PRODUCT_BUNDLE_IDENTIFIER`, which charter writes into `env.IOSApp`. A file is answered only when its app is said. The example's team ID and fingerprint are made up until its apps exist. Apple reads its file through its own cache, from the deployed domain, so on a phone this is seen after a deploy. In the simulator it is seen under `charter dev`, with nothing deployed and no Apple account: the app is built to name `charter dev`'s address, and the simulator asks that address itself ([the app on phones](18-phone-apps.md#signing-in-in-the-simulator)).
 
 ## Testing it
 
