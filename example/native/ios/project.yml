@@ -37,6 +37,9 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: net.ubuntusoftware.charter-example
+        # Apple's team: with the bundle ID, what the Worker names to Apple for passkeys (env.IOSApp). Made up until the
+        # app has one.
+        DEVELOPMENT_TEAM: ABCDE12345
         PRODUCT_NAME: charter-example
         GENERATE_INFOPLIST_FILE: NO
         TARGETED_DEVICE_FAMILY: "1,2"

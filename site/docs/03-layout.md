@@ -83,7 +83,7 @@ func main() {
 		// Google, so that a passkey made here signs in from them too. The team ID and the fingerprint are made up
 		// until the apps exist.
 		Native: &app.Native{
-			IOS:     "ABCDE12345.net.ubuntusoftware.charter-example",
+			IOS:     env.IOSApp,
 			Android: app.Android{Package: "net.ubuntusoftware.charter_example", Fingerprints: []string{"00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF"}},
 			// The apps' tabs, which the Worker gives them in the reader's language: the header's links, and the
 			// account, whose page has what a reader chooses of the app.

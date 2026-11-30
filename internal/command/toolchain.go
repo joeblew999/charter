@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -302,6 +303,13 @@ func toolchain(p *project.Project, fix bool) error {
 		return fmt.Errorf("this machine does not run the tools the app pins, so what it builds is not what CI builds:\n  %s\n"+
 			"mise install, then a new shell (mise activate sets the PATH as you change folder; a shell that does not run its hook, as an editor's task or an agent's, gets it with eval \"$(mise hook-env)\")",
 			strings.Join(differ, "\n  "))
+	}
+	// An app with an iOS app is built by Xcode, which mise cannot bring: on a Mac, it is here. Elsewhere iOS is not
+	// built (CI builds it on macOS), and nothing is asked.
+	if exists(filepath.Join(p.Root, "native", "ios", "project.yml")) && runtime.GOOS == "darwin" {
+		if err := exec.Command("xcrun", "--find", "xcodebuild").Run(); err != nil {
+			return errors.New("the app has an iOS app (native/ios) and this Mac has no Xcode, which builds it: from the App Store, or mise x xcodes -- xcodes install --latest")
+		}
 	}
 	return nil
 }

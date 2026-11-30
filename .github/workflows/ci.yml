@@ -1,7 +1,8 @@
 # mise is all a machine needs: mise.toml pins Go, Node and fnox (.github/actions/tools installs them), package-lock.json
 # pins the rest.
 # One job per push: the library's tests, then the example checked, tested on wrangler dev, and worked on under
-# charter dev, and charter's own site checked and tested.
+# charter dev, and charter's own site checked and tested. And one on macOS, the only system that builds iOS: the
+# example's iOS app built and started as a developer's Mac does it, so it builds for everyone who has no Mac.
 name: ci
 
 on:
@@ -14,6 +15,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/tools
+      - run: npm ci
+      # XcodeGen (mise.toml pins it on macOS), Xcode's build for the simulator, an iPhone started, the app installed
+      # and started on the deployed Worker.
+      - run: go tool charter run app:ios --deployed
+        working-directory: example
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 20

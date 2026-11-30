@@ -10,6 +10,14 @@ What you wrote does not, when a release changes how something is written. This p
 
 charter is before 1.0: a release may change how an app is written, and says so here. This page starts at 0.63; it does not cover what changed before that.
 
+## 0.99
+
+An app with an iOS app adds `DEVELOPMENT_TEAM` beside `PRODUCT_BUNDLE_IDENTIFIER` in `native/ios/project.yml` (its Apple team), and `main.go` says `IOS: env.IOSApp` where it wrote the app's ID: the compiler names the line.
+
+- **The iOS app is said once**, where Xcode reads it: charter writes its team and bundle ID into `env.IOSApp`, which the Worker names to Apple for passkeys.
+- **`check` on a Mac** fails an app with `native/ios` when Xcode is missing, and says how to get it.
+- **CI builds and starts the example's iOS app on macOS** on every push.
+
 ## 0.98
 
 An app with an iOS app names its tabs in `main.go` (`app.App`'s `Native.Tabs`: a page, a message and an SF Symbol each), and drops `native/ios/App/Tabs.swift` and `path-configuration.json`: the app now asks the Worker for both, in its language. Take the example's `native/ios/App/SceneDelegate.swift` and `AppDelegate.swift`.

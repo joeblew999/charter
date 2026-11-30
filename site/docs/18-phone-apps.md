@@ -10,7 +10,8 @@ The same pages in an iOS app of the app's own, with [Hotwire Native](https://nat
 | On the deployed Worker | `run app:ios --deployed` | the same, at `charter.toml`'s `url` |
 
 **Checked before the app runs:**
-- **The app's Swift**, by Xcode as it builds.
+- **That this Mac has Xcode**, by `check`, for an app with `native/ios`.
+- **The app's Swift**, by Xcode as it builds, and on every push by CI on macOS, so it builds for everyone without a Mac.
 - **What the pages do in the app**, by `test`, in a browser that says it is the app: no header, the settings on the account page, and `window.Turbo` there and not in a browser.
 
 **Not checked until it runs:** how each screen is shown (pushed, or as a modal) and how the app moves between them. That is seen in the simulator. Apple builds iOS on a Mac only.
@@ -63,9 +64,9 @@ An agent working on a charter app on a Mac sees the simulator and presses its bu
 | Who | What |
 |---|---|
 | A Mac with Xcode | builds and runs the iOS app |
-| Linux, Windows | everything but the iOS app: Apple builds iOS on a Mac only |
+| Linux, Windows | everything but building the iOS app: Apple builds iOS on a Mac only, and CI builds it on every push |
 
 ## Not yet
 
 - **Android:** the same, built in a container through Kiri.
-- **CI:** a job on macOS that builds the iOS app for everyone.
+- **Signing in inside the app:** passkeys need the app signed with a real Apple team (`DEVELOPMENT_TEAM`), and a phone or a simulator that has it.

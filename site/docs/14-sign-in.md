@@ -248,7 +248,7 @@ An app whose pages are also shown in a phone app of its own (Hotwire Native arou
 
 ```go
 		Native: &app.Native{
-			IOS:     "ABCDE12345.net.ubuntusoftware.charter-example",
+			IOS:     env.IOSApp,
 			Android: app.Android{Package: "net.ubuntusoftware.charter_example", Fingerprints: []string{"00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF"}},
 		},
 ```
@@ -260,7 +260,7 @@ and the Worker answers both files from that:
 | `/.well-known/apple-app-site-association` | the iOS app, by its team ID and bundle ID, may use the domain's passkeys (`webcredentials`) |
 | `/.well-known/assetlinks.json` | the Android app, by its package and the SHA-256 of each certificate it is signed with, may (`delegate_permission/common.get_login_creds`) |
 
-A file is answered only when its app is said. The example's team ID and fingerprint are made up until its apps exist. Apple reads its file through its own cache, from the deployed domain, so this is seen on a phone after a deploy and not before.
+The iOS app is said once, where Xcode reads it: `native/ios/project.yml`'s `DEVELOPMENT_TEAM` and `PRODUCT_BUNDLE_IDENTIFIER`, which charter writes into `env.IOSApp`. A file is answered only when its app is said. The example's team ID and fingerprint are made up until its apps exist. Apple reads its file through its own cache, from the deployed domain, so this is seen on a phone after a deploy and not before.
 
 ## Testing it
 

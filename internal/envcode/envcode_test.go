@@ -133,3 +133,32 @@ func TestLint(t *testing.T) {
 		t.Errorf("found:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }
+
+// The app's own iOS app is said once, in native/ios/project.yml, where Xcode reads it: env.IOSApp is its team and
+// its bundle ID, "" without a team, and nothing for an app with no iOS app.
+func TestIOSApp(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "wrangler.jsonc"), []byte(`{"vars": {"APP_NAME": "x"}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if text, _ := Go(dir); strings.Contains(text, "IOSApp") {
+		t.Errorf("an app with no iOS app has IOSApp:\n%s", text)
+	}
+	ios := filepath.Join(dir, "native", "ios")
+	os.MkdirAll(ios, 0o755)
+	write := func(settings string) string {
+		t.Helper()
+		os.WriteFile(filepath.Join(ios, "project.yml"), []byte("targets:\n  App:\n    settings:\n      base:\n"+settings), 0o644)
+		text, err := Go(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return text
+	}
+	if text := write("        PRODUCT_BUNDLE_IDENTIFIER: com.example.notes\n        DEVELOPMENT_TEAM: ABCDE12345 # Apple's\n"); !strings.Contains(text, `const IOSApp = "ABCDE12345.com.example.notes"`) {
+		t.Errorf("with a team:\n%s", text)
+	}
+	if text := write("        PRODUCT_BUNDLE_IDENTIFIER: com.example.notes\n"); !strings.Contains(text, `const IOSApp = ""`) {
+		t.Errorf("with no team:\n%s", text)
+	}
+}
