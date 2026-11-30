@@ -10,6 +10,12 @@ What you wrote does not, when a release changes how something is written. This p
 
 charter is before 1.0: a release may change how an app is written, and says so here. This page starts at 0.63; it does not cover what changed before that.
 
+## 0.93
+
+Nothing of yours has to change.
+
+- **An app with phone apps of its own names them** (`app.App`'s `Native`: the iOS app's team and bundle ID, the Android app's package and certificates), and the Worker answers `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json` from it, so that the site's passkeys sign in from those apps too ([in the app's own phone apps](14-sign-in.md#in-the-apps-own-phone-apps)).
+
 ## 0.92
 
 Nothing of yours has to change.

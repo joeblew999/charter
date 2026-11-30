@@ -53,6 +53,13 @@ func main() {
 		Mail:    env.MAIL,
 		Browser: env.BROWSER,
 		Queue:   env.DOCUMENTS,
+		// The app's own phone apps, which show these pages in a native shell: the Worker names them to Apple and
+		// Google, so that a passkey made here signs in from them too. The team ID and the fingerprint are made up
+		// until the apps exist.
+		Native: &app.Native{
+			IOS:     "ABCDE12345.net.ubuntusoftware.charter-example",
+			Android: app.Android{Package: "net.ubuntusoftware.charter_example", Fingerprints: []string{"00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF"}},
+		},
 		// The app's own lines on the admin screen's overview: asked when that page is.
 		Facts: []app.Fact{
 			{Label: locales.FactsNotes, Value: func(ctx context.Context) (any, error) {

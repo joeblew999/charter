@@ -2,11 +2,13 @@ package test
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -711,5 +713,42 @@ func TestAnAdminRemovesAPerson(t *testing.T) {
 	}
 	if strings.Contains(apptest.Get(t, at(pages.Home{})), body) {
 		t.Error("what the removed person wrote is still on the page")
+	}
+}
+
+// The Worker names the app's own phone apps to Apple and Google, at the addresses they ask, so that a passkey made
+// on the site signs in from them too: as JSON, with no redirect, each naming its one app.
+func TestThePhoneAppsMayUseThePasskeys(t *testing.T) {
+	t.Parallel()
+	ask := func(path string, into any) {
+		t.Helper()
+		res, err := http.Get(apptest.Base(t) + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		body, _ := io.ReadAll(res.Body)
+		if res.StatusCode != http.StatusOK || res.Header.Get("Content-Type") != "application/json" || json.Unmarshal(body, into) != nil {
+			t.Fatalf("%s: HTTP %d as %q: %s", path, res.StatusCode, res.Header.Get("Content-Type"), body)
+		}
+	}
+	var apple struct {
+		WebCredentials struct{ Apps []string } `json:"webcredentials"`
+	}
+	ask("/.well-known/apple-app-site-association", &apple)
+	if len(apple.WebCredentials.Apps) != 1 || !regexp.MustCompile(`^[A-Z0-9]{10}\.`).MatchString(apple.WebCredentials.Apps[0]) {
+		t.Errorf("Apple's file names %v, want one app as its team ID and bundle ID", apple.WebCredentials.Apps)
+	}
+	var google []struct {
+		Relation []string
+		Target   struct {
+			Package      string   `json:"package_name"`
+			Fingerprints []string `json:"sha256_cert_fingerprints"`
+		}
+	}
+	ask("/.well-known/assetlinks.json", &google)
+	if len(google) != 1 || google[0].Target.Package == "" || len(google[0].Target.Fingerprints) == 0 ||
+		!slices.Contains(google[0].Relation, "delegate_permission/common.get_login_creds") {
+		t.Errorf("Google's file is %+v, want one app that may use the site's passkeys", google)
 	}
 }

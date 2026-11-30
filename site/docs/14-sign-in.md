@@ -242,6 +242,26 @@ The app sends it through its `send_email` binding, which you hand to the app (`M
 
 In a test, what the app sent is read where wrangler dev keeps it: `apptest.Mailed(t, address, since)` is the link in the newest message to an address, and `apptest.MailedPage` the page it shows. The example's `TestAnAddressGetsSomeoneBackIn` goes the whole way: an address given and confirmed, a link asked for from a browser that has never been there, and the old passkey taken away.
 
+### In the app's own phone apps
+
+An app whose pages are also shown in a phone app of its own (Hotwire Native around the same pages) signs in there with the same passkeys. A passkey belongs to the site's domain, and a phone lets an app use it only when the domain names that app, in a file at an address Apple and Google ask for. You name the apps in `main.go`:
+
+```go
+		Native: &app.Native{
+			IOS:     "ABCDE12345.net.ubuntusoftware.charter-example",
+			Android: app.Android{Package: "net.ubuntusoftware.charter_example", Fingerprints: []string{"00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF"}},
+		},
+```
+
+and the Worker answers both files from that:
+
+| Address | What it says |
+|---|---|
+| `/.well-known/apple-app-site-association` | the iOS app, by its team ID and bundle ID, may use the domain's passkeys (`webcredentials`) |
+| `/.well-known/assetlinks.json` | the Android app, by its package and the SHA-256 of each certificate it is signed with, may (`delegate_permission/common.get_login_creds`) |
+
+A file is answered only when its app is said. The example's team ID and fingerprint are made up until its apps exist. Apple reads its file through its own cache, from the deployed domain, so this is seen on a phone after a deploy and not before.
+
 ## Testing it
 
 | Test | How it has a caller |

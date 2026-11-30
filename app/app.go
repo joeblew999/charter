@@ -115,6 +115,9 @@ type App struct {
 	// LLMs writes /llms.txt for the site's origin (seo.LLMsTxt writes the layout); url is a page's address, from
 	// the tree. nil: none.
 	LLMs func(origin string, url func(page any) string) string
+	// Native is the app's own apps for phones, which show its pages in a native shell (Hotwire Native): what the
+	// Worker says of them, so that the site's passkeys sign in from them too (native.go). nil: none.
+	Native *Native
 
 	once   sync.Once
 	vite   *vite.Vite
@@ -357,6 +360,10 @@ func (a *App) Handler() http.Handler {
 		}
 		// What a language model reads of the docs: a page as Markdown, all of them as one file.
 		if a.Docs != nil && a.Docs.text(w, r) {
+			return
+		}
+		// Which of the app's own phone apps may use the site's passkeys, as Apple and Google ask.
+		if a.Native != nil && a.Native.serve(w, r) {
 			return
 		}
 		v, err := a.assets()
