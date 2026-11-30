@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"time"
 
 	"github.com/joeblew999/charter/internal/project"
 	"github.com/joeblew999/charter/internal/run"
@@ -18,24 +19,12 @@ import (
 
 // appIOS is charter run app:ios: the app's own iOS app (native/ios: Hotwire Native around the same pages), built by
 // this Mac's Xcode and started in a simulator, on the running charter dev (or with --deployed on the deployed
-// Worker). XcodeGen writes the Xcode project from native/ios/project.yml, xcodebuild builds it for the simulator into
-// .charter/native/ios, and simctl starts an iPhone, installs the app and starts it with the address. Apple builds iOS
-// on a Mac only: anywhere else this says so.
+// Worker). charter dev does this itself on a Mac (iosBeside); the task is for the deployed Worker, and for CI.
 func appIOS(p *project.Project, args []string) {
 	f := flag.NewFlagSet("charter run app:ios", flag.ExitOnError)
 	deployed := f.Bool("deployed", false, "the deployed Worker, at charter.toml's url, in place of the running charter dev")
 	check(f.Parse(args))
-	dir := filepath.Join(p.Root, "native", "ios")
-	if !exists(filepath.Join(dir, "project.yml")) {
-		check(errors.New("the app has no iOS app: native/ios/project.yml"))
-	}
-	if runtime.GOOS != "darwin" {
-		check(errors.New("Apple builds iOS apps on a Mac only, with Xcode: CI builds this one on macOS"))
-	}
-	if _, err := exec.Command("xcrun", "--find", "xcodebuild").Output(); err != nil {
-		check(errors.New("Xcode is not installed: from the App Store, or mise x xcodes -- xcodes install --latest"))
-	}
-
+	check(iosCanBuild(p))
 	// Where the app is: the running charter dev's address, or the deployed Worker's.
 	address := p.URL
 	if !*deployed {
@@ -45,47 +34,133 @@ func appIOS(p *project.Project, args []string) {
 		}
 		address = state.URL
 	}
+	name, err := iosStart(p, address)
+	check(err)
+	fmt.Printf("✓ the iOS app is on %s, at %s\n", name, address)
+}
 
-	// The Xcode project, from project.yml.
+// iosCanBuild says why this machine cannot build the app's iOS app, nil when it can: Apple builds iOS on a Mac only,
+// with Xcode.
+func iosCanBuild(p *project.Project) error {
+	if !exists(filepath.Join(p.Root, "native", "ios", "project.yml")) {
+		return errors.New("the app has no iOS app: native/ios/project.yml")
+	}
+	if runtime.GOOS != "darwin" {
+		return errors.New("Apple builds iOS apps on a Mac only, with Xcode: CI builds this one on macOS")
+	}
+	if _, err := exec.Command("xcrun", "--find", "xcodebuild").Output(); err != nil {
+		return errors.New("Xcode is not installed: from the App Store, or mise x xcodes -- xcodes install --latest")
+	}
+	return nil
+}
+
+// iosStart builds the app's iOS app and starts it on an iPhone simulator, at address, and says which iPhone. XcodeGen
+// writes the Xcode project from native/ios/project.yml, xcodebuild builds it for the simulator into
+// .charter/native/ios (with the deployed address as the one it keeps when no other is given), and simctl starts an
+// iPhone, shows it, installs the app and starts it with the address.
+func iosStart(p *project.Project, address string) (iphone string, err error) {
+	dir := filepath.Join(p.Root, "native", "ios")
 	mise := tools.Mise()
 	if mise == "" {
-		check(errors.New(tools.NoMise))
+		return "", errors.New(tools.NoMise)
 	}
 	out, err := exec.Command(mise, "which", "xcodegen").Output()
 	if err != nil {
-		check(errors.New("XcodeGen is not installed for this folder: mise install (mise.toml pins it)"))
+		return "", errors.New("XcodeGen is not installed for this folder: mise install (mise.toml pins it)")
 	}
-	check(run.Run(dir, nil, strings.TrimSpace(string(out)), "generate", "--spec", "project.yml", "--quiet"))
+	if err := run.Run(dir, nil, strings.TrimSpace(string(out)), "generate", "--spec", "project.yml", "--quiet"); err != nil {
+		return "", err
+	}
 	projects, _ := filepath.Glob(filepath.Join(dir, "*.xcodeproj"))
 	if len(projects) != 1 {
-		check(fmt.Errorf("XcodeGen wrote %d Xcode projects in native/ios, want one", len(projects)))
+		return "", fmt.Errorf("XcodeGen wrote %d Xcode projects in native/ios, want one", len(projects))
 	}
-
-	// Built for the simulator, with the deployed address as the one it keeps (a launch gives it another).
 	built := filepath.Join(p.Root, ".charter", "native", "ios")
-	check(run.Run(dir, nil, "xcrun", "xcodebuild", "-quiet", "-project", filepath.Base(projects[0]), "-scheme", "App",
+	if err := run.Run(dir, nil, "xcrun", "xcodebuild", "-quiet", "-project", filepath.Base(projects[0]), "-scheme", "App",
 		"-configuration", "Debug", "-destination", "generic/platform=iOS Simulator", "-derivedDataPath", built,
-		"CODE_SIGNING_ALLOWED=NO", "CHARTER_URL="+p.URL, "build"))
+		"CODE_SIGNING_ALLOWED=NO", "CHARTER_URL="+p.URL, "build"); err != nil {
+		return "", err
+	}
 	apps, _ := filepath.Glob(filepath.Join(built, "Build", "Products", "Debug-iphonesimulator", "*.app"))
 	if len(apps) != 1 {
-		check(fmt.Errorf("the build left %d apps, want one", len(apps)))
+		return "", fmt.Errorf("the build left %d apps, want one", len(apps))
 	}
 	id, err := exec.Command("plutil", "-extract", "CFBundleIdentifier", "raw", filepath.Join(apps[0], "Info.plist")).Output()
-	check(err)
+	if err != nil {
+		return "", err
+	}
 	bundle := strings.TrimSpace(string(id))
-
-	// An iPhone, started if none is, and shown.
 	device, name := simulator()
 	if device == "" {
-		check(errors.New("no iPhone simulator: Xcode's Settings, Components, adds the iOS platform"))
+		return "", errors.New("no iPhone simulator: Xcode's Settings, Components, adds the iOS platform")
 	}
 	exec.Command("xcrun", "simctl", "boot", device).Run() // one already started says so, and is used
-	check(run.Run(p.Root, nil, "xcrun", "simctl", "bootstatus", device, "-b"))
+	if err := run.Run(p.Root, nil, "xcrun", "simctl", "bootstatus", device, "-b"); err != nil {
+		return "", err
+	}
 	showSimulator()
-	check(run.Run(p.Root, nil, "xcrun", "simctl", "install", device, apps[0]))
+	if err := run.Run(p.Root, nil, "xcrun", "simctl", "install", device, apps[0]); err != nil {
+		return "", err
+	}
 	exec.Command("xcrun", "simctl", "terminate", device, bundle).Run() // the one running before, if any
-	check(run.Run(p.Root, nil, "xcrun", "simctl", "launch", device, bundle, "-StartURL", address))
-	fmt.Printf("✓ the iOS app is on %s, at %s\n", name, address)
+	if err := run.Run(p.Root, nil, "xcrun", "simctl", "launch", device, bundle, "-StartURL", address); err != nil {
+		return "", err
+	}
+	return name, nil
+}
+
+// iosBeside is charter dev's iOS app, on a developer's Mac, for an app with one: started once charter dev's Worker
+// answers, at charter dev's address, so the web and the app are there together and a save shows in both (the app's
+// pages reload as the browser's do); and built and started again when a file of native/ios changes. Elsewhere, or
+// in CI, nothing. A failure is said, and the web goes on.
+func iosBeside(p *project.Project) {
+	if os.Getenv("CI") != "" || iosCanBuild(p) != nil {
+		return
+	}
+	var address string
+	for start := time.Now(); address == ""; time.Sleep(time.Second) {
+		if state, ok := devState(p); ok {
+			address = state.URL
+		} else if time.Since(start) > 5*time.Minute {
+			return
+		}
+	}
+	start := func() {
+		if name, err := iosStart(p, address); err != nil {
+			fmt.Printf("charter dev: the iOS app did not start (fix it and save again): %v\n", err)
+		} else {
+			fmt.Printf("charter dev: the iOS app is on %s, at %s\n", name, address)
+		}
+	}
+	start()
+	dir := filepath.Join(p.Root, "native", "ios")
+	stamp := func() string {
+		var b strings.Builder
+		filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
+			if err != nil {
+				return nil
+			}
+			// What XcodeGen writes is not the app's: a change to it is no change.
+			if strings.HasSuffix(path, ".xcodeproj") || filepath.Base(path) == "Info.plist" {
+				if d.IsDir() {
+					return filepath.SkipDir
+				}
+				return nil
+			}
+			if info, err := d.Info(); err == nil && !d.IsDir() {
+				fmt.Fprintf(&b, "%s %d %d\n", path, info.Size(), info.ModTime().UnixNano())
+			}
+			return nil
+		})
+		return b.String()
+	}
+	last := stamp()
+	for range time.Tick(500 * time.Millisecond) {
+		if now := stamp(); now != last {
+			last = now
+			start()
+		}
+	}
 }
 
 // simulator is the iPhone to start the app on: one already started, else the newest iOS's first iPhone.

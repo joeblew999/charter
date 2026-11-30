@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/joeblew999/charter/app"
@@ -33,6 +34,13 @@ func TestInThePhoneAppTheBarsAreTheApps(t *testing.T) {
 	}
 	if seen(app, "[data-layout-header]") || seen(app, "[data-layout-footer]") {
 		t.Error("the page in the app shows the header or the footer under the app's own bars")
+	}
+	// Light or dark is the phone's in the app: a reader's choice kept in the web view (the browser's switch) does not
+	// make the page dark under the app's light bars.
+	app.JS(`(localStorage.setItem("theme", "dark"), "")`)
+	app.Open("/")
+	if got := app.Attr("html", "class"); strings.Contains(got, "dark") {
+		t.Errorf("the page in the app is dark on a light phone, from a choice kept in the web view: <html class=%q>", got)
 	}
 	// The app drives the pages through Turbo's contract, which charter/native gives htmx's boost.
 	if got := app.JS(`typeof window.Turbo?.registerAdapter`); got != "function" {

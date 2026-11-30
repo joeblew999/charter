@@ -95,6 +95,8 @@ func Dev(args []string) {
 	cmd := exec.Command("go", append(gsx, args...)...)
 	cmd.Dir, cmd.Stdin, cmd.Stdout, cmd.Stderr = p.Root, os.Stdin, os.Stdout, os.Stderr
 	check(cmd.Start())
+	// On a Mac, the app's iOS app beside the web, on the same charter dev.
+	go iosBeside(p)
 	stopped := make(chan os.Signal, 1)
 	signal.Notify(stopped, os.Interrupt, syscall.SIGTERM)
 	done := make(chan error, 1)

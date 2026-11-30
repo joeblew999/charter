@@ -120,10 +120,16 @@ component theme() {
 				style.textContent = css.replace(/:root/g, "html:root").replace(/\.dark/g, "html.dark");
 			};
 			try {
-				var chosen = localStorage.getItem("theme");
+				// In the app's own phone app (native), light or dark is the phone's, as every app's is, and follows it
+				// as it changes: the app's own bars are drawn in it, and a page of another would be unreadable under
+				// them. A reader's choice is a browser's.
+				var app = Boolean(root.dataset.bridgePlatform);
+				var chosen = app ? null : localStorage.getItem("theme");
+				var phone = matchMedia("(prefers-color-scheme: dark)");
 				// A page drawn as a document (a PDF, a message: app.Document) is light, whatever the machine that
 				// draws it prefers: paper is white, and a mail program's window is its reader's to colour.
-				if (!root.dataset.document && (chosen === "dark" || (!chosen && matchMedia("(prefers-color-scheme: dark)").matches))) root.classList.add("dark");
+				if (!root.dataset.document && (chosen === "dark" || (!chosen && phone.matches))) root.classList.add("dark");
+				if (app) phone.addEventListener("change", function () { root.classList.toggle("dark", phone.matches); });
 			} catch (e) {}
 			chosenTheme();
 			document.addEventListener("charter:preset", chosenTheme);

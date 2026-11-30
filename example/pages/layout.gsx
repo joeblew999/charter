@@ -57,11 +57,11 @@ component Footer() {
 }
 
 // Settings is what a reader chooses of the app itself where there is no header and no footer: in the app's own
-// phone app, on the page its last tab shows. The page in each language, the theme editor, light or dark.
+// phone app, on the page its last tab shows. The page in each language, and the theme editor; light or dark is the
+// phone's there.
 component Settings() {
 	<screens.LanguageList/>
 	<div class="flex items-center gap-1">
 		<screens.ThemeLink/>
-		<screens.ThemeToggle/>
 	</div>
 }

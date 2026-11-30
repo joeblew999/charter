@@ -6,7 +6,8 @@ The same pages in an iOS app of the app's own, with [Hotwire Native](https://nat
 
 | When | Command | What it does |
 |---|---|---|
-| To see the app on a phone, beside `charter dev` | `run app:ios` | the app's iOS app (`native/ios`), built by this Mac's Xcode and started in a simulator, on the running `charter dev` |
+| Working on the app | `dev` | on a Mac, the app's iOS app (`native/ios`) beside the web: built by the Mac's Xcode and started in a simulator once the Worker answers, on the same address, and built and started again when a file of `native/ios` changes |
+| Starting it again by hand | `run app:ios` | the same, once, on the running `charter dev` |
 | On the deployed Worker | `run app:ios --deployed` | the same, at `charter.toml`'s `url` |
 
 **Checked before the app runs:**
@@ -49,11 +50,11 @@ Its own script expects Turbo, and a charter app's pages have htmx. So `web/main.
 import "charter/native";
 ```
 
-Inside the app, a page marks itself (`data-bridge-platform`), and the layout leaves out the header and the footer: the app's bars take their place ([screens and themes](13-screens-and-themes.md)).
+Inside the app, a page marks itself (`data-bridge-platform`), and the layout leaves out the header and the footer: the app's bars take their place ([screens and themes](13-screens-and-themes.md)). Light or dark is the phone's there, and follows it as it changes, so a page is never dark under the app's light bars; the switch between them is a browser's.
 
 ## Web and phone together
 
-Under `charter dev`, the app opens the same address as your browser, Vite's. A save rebuilds once, and the browser and the app both show the change: the page reloads in each, and in the app the reload is Hotwire Native's own. The app keeps the address `run app:ios` gave it, so opening it again by hand, or a relaunch by iOS, lands on your `charter dev` too. A tab's name changes when the app starts again.
+Under `charter dev` on a Mac, the app is there as soon as the web is, with nothing to run: `dev` starts it, on the same address as your browser, Vite's. A save rebuilds once, and the browser and the app both show the change: the page reloads in each, and in the app the reload is Hotwire Native's own. A change to the app's Swift or `project.yml` builds and starts the app again. On Linux and Windows `dev` is the web alone. The app keeps the address `run app:ios` gave it, so opening it again by hand, or a relaunch by iOS, lands on your `charter dev` too. A tab's name changes when the app starts again.
 
 ## Seeing it, as an agent
 

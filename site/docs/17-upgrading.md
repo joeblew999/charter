@@ -10,6 +10,13 @@ What you wrote does not, when a release changes how something is written. This p
 
 charter is before 1.0: a release may change how an app is written, and says so here. This page starts at 0.63; it does not cover what changed before that.
 
+## 0.100
+
+Nothing of yours has to change; an app with an iOS app may drop `<screens.ThemeToggle/>` from its `Around.Settings`, which the app no longer has a use for.
+
+- **`charter dev` starts the iOS app on a Mac** ([the app on phones](18-phone-apps.md)), beside the web and on the same address, and builds and starts it again when a file of `native/ios` changes: `run app:ios` is for the deployed Worker and for starting it by hand.
+- **In the app, light or dark is the phone's**, and follows it: a choice kept in the web view no longer makes a page dark under the app's light bars.
+
 ## 0.99
 
 An app with an iOS app adds `DEVELOPMENT_TEAM` beside `PRODUCT_BUNDLE_IDENTIFIER` in `native/ios/project.yml` (its Apple team), and `main.go` says `IOS: env.IOSApp` where it wrote the app's ID: the compiler names the line.
