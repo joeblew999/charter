@@ -10,6 +10,12 @@ What you wrote does not, when a release changes how something is written. This p
 
 charter is before 1.0: a release may change how an app is written, and says so here. This page starts at 0.63; it does not cover what changed before that.
 
+## 0.92
+
+Nothing of yours has to change.
+
+- **A page reached by a link is as it loads, down to `<body>` and `<html>`** ([a link shows the next page](04-pages.md#a-link-shows-the-next-page-with-no-page-load)): the body's attributes come with it, so a page reached from the theme screen is no longer held to the window's height with the rest cut off, and a page that htmx puts in place in another language is in that language and its direction.
+
 ## 0.91
 
 Nothing of yours has to change. `go tool charter check --fix` brings the sign-in screen.

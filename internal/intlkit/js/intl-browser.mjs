@@ -94,8 +94,26 @@ function update(node = document) {
   for (const el of node.querySelectorAll("select[data-intl-zones]")) fillZones(el);
 }
 
+// A page htmx puts in place of this one (a link, Back, a redirect) comes with its own <html>, whose attributes are
+// intl's (intl.HTML): its language and direction, the reader's zone and clock. htmx brings the page's body and not
+// those, so they are read from the answer before it goes in and set as it goes in, before what it brought is redone:
+// a page reached so is in its own language, as that page loaded would be.
+let arriving = null;
+document.addEventListener("htmx:before:swap", (e) => {
+  const { ctx } = e.detail;
+  if (ctx.target !== document.body) return;
+  const tag = /<html\b[^>]*>/i.exec(ctx.text || "")?.[0];
+  arriving = tag ? new DOMParser().parseFromString(tag, "text/html").documentElement : null;
+});
+function arrive(records) {
+  if (!arriving || !records.some((r) => r.type === "childList" && r.target === document.body)) return;
+  for (const { name, value } of arriving.attributes) root.setAttribute(name, value);
+  arriving = null;
+}
+
 // Our own text changes are childList mutations of a [data-intl] element that add only text nodes: skipped.
 const observer = new MutationObserver((records) => {
+  arrive(records);
   const todo = new Set();
   for (const r of records) {
     if (r.type === "attributes") todo.add(r.target);

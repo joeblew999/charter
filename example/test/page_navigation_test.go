@@ -154,7 +154,55 @@ func TestLeavingKeepsTheDocument(t *testing.T) {
 	}
 }
 
-// What must be a page load is one: another language (<html lang> changes).
+// becomes waits until a JavaScript expression on the page says want, and fails with what it says when it does not:
+// the address changes as htmx starts to put a page in place, and what the page is follows.
+func becomes(t *testing.T, p *apptest.Page, expression, want string) {
+	t.Helper()
+	got := ""
+	for start := time.Now(); time.Since(start) < 10*time.Second; time.Sleep(100 * time.Millisecond) {
+		if got = p.JS(expression); got == want {
+			return
+		}
+	}
+	t.Fatalf("%s is %q, want %q", expression, got, want)
+}
+
+// A page reached by a link is as that page loaded would be, down to the document's own elements: <body>'s
+// attributes (its layout) and <html>'s (its language and direction), however htmx put it in place.
+func TestAPageReachedByALinkIsAsItLoads(t *testing.T) {
+	t.Parallel()
+	page := apptest.Browser(t)
+	const body = `document.body.dataset.layout + " " + document.body.className`
+	const html = `document.documentElement.lang + " " + document.documentElement.dir`
+	built := at(pages.BuiltIndex{})
+	page.Open(built)
+	loaded := page.JS(body)
+
+	// From the theme screen, whose body is a workspace's: the height of the window, and nothing seen past it.
+	page.Open(at(screens.Theme{}))
+	marked(page)
+	follow(page, built)
+	arrives(t, page, built)
+	becomes(t, page, body, loaded)
+
+	// In another language, put in place by htmx as a redirect has it (HX-Location), and as a shell that drives
+	// the pages will: the page is in that language and its direction. From a tab that has seen no other language,
+	// whose "/" is the source language's.
+	page.Open("/")
+	english := page.JS(html)
+	marked(page)
+	page.JS(`(htmx.ajax("GET", "/ar/", { push: "true" }), "")`)
+	arrives(t, page, "/ar/")
+	becomes(t, page, html, "ar rtl")
+	if !sameDocument(page) {
+		t.Error("htmx putting the page in place loaded a new document")
+	}
+	if english == "ar rtl" {
+		t.Error("the tab began in Arabic: the page put in place showed nothing")
+	}
+}
+
+// What must be a page load is one: a link to another language, since following one chooses it.
 func TestWhatMustBeAPageLoadIsOne(t *testing.T) {
 	t.Parallel()
 	page := apptest.Browser(t)
@@ -164,7 +212,7 @@ func TestWhatMustBeAPageLoadIsOne(t *testing.T) {
 	page.Click(`footer a[hreflang=de]`)
 	arrives(t, page, "/de/")
 	if sameDocument(page) {
-		t.Error("a link to another language kept the document: <html lang> would be the old one")
+		t.Error("a link to another language kept the document: a press on it would have chosen the language")
 	}
 	if lang := page.Attr("html", "lang"); lang != "de" {
 		t.Errorf("<html lang> is %q after the link to German", lang)

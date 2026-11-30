@@ -10,8 +10,9 @@ import (
 
 // LanguageList links the current page in every language the site ships (intl.Links): plain links, crawlable without
 // JavaScript, each named in its own language with lang and hreflang, and translate="no" (a language's own name must
-// not be machine-translated). Keep it out of boosted navigation: switching language is a full page load, since a
-// boosted swap keeps the old <html lang dir>. Extra attributes fall through to the <nav>.
+// not be machine-translated). Keep it out of boosted navigation: following one chooses the language (intl.Site), and
+// a boosted link is asked for when it is pressed, so a press alone would choose. Switching language is a page load.
+// Extra attributes fall through to the <nav>.
 //
 // From charter add screen:language-list: the app's own now, to change as it likes.
 component LanguageList(attrs gsx.Attrs) {

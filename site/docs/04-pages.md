@@ -183,7 +183,7 @@ Those are three lines of the example: a link to a page, a form's target, and one
 <body data-layout={string(mode)} class={bodyClass} { app.Body()... }>
 ```
 
-`app.Body()` on the layout's `<body>` is all of it. A link to another page of the app, and a form, then keeps the document: htmx asks for the next page and puts its body in place of this one's (boost). The scripts, the stylesheet and the theme stay; everything in the body is the next page's, as if it had loaded, so nothing a reader opened on one page (a menu, a dialog) is left open over the next. The page's title comes with it, a list that follows a feed opens its stream as it arrives, and Back shows the page that was there. With htmx's preload extension (`web/main.js`: `hx-preload.js`) the request starts when the link is pressed, before the click is done.
+`app.Body()` on the layout's `<body>` is all of it. A link to another page of the app, and a form, then keeps the document: htmx asks for the next page and puts its body in place of this one's (boost). The scripts, the stylesheet and the theme stay; everything in the body is the next page's, as if it had loaded, so nothing a reader opened on one page (a menu, a dialog) is left open over the next. The body's own attributes come with it (its layout), and so do the page's title and `<html>`'s, which are intl's: the page's language and direction, the reader's time zone and clock, so a page that htmx puts in place in another language is in that language. A list that follows a feed opens its stream as it arrives, and Back shows the page that was there. With htmx's preload extension (`web/main.js`: `hx-preload.js`) the request starts when the link is pressed, before the click is done.
 
 What is asked for on a press is asked for before the reader has decided, so a `GET` must change nothing. One that does (a link that declines an offer, or chooses a language) is not boosted.
 
@@ -194,7 +194,7 @@ What stays a page load, and how each says so:
 | What | How |
 |---|---|
 | A page whose script waits for its document to load, and is not the app's to change (the theme editor: gsxui's) | Its type has `FullLoad() bool`: a link to it from anywhere is a page load, with nothing on the link |
-| A link whose following changes something, or the document itself (another language: `<html lang>` changes) | `hx-boost="false"` on the link, or `hx-boost:inherited="false"` on what holds several (the language list has it) |
+| A link whose following changes something (one to another language chooses it, and the offer's "no thanks" declines it) | `hx-boost="false"` on the link, or `hx-boost:inherited="false"` on what holds several (the language list has it) |
 | A link whose answer is no page: a download, JSON, a text file | Nothing: charter sends the reader there as a page load |
 | A link to another site, one with `download`, one to a place on the same page | Nothing: htmx does not boost them |
 

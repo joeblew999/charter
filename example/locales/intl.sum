@@ -443,7 +443,7 @@ de site.description 4678adbf73e2 770309db6d44
 de site.title a53f68bc82b2 b6d1b994b50b
 file pages/screens/admin.gsx af4cd4e9b30c
 file pages/screens/docs.gsx f9978dcbc694
-file pages/screens/language-list.gsx 54de7beabd97
+file pages/screens/language-list.gsx ce47df07b55f
 file pages/screens/language-offer.gsx 21b65398be1f
 file pages/screens/layout.gsx b6a45847b5aa
 file pages/screens/preferences.gsx e966a5ffd3ce

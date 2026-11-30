@@ -540,17 +540,19 @@ func HTML(ctx context.Context) gsx.Attrs {
 // next page's body in place of this one's (boost). In place of, not morphed into: a page reached by a link is as
 // that page loaded would be. Morphing keeps the elements both pages have, and with them what a reader did to
 // them: a menu that was open stayed open over the next page, where nothing had opened it and nothing placed it.
-// The page's title comes with it. With htmx's preload extension (web/main.js) the request starts when the link is
-// pressed, before the click is done.
+// The body's own attributes come with it (its layout: outerHTML, which htmx does to a body as outerSync, as its
+// Back does), and so do the page's title and <html>'s (its language, the reader's zone: charter/intl). With htmx's
+// preload extension (web/main.js) the request starts when the link is pressed, before the click is done.
 //
 // It is how the swap of a boosted page is said, and of nothing else: an element with its own hx-get keeps its own
 // swap.
 //
 // What must be a page load says so: a page whose type has FullLoad() bool (the theme screen, whose script is
-// gsxui's and starts as a document loads), and a link with hx-boost="false" (the language list: <html lang>
-// changes). A script that comes with a page needs neither: htmx runs it when it puts the page in place.
+// gsxui's and starts as a document loads), and a link with hx-boost="false" (the language list: following one
+// chooses the language, so it is not asked for on a press). A script that comes with a page needs neither: htmx
+// runs it when it puts the page in place.
 func Body() gsx.Attrs {
-	return gsx.Attrs{{Key: "hx-boost:inherited", Value: "swap:innerHTML transition:true"}}
+	return gsx.Attrs{{Key: "hx-boost:inherited", Value: "swap:outerHTML transition:true"}}
 }
 
 // head is what Head needs of the request.
