@@ -315,7 +315,18 @@ component (p SignInPage) Page(v SignInView) {
 				} }
 			} }
 		</Panel>
+		<appSettings/>
 	</Layout>
+}
+
+// appSettings is, in the app's own phone app, what the header and the footer have for a reader to choose (Around's
+// Settings): there the app's last tab shows this page, and the app's own bars take the header's place.
+component appSettings() {
+	{ if Around.Settings != nil {
+		<InApp>
+			<Panel>{ Around.Settings }</Panel>
+		</InApp>
+	} }
 }
 
 // Recover is the way back in for someone with no device to sign in with: a region of the page that changes by
@@ -684,6 +695,7 @@ component (p AccountPage) Page(v AccountView) {
 				<SignOutForm/>
 			</div>
 		</Panel>
+		<appSettings/>
 		<p.Devices v={v}/>
 		<p.Recovery v={v}/>
 		<p.Tokens v={v}/>

@@ -29,6 +29,7 @@ component Layout(title intl.Msg, description intl.Msg, heading intl.Msg, about i
 // What is around every page of the app, said once.
 func init() {
 	screens.Around.Links, screens.Around.Tools, screens.Around.Footer = Links(), Tools(), Footer()
+	screens.Around.Settings = Settings()
 }
 
 // Links are the pages, the one being shown marked (current, by the tree). The layout shows them in the header, and
@@ -54,4 +55,15 @@ component Tools() {
 // Footer is under every page: the page in each language the app ships. A full page load: <html lang> changes.
 component Footer() {
 	<screens.LanguageList/>
+}
+
+// Settings is what a reader chooses of the app itself where there is no header and no footer: in the app's own
+// phone app, on the page its last tab shows. The page in each language, the theme editor, light or dark; the time
+// zone and the clock are the phone's there.
+component Settings() {
+	<screens.LanguageList/>
+	<div class="flex items-center gap-1">
+		<screens.ThemeLink/>
+		<screens.ThemeToggle/>
+	</div>
 }

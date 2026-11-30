@@ -56,6 +56,7 @@ One document is around every page of an app: `screens.Layout`. Every page has th
 
 ```go
 	screens.Around.Links, screens.Around.Tools, screens.Around.Footer = Links(), Tools(), Footer()
+	screens.Around.Settings = Settings()
 ```
 
 A page then names its mode and says what it is. It writes no `<!DOCTYPE html>`, no header, no width, no heading of the first level and no way back: the app's name in the header is the way to the front page, on every page. This is the admin's pages' whole frame:
@@ -89,14 +90,17 @@ What moves in the layout is gsxui's own components, as `gsxui add` brings and up
 | `LayoutWorkspace` | the theme editor | the whole window under the header, no footer |
 | `LayoutLetter` | a page written to be a message | one narrow column and nothing around it, made of `LetterText`, `LetterButton` and `LetterNote` ([a page as a message](04-pages.md#a-page-as-a-pdf-and-as-a-message)) |
 
-| What | On a wide window | On a phone |
-|---|---|---|
-| The app's name | at the start of the header | the same |
-| `Around.Links` | in the header | in a drawer, from the header's menu button; on a page of docs, at the top of the list of pages |
-| `Around.Tools` | in the header | in the header |
-| `Around.Footer` | under the page | under the page |
-| A docs page's `navigation` | in the `Sidebar`, which its button or Cmd-B folds away | the `Sidebar` slides in over the page |
-| A docs page's `contents` | at the other side, staying in view | under "On this page" at the top of the page |
+| What | On a wide window | On a phone | In the app's own phone app |
+|---|---|---|---|
+| The app's name | at the start of the header | the same | not there: the app's bar has the page's title and the way back |
+| `Around.Links` | in the header | in a drawer, from the header's menu button; on a page of docs, at the top of the list of pages | not there: the app's tabs |
+| `Around.Tools` | in the header | in the header | not there |
+| `Around.Footer` | under the page | under the page | not there |
+| `Around.Settings` | not there | not there | on the sign-in page and the account page, which the app's last tab shows |
+| A docs page's `navigation` | in the `Sidebar`, which its button or Cmd-B folds away | the `Sidebar` slides in over the page | the same |
+| A docs page's `contents` | at the other side, staying in view | under "On this page" at the top of the page | the same |
+
+The app's own phone app is Hotwire Native around the same pages, and says so in its user agent. A script at the top of every page marks its `<html>` with Hotwire Native's own `data-bridge-platform` (`ios`, `android`) before it paints, and the layout leaves out what the app's own bars take the place of. The browser says it, not the Worker, so a page every reader is given the same is still one page. `Around.Settings` is what a reader chooses of the app itself there (its language, its theme, light or dark): it is shown with the header's and the footer's own, so nothing in it has an id. A page shows something only in the app with `<screens.InApp>`. In a test, `page.InApp()` makes the tab the app.
 
 The links are shown in two places, so nothing in them has an id.
 

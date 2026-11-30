@@ -311,6 +311,20 @@ func (p *Page) AsDocument(as string) {
 	}
 }
 
+// InApp makes the tab the app's own phone app: Hotwire Native around the pages, which says so in its user agent as
+// the iOS app's does ("… Hotwire Native iOS; Turbo Native iOS; bridge-components: […]"). Before Open.
+func (p *Page) InApp() {
+	p.t.Helper()
+	agent := p.js("read the user agent", `navigator.userAgent`) + " Hotwire Native iOS; Turbo Native iOS; bridge-components: []"
+	err := chromedp.Do(p.ctx, chromedp.Func(func(ctx context.Context, _ *chromedp.Target) error {
+		_, err := chromedp.Call(ctx, emulation.SetUserAgentOverride, emulation.SetUserAgentOverrideParams{UserAgent: agent})
+		return err
+	}))
+	if err != nil {
+		p.t.Fatalf("the tab is not the app's own phone app: %v", err)
+	}
+}
+
 // Type puts text into the field a CSS selector names, as typing does: the field's value, then its input event.
 func (p *Page) Type(selector, text string) {
 	p.t.Helper()

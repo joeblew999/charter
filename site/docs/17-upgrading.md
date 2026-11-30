@@ -10,6 +10,13 @@ What you wrote does not, when a release changes how something is written. This p
 
 charter is before 1.0: a release may change how an app is written, and says so here. This page starts at 0.63; it does not cover what changed before that.
 
+## 0.94
+
+Nothing has to change; one line gives the app's own phone app what the header and the footer have.
+
+- **A page in the app's own phone app has no header and no footer** ([the layout](13-screens-and-themes.md)): Hotwire Native says so in its user agent, the page marks its `<html>` with `data-bridge-platform` before it paints, and the app's own bars take their place. `go tool charter check --fix` brings the layout and sign-in screens that do it.
+- **`screens.Around.Settings`** is what a reader chooses of the app there (the example's: `screens.LanguageList`, `screens.ThemeLink`, `screens.ThemeToggle`), on the sign-in page and the account page. Without it, nothing is shown there.
+
 ## 0.93
 
 Nothing of yours has to change.

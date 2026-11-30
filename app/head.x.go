@@ -31,30 +31,32 @@ func Head(title string, description string) _gsxrt.Node {
 //line head.gsx:24:2
 		_gsxgw.Node(ctx, intl.Head( /*line head.gsx:24:19*/ h.Page))
 //line head.gsx:25:2
-		_gsxgw.NodeResult(_gsxrendertheme(ctx, _gsxgw))
+		_gsxgw.NodeResult(_gsxrendernative(ctx, _gsxgw))
 //line head.gsx:26:2
-		_gsxgw.NodeResult(_gsxrenderstyled(ctx, _gsxgw /*line head.gsx:26:15*/, h.Dev))
+		_gsxgw.NodeResult(_gsxrendertheme(ctx, _gsxgw))
 //line head.gsx:27:2
-		_gsxgw.NodeResult(_gsxrenderassets(ctx, _gsxgw /*line head.gsx:27:18*/, h.Assets))
+		_gsxgw.NodeResult(_gsxrenderstyled(ctx, _gsxgw /*line head.gsx:27:15*/, h.Dev))
+//line head.gsx:28:2
+		_gsxgw.NodeResult(_gsxrenderassets(ctx, _gsxgw /*line head.gsx:28:18*/, h.Assets))
 		return _gsxgw.Err()
 	})
 }
 
-//line head.gsx:30:1
+//line head.gsx:31:1
 // Entry loads another of Vite's entries (vite.config.ts's input), for the one page that needs it: its stylesheets,
 // the chunks it imports, and its module.
 
-//line head.gsx:32:1
+//line head.gsx:33:1
 func Entry(name string) _gsxrt.Node {
 	return _gsxrt.Func(func(ctx _gsxctx.Context, _gsxw _gsxio.Writer) error {
 		_gsxgw := _gsxrt.W(_gsxw)
-//line head.gsx:33:2
-		_gsxgw.NodeResult(_gsxrenderassets(ctx, _gsxgw /*line head.gsx:33:18*/, headOf(ctx, name).Assets))
+//line head.gsx:34:2
+		_gsxgw.NodeResult(_gsxrenderassets(ctx, _gsxgw /*line head.gsx:34:18*/, headOf(ctx, name).Assets))
 		return _gsxgw.Err()
 	})
 }
 
-//line head.gsx:36:1
+//line head.gsx:37:1
 func assets(bundle vite.Bundle) _gsxrt.Node {
 	return _gsxrt.Func(func(ctx _gsxctx.Context, _gsxw _gsxio.Writer) error {
 		_gsxgw := _gsxrt.W(_gsxw)
@@ -66,29 +68,29 @@ func _gsxrenderassets(ctx _gsxctx.Context, _gsxgw *_gsxrt.Writer, bundle vite.Bu
 	if _gsxerr := _gsxgw.Err(); _gsxerr != nil {
 		return _gsxerr
 	}
-//line head.gsx:37:2
-	for /*line head.gsx:37:8*/ _, href := range bundle.CSS {
-//line head.gsx:38:3
+//line head.gsx:38:2
+	for /*line head.gsx:38:8*/ _, href := range bundle.CSS {
+//line head.gsx:39:3
 		_gsxgw.S("<link rel=\"stylesheet\" href=\"")
-		_gsxgw.URL(string( /*line head.gsx:38:32*/ href))
+		_gsxgw.URL(string( /*line head.gsx:39:32*/ href))
 		_gsxgw.S("\"")
 		_gsxgw.Nonce(ctx)
 		_gsxgw.S(">")
 	}
-//line head.gsx:40:2
-	for /*line head.gsx:40:8*/ _, href := range bundle.Preloads {
-//line head.gsx:41:3
+//line head.gsx:41:2
+	for /*line head.gsx:41:8*/ _, href := range bundle.Preloads {
+//line head.gsx:42:3
 		_gsxgw.S("<link rel=\"modulepreload\" href=\"")
-		_gsxgw.URL(string( /*line head.gsx:41:35*/ href))
+		_gsxgw.URL(string( /*line head.gsx:42:35*/ href))
 		_gsxgw.S("\"")
 		_gsxgw.Nonce(ctx)
 		_gsxgw.S(">")
 	}
-//line head.gsx:43:2
-	for /*line head.gsx:43:8*/ _, src := range bundle.JS {
-//line head.gsx:44:3
+//line head.gsx:44:2
+	for /*line head.gsx:44:8*/ _, src := range bundle.JS {
+//line head.gsx:45:3
 		_gsxgw.S("<script type=\"module\" src=\"")
-		_gsxgw.URL(string( /*line head.gsx:44:30*/ src))
+		_gsxgw.URL(string( /*line head.gsx:45:30*/ src))
 		_gsxgw.S("\"")
 		_gsxgw.Nonce(ctx)
 		_gsxgw.S("></script>")
@@ -96,13 +98,13 @@ func _gsxrenderassets(ctx _gsxctx.Context, _gsxgw *_gsxrt.Writer, bundle vite.Bu
 	return _gsxgw.Err()
 }
 
-//line head.gsx:48:1
+//line head.gsx:49:1
 // styled keeps a page from being seen before it is styled, under charter dev. Vite's dev server gives the stylesheet
 // by script (so a change to it shows without a reload), which comes after the page's markup: the page would be
 // seen bare, then styled. It is hidden until then, as gsxui's own site does it. What is built for a deploy has its
 // stylesheet as a link in the head, which a browser waits for by itself.
 
-//line head.gsx:52:1
+//line head.gsx:53:1
 func styled(dev bool) _gsxrt.Node {
 	return _gsxrt.Func(func(ctx _gsxctx.Context, _gsxw _gsxio.Writer) error {
 		_gsxgw := _gsxrt.W(_gsxw)
@@ -114,13 +116,13 @@ func _gsxrenderstyled(ctx _gsxctx.Context, _gsxgw *_gsxrt.Writer, dev bool) erro
 	if _gsxerr := _gsxgw.Err(); _gsxerr != nil {
 		return _gsxerr
 	}
-//line head.gsx:53:2
-	if /*line head.gsx:53:7*/ dev {
-//line head.gsx:54:3
+//line head.gsx:54:2
+	if /*line head.gsx:54:7*/ dev {
+//line head.gsx:55:3
 		_gsxgw.S("<style")
 		_gsxgw.Nonce(ctx)
 		_gsxgw.S(">\nhtml[data-loading] body {\n\tvisibility: hidden;\n}\n\nhtml[data-loading] * {\n\ttransition: none !important;\n}\n</style>")
-//line head.gsx:63:3
+//line head.gsx:64:3
 		_gsxgw.S("<script")
 		_gsxgw.Nonce(ctx)
 		_gsxgw.S(">\ndocument.documentElement.dataset.loading = \"true\";\nvar unhide = function () {\n\tdocument.documentElement.removeAttribute(\"data-loading\");\n};\nvar reveal = function () {\n\trequestAnimationFrame(function () { requestAnimationFrame(unhide); });\n};\nif (document.readyState === \"loading\") {\n\tdocument.addEventListener(\"DOMContentLoaded\", reveal);\n} else {\n\treveal();\n}\nsetTimeout(unhide, 5000);\n</script>")
@@ -128,7 +130,32 @@ func _gsxrenderstyled(ctx _gsxctx.Context, _gsxgw *_gsxrt.Writer, dev bool) erro
 	return _gsxgw.Err()
 }
 
-//line head.gsx:81:1
+//line head.gsx:82:1
+// native marks a page shown in the app's own phone app (Hotwire Native, which says so in its user agent) with Hotwire
+// Native's own attribute, <html data-bridge-platform="ios"> or "android", before it paints: the layout leaves out its
+// header and its footer there, where the app has its own bars, and Hotwire Native's bridge reads it too. The
+// browser says it, not the Worker: a page every reader is given the same stays one page.
+
+//line head.gsx:86:1
+func native() _gsxrt.Node {
+	return _gsxrt.Func(func(ctx _gsxctx.Context, _gsxw _gsxio.Writer) error {
+		_gsxgw := _gsxrt.W(_gsxw)
+		return _gsxrendernative(ctx, _gsxgw)
+	})
+}
+
+func _gsxrendernative(ctx _gsxctx.Context, _gsxgw *_gsxrt.Writer) error {
+	if _gsxerr := _gsxgw.Err(); _gsxerr != nil {
+		return _gsxerr
+	}
+//line head.gsx:87:2
+	_gsxgw.S("<script")
+	_gsxgw.Nonce(ctx)
+	_gsxgw.S(">\n(function () {\n\tvar app = /Hotwire Native (iOS|Android);/.exec(navigator.userAgent);\n\tif (app) document.documentElement.dataset.bridgePlatform = app[1].toLowerCase();\n})();\n</script>")
+	return _gsxgw.Err()
+}
+
+//line head.gsx:95:1
 // theme is the light or dark of the app's theme (the class dark on <html>), as gsxui's own site does it, and the
 // theme a reader chose in gsxui's theme editor (the theme screen), which the browser keeps as that theme's CSS. It
 // runs before the first paint, so a page never shows in the wrong one: light or dark as the reader chose, else as
@@ -136,7 +163,7 @@ func _gsxrenderstyled(ctx _gsxctx.Context, _gsxgw *_gsxrt.Writer, dev bool) erro
 // data-theme-toggle switches light and dark: the theme-toggle screen is one. The two are apart: a theme has its
 // light and its dark.
 
-//line head.gsx:87:1
+//line head.gsx:101:1
 func theme() _gsxrt.Node {
 	return _gsxrt.Func(func(ctx _gsxctx.Context, _gsxw _gsxio.Writer) error {
 		_gsxgw := _gsxrt.W(_gsxw)
@@ -148,7 +175,7 @@ func _gsxrendertheme(ctx _gsxctx.Context, _gsxgw *_gsxrt.Writer) error {
 	if _gsxerr := _gsxgw.Err(); _gsxerr != nil {
 		return _gsxerr
 	}
-//line head.gsx:88:2
+//line head.gsx:102:2
 	_gsxgw.S("<script")
 	_gsxgw.Nonce(ctx)
 	_gsxgw.S(">\n(function () {\n\tvar root = document.documentElement;\n\t// A reader's theme is gsxui's own CSS for it (:root and .dark), said of <html> so that it comes before the\n\t// app's own wherever the two are in the page.\n\tvar chosenTheme = function () {\n\t\tvar css = null;\n\t\ttry { css = localStorage.getItem(\"gsxui-preset-css\"); } catch (e) {}\n\t\tvar style = document.getElementById(\"gsxui-preset\");\n\t\tif (!css) {\n\t\t\tif (style) style.remove();\n\t\t\treturn;\n\t\t}\n\t\tif (!style) {\n\t\t\tstyle = document.createElement(\"style\");\n\t\t\tstyle.id = \"gsxui-preset\";\n\t\t\tdocument.head.appendChild(style);\n\t\t}\n\t\tstyle.textContent = css.replace(/:root/g, \"html:root\").replace(/\\.dark/g, \"html.dark\");\n\t};\n\ttry {\n\t\tvar chosen = localStorage.getItem(\"theme\");\n\t\t// A page drawn as a document (a PDF, a message: app.Document) is light, whatever the machine that\n\t\t// draws it prefers: paper is white, and a mail program's window is its reader's to colour.\n\t\tif (!root.dataset.document && (chosen === \"dark\" || (!chosen && matchMedia(\"(prefers-color-scheme: dark)\").matches))) root.classList.add(\"dark\");\n\t} catch (e) {}\n\tchosenTheme();\n\tdocument.addEventListener(\"charter:preset\", chosenTheme);\n\tdocument.addEventListener(\"click\", function (event) {\n\t\tif (!event.target.closest || !event.target.closest(\"[data-theme-toggle]\")) return;\n\t\tvar dark = root.classList.toggle(\"dark\");\n\t\ttry { localStorage.setItem(\"theme\", dark ? \"dark\" : \"light\"); } catch (e) {}\n\t});\n})();\n</script>")

@@ -43,6 +43,11 @@ var Around struct {
 	Tools gsx.Node
 	// Footer is under every page but a workspace.
 	Footer gsx.Node
+	// Settings is what a reader chooses of the app itself (its language, its theme, light or dark) where there is
+	// no header and no footer: in the app's own phone app (Hotwire Native), whose own bars take their place, it is
+	// on the page its last tab shows, the account page or the sign-in page (InApp). Shown with the header's and the
+	// footer's, so nothing in it has an id.
+	Settings gsx.Node
 }
 
 // Layout is the document around every page of the app, the charter screens' too: one header (the app's name, its
@@ -141,7 +146,7 @@ component Layout(mode LayoutMode, title string, description string, heading stri
 					<ui.SidebarInset class="min-w-0">
 						<header
 							data-layout-header
-							class="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur supports-backdrop-filter:bg-background/80"
+							class="[[data-bridge-platform]_&]:hidden sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur supports-backdrop-filter:bg-background/80"
 						>
 							<ui.SidebarTrigger data-layout-menu/>
 							<ui.Separator orientation="vertical" class="me-1 h-4"/>
@@ -204,7 +209,7 @@ component Layout(mode LayoutMode, title string, description string, heading stri
 			} else {
 				<header
 					data-layout-header
-					class="sticky top-0 z-30 shrink-0 border-b bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/80"
+					class="[[data-bridge-platform]_&]:hidden sticky top-0 z-30 shrink-0 border-b bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/80"
 				>
 					<div class={ "flex h-14 items-center gap-2", containerClass }>
 						{ if links != nil {
@@ -379,10 +384,16 @@ component LayoutTools(tools gsx.Node) {
 	} }
 }
 
+// InApp is what a page shows only in the app's own phone app (Hotwire Native: the page's <html> has its
+// data-bridge-platform), where the app's own bars take the place of the header and the footer.
+component InApp(children gsx.Node) {
+	<div data-layout-in-app class="hidden [[data-bridge-platform]_&]:contents">{ children }</div>
+}
+
 // LayoutFooter is what is under a page: the app's footer, the same under every one.
 component LayoutFooter(footer gsx.Node, class string) {
 	{ if footer != nil {
-		<footer data-layout-footer class="border-t">
+		<footer data-layout-footer class="border-t [[data-bridge-platform]_&]:hidden">
 			<div class={ "py-6 text-sm text-muted-foreground", class }>
 				{ footer }
 			</div>

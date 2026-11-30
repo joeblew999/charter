@@ -22,6 +22,7 @@ component Head(title string, description string) {
 		lang={h.Lang}
 	/>
 	<intl.Head page={h.Page}/>
+	<native/>
 	<theme/>
 	<styled dev={h.Dev}/>
 	<assets bundle={h.Assets}/>
@@ -76,6 +77,19 @@ component styled(dev bool) {
 			setTimeout(unhide, 5000);
 		</script>
 	} }
+}
+
+// native marks a page shown in the app's own phone app (Hotwire Native, which says so in its user agent) with Hotwire
+// Native's own attribute, <html data-bridge-platform="ios"> or "android", before it paints: the layout leaves out its
+// header and its footer there, where the app has its own bars, and Hotwire Native's bridge reads it too. The
+// browser says it, not the Worker: a page every reader is given the same stays one page.
+component native() {
+	<script>
+		(function () {
+			var app = /Hotwire Native (iOS|Android);/.exec(navigator.userAgent);
+			if (app) document.documentElement.dataset.bridgePlatform = app[1].toLowerCase();
+		})();
+	</script>
 }
 
 // theme is the light or dark of the app's theme (the class dark on <html>), as gsxui's own site does it, and the
