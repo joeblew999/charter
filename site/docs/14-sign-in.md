@@ -191,9 +191,11 @@ RequestArgs: []any{api.OpenStore, api.Auth.Caller},
 
 The name someone gives when they make an account is a display name: it is shown to everyone, beside what they write. The field says so, and an email address is refused there, by the browser and by the Worker.
 
-Someone signed in has a session: a token the app issued, kept by their browser as a cookie that scripts cannot read. On their account page they make tokens for their programs, each with a name; a token is shown once, and the database keeps only its SHA-256. A program sends one as `Authorization: Bearer`, and is that person.
+The account page is a short list, as a phone's own settings are: who someone is and their role; under "Sign-in and security" their passkeys and the address they get back in by; the app's settings, in its phone app; under "Developer" their API tokens, and the people page for an admin; then signing out, and deleting the account. Each line leads to a page of its own, which the app's phone app pushes with its own Back.
 
-At the foot of the account page someone can delete their account: asked twice, the second time with what goes. Their passkeys, sessions and tokens go with it, and so does what your app keeps of theirs, which you say once:
+Someone signed in has a session: a token the app issued, kept by their browser as a cookie that scripts cannot read. On their account's API tokens page they make tokens for their programs, each with a name; a token is shown once, and the database keeps only its SHA-256. A program sends one as `Authorization: Bearer`, and is that person.
+
+At the foot of the account page someone can delete their account: asked twice, the line and then its page, which says what goes. Their passkeys, sessions and tokens go with it, and so does what your app keeps of theirs, which you say once:
 
 ```go
 charter.People{Name: "Notes", Accounts: charter.D1Accounts(env.DB), Roles: Roles, Role: "member", Leaving: Leaving},
@@ -203,7 +205,7 @@ The example takes away the notes they wrote, what the activity page recorded of 
 
 A passkey belongs to a host name. Under `charter dev` that is `localhost`, or the app's name under it (`charter-example.localhost`) where `charter dev` starts the iOS app beside the web; an IP address has none.
 
-A device keeps a passkey after its account is gone (deleted, or the passkey taken away from it on the account page), and goes on offering it. Signing in with one, the Worker answers that no account has it, the page says so in the reader's words, and tells the device to forget it (WebAuthn's `signalUnknownCredential`, where the browser has it), so it is not offered again.
+A device keeps a passkey after its account is gone (deleted, or the passkey taken away from it on the Passkeys page), and goes on offering it. Signing in with one, the Worker answers that no account has it, the page says so in the reader's words, and tells the device to forget it (WebAuthn's `signalUnknownCredential`, where the browser has it), so it is not offered again.
 
 ### Another device
 
@@ -213,12 +215,12 @@ An account has as many passkeys as it has been given devices, and there is a way
 
 | Where they are | What they do | What happens |
 |---|---|---|
-| Signed in on one device, wanting another | "Another device" on their account page makes a link; they open it on the other device (Share hands it to the phone's own share sheet) | That device makes a passkey of its own for the account, and is signed in |
+| Signed in on one device, wanting another | "Add another device", on their account's Passkeys page, makes a link; they open it on the other device (Share hands it to the phone's own share sheet) | That device makes a passkey of its own for the account, and is signed in |
 | At a computer that is not theirs, phone in hand | Sign in, and choose the phone in the browser's own dialog (a QR code) | Signed in with the phone's passkey; nothing is kept on the computer |
 | With no device left, having given an address | "No device to sign in with?" on the sign-in page, and their address | The same link, sent to that address |
 | With no device left, and no address | An admin presses the key on their row of the people page, or you run `people:device` | The same link, made for them: it is shown once, to hand to them |
 
-The account page lists the account's passkeys, each with the browser and the system that made it ("Chrome, Windows"), the day it was made and the day it last signed in. One on a device that is gone is taken away there. The last one stays: without it there is no signing in, and an account is deleted as a whole.
+The Passkeys page lists the account's passkeys, each with the browser and the system that made it ("Chrome, Windows"), the day it was made and the day it last signed in. One on a device that is gone is taken away there. The last one stays: without it there is no signing in, and an account is deleted as a whole.
 
 ```sh
 go tool charter run people:device Ada              # under charter dev
@@ -229,7 +231,7 @@ A device link is kept as an invitation is: by the SHA-256 of its code, once, for
 
 ### An address to get back in by
 
-Someone may give an email address on their account page ("A way back in"). It is for one thing: with no device left, the link is sent there. It is no name to sign in with, the sign-in page never asks for it first, and it is shown to no one, an admin included.
+Someone may give an email address on their account's Recovery email page. It is for one thing: with no device left, the link is sent there. It is no name to sign in with, the sign-in page never asks for it first, and it is shown to no one, an admin included.
 
 | What | How |
 |---|---|

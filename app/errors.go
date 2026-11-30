@@ -50,8 +50,13 @@ func (e statusError) Error() string { return e.message }
 
 // Redirect is what a handler returns to send the browser somewhere else: not an error, but it takes the error's way
 // out, so nothing has been written. An htmx request gets HX-Location (htmx follows it as a navigation; a 3xx would be
-// followed by the request itself, and its answer swapped into the wrong place), any other a 303.
-type Redirect struct{ To string }
+// followed by the request itself, and its answer swapped into the wrong place), any other a 303. Replace has the page
+// it goes to take this one's place in history, and in the app's own phone app this screen's: where there is no going
+// back (signed out, the page of who was signed in has nothing to show).
+type Redirect struct {
+	To      string
+	Replace bool
+}
 
 func (Redirect) Error() string { return "redirect" }
 
@@ -119,7 +124,12 @@ func failed(w http.ResponseWriter, r *http.Request, err error) {
 	var to Redirect
 	if errors.As(err, &to) {
 		if r.Header.Get("HX-Request") == "true" {
-			w.Header().Set("HX-Location", to.To)
+			location := to.To
+			if to.Replace {
+				b, _ := json.Marshal(map[string]string{"path": to.To, "replace": "true"})
+				location = string(b)
+			}
+			w.Header().Set("HX-Location", location)
 			return
 		}
 		http.Redirect(w, r, to.To, http.StatusSeeOther)

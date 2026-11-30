@@ -74,6 +74,7 @@ A page puts these together and writes none of them out itself. They are in the l
 |---|---|---|
 | `<screens.Panel title={…} about={…}>` | one thing on a page, with what it is and a line about it | gsxui's `Card` |
 | `<screens.Rows>`, `<screens.Row>` | a list, and a line of it: what it is, then what it is now or what is done with it | a list |
+| `<screens.RowLink href={…} value={…}>` | a line that leads to a page of its own: what it is, what it is now, and the way there, the whole line the link | a list |
 | `<screens.None>` | what a list says when there is nothing in it | |
 | `<screens.Once label={…} value={…}>` | something shown this once (a token, an invitation's link) | |
 | `<screens.Tabs tabs={…}>` | the way between the pages a page is one of, the one shown marked | gsxui's `Button` |

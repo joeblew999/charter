@@ -228,12 +228,17 @@ func (InviteAccept) ServeHTTP(w http.ResponseWriter, r *http.Request, auth *api.
 	return app.Redirect{To: to}
 }
 
-// SignOut ends the session and goes to the front page.
+// SignOut ends the session, and the account page, which asks whoever is no one to sign in, takes its place: in the
+// app's own phone app the account's tab shows signing in again, with nothing to go back to.
 func (SignOut) ServeHTTP(w http.ResponseWriter, r *http.Request, auth *api.Auth) error {
 	if err := auth.SignOut(w, r); err != nil {
 		return err
 	}
-	return app.Redirect{To: intl.URL(r.Context(), "/")}
+	to, err := structpages.URLFor(r.Context(), AccountPage{})
+	if err != nil {
+		return err
+	}
+	return app.Redirect{To: to, Replace: true}
 }
 
 component (p SignInPage) Page(v SignInView) {
@@ -453,8 +458,9 @@ component signInScript() {
 					}
 				}).then(function () {
 					// Invited, they land where it says what they are now: by htmx, as a link would take them there
-					// (what HX-Location does for app.Redirect), so the document stays.
-					htmx.ajax("GET", invite ? box.dataset.account : box.dataset.return || "/", { push: "true" });
+					// (what HX-Location does for app.Redirect), so the document stays. In place of the sign-in page,
+					// in history and in the app's own phone app, so Back does not bring back a form that is done.
+					htmx.ajax("GET", invite ? box.dataset.account : box.dataset.return || "/", { replace: "true" });
 				}).catch(function (e) {
 					// A passkey no account here has (the Worker's 404): its account was deleted, or it was taken away
 					// from it. The device is told to forget it where it can be (WebAuthn's signal), so it is not
@@ -508,25 +514,68 @@ component AccountLink(attrs gsx.Attrs) {
 	} }
 }
 
-// Account is what is someone's own: who they are, signing out, and the tokens they make for their programs. Its
-// Needs is why no one else gets here: whoever is not signed in is sent to sign in first.
+// Account is what is someone's own: who they are, how they sign in (their passkeys, an address to get back in by),
+// the tokens they make for their programs, signing out and leaving. Its page is a short list, each line leading to a
+// page of its own, as a phone's own settings are; in the app's own phone app each is pushed, with the app's Back.
+// Its Needs is why no one else gets here: whoever is not signed in is sent to sign in first.
 type Account struct {
-	page   AccountPage   `route:"GET /{$} Account"`
-	create TokenCreate   `route:"POST /tokens TokenCreate"`
-	revoke TokenRevoke   `route:"POST /tokens/{token}/revoke TokenRevoke"`
-	device DeviceLink    `route:"POST /device DeviceLink"`
-	forget PasskeyRemove `route:"POST /passkeys/{passkey}/remove PasskeyRemove"`
-	email  EmailAdd      `route:"POST /email EmailAdd"`
-	noMail EmailRemove   `route:"POST /email/remove EmailRemove"`
-	leave  AccountLeave  `route:"POST /leave AccountLeave"`
-	people People        `route:"/people People"`
+	page     AccountPage     `route:"GET /{$} Account"`
+	passkeys AccountPasskeys `route:"GET /passkeys AccountPasskeys"`
+	recovery AccountRecovery `route:"GET /recovery AccountRecovery"`
+	tokens   AccountTokens   `route:"GET /tokens AccountTokens"`
+	delete   AccountDelete   `route:"GET /delete AccountDelete"`
+	create   TokenCreate     `route:"POST /tokens TokenCreate"`
+	revoke   TokenRevoke     `route:"POST /tokens/{token}/revoke TokenRevoke"`
+	device   DeviceLink      `route:"POST /device DeviceLink"`
+	forget   PasskeyRemove   `route:"POST /passkeys/{passkey}/remove PasskeyRemove"`
+	email    EmailAdd        `route:"POST /email EmailAdd"`
+	noMail   EmailRemove     `route:"POST /email/remove EmailRemove"`
+	leave    AccountLeave    `route:"POST /leave AccountLeave"`
+	people   People          `route:"/people People"`
 }
 
 // Needs is what every route here needs: someone signed in.
 func (Account) Needs() []api.Scope { return nil }
 
-// AccountPage is the page.
+// AccountPage is the page: the list.
 type AccountPage struct{}
+
+// AccountPasskeys is the account's passkeys, and the way to another device.
+type AccountPasskeys struct{}
+
+// AccountRecovery is the address someone gets back in by, where the app sends mail.
+type AccountRecovery struct{}
+
+// AccountTokens is the tokens someone makes for their programs.
+type AccountTokens struct{}
+
+// AccountDelete is deleting the account: asked here a second time, with what goes.
+type AccountDelete struct{}
+
+// Noindex keeps each out of the sitemap and of search engines: they are one person's.
+func (AccountPasskeys) Noindex() bool { return true }
+func (AccountRecovery) Noindex() bool { return true }
+func (AccountTokens) Noindex() bool   { return true }
+func (AccountDelete) Noindex() bool   { return true }
+
+func (AccountPasskeys) Props(r *http.Request, caller api.Caller, auth *api.Auth) (AccountView, error) {
+	return devices(r, caller, auth)
+}
+
+func (AccountRecovery) Props(r *http.Request, caller api.Caller, auth *api.Auth) (AccountView, error) {
+	v := AccountView{Caller: caller, Mails: app.Mails(r)}
+	if !v.Mails {
+		return v, app.NotFound("this app sends no mail, so there is no address to get back in by")
+	}
+	var err error
+	v.Email, err = auth.Email(r)
+	return v, err
+}
+
+func (AccountTokens) Props(r *http.Request, caller api.Caller, auth *api.Auth) (AccountView, error) {
+	tokens, err := auth.Tokens(r)
+	return AccountView{Caller: caller, Tokens: tokens}, err
+}
 
 // AccountView is what it shows; Made is a token made a moment ago, shown this once.
 type AccountView struct {
@@ -581,7 +630,7 @@ func (TokenCreate) ServeHTTP(w http.ResponseWriter, r *http.Request, caller api.
 	if err != nil {
 		return err
 	}
-	return structpages.RenderComponent(AccountPage{}.Tokens(AccountView{Caller: caller, Tokens: tokens, Made: made}))
+	return structpages.RenderComponent(AccountTokens{}.Tokens(AccountView{Caller: caller, Tokens: tokens, Made: made}))
 }
 
 // TokenRevoke takes a token away and answers with the list again.
@@ -599,7 +648,7 @@ func (TokenRevoke) ServeHTTP(w http.ResponseWriter, r *http.Request, caller api.
 	if err != nil {
 		return err
 	}
-	return structpages.RenderComponent(AccountPage{}.Tokens(AccountView{Caller: caller, Tokens: tokens}))
+	return structpages.RenderComponent(AccountTokens{}.Tokens(AccountView{Caller: caller, Tokens: tokens}))
 }
 
 // DeviceLink makes a link that adds a passkey for the account on the device that opens it, and answers with it,
@@ -616,7 +665,7 @@ func (DeviceLink) ServeHTTP(w http.ResponseWriter, r *http.Request, caller api.C
 		return err
 	}
 	v.Link = api.Origin(r) + app.InvitePath + "?code=" + code
-	return structpages.RenderComponent(AccountPage{}.Devices(v))
+	return structpages.RenderComponent(AccountPasskeys{}.Devices(v))
 }
 
 // PasskeyRemove takes one of the account's passkeys away (the one on a device that is gone) and answers with the
@@ -631,7 +680,7 @@ func (PasskeyRemove) ServeHTTP(w http.ResponseWriter, r *http.Request, caller ap
 	if err != nil {
 		return err
 	}
-	return structpages.RenderComponent(AccountPage{}.Devices(v))
+	return structpages.RenderComponent(AccountPasskeys{}.Devices(v))
 }
 
 // EmailAdd sends a confirmation to an address someone wants to get back in by: the address is kept once its link
@@ -659,7 +708,7 @@ func (EmailAdd) ServeHTTP(w http.ResponseWriter, r *http.Request, caller api.Cal
 			return err
 		}
 	}
-	return structpages.RenderComponent(AccountPage{}.Recovery(AccountView{
+	return structpages.RenderComponent(AccountRecovery{}.Recovery(AccountView{
 		Caller:  caller,
 		Mails:   true,
 		Pending: to,
@@ -674,90 +723,149 @@ func (EmailRemove) ServeHTTP(w http.ResponseWriter, r *http.Request, caller api.
 	if err := auth.EmailRemove(r); err != nil {
 		return err
 	}
-	return structpages.RenderComponent(AccountPage{}.Recovery(AccountView{Caller: caller, Mails: true}))
+	return structpages.RenderComponent(AccountRecovery{}.Recovery(AccountView{Caller: caller, Mails: true}))
 }
 
-// AccountLeave deletes the account of whoever is signed in, with what the app keeps of theirs, and goes to the
-// front page: a plain form's target.
+// AccountLeave deletes the account of whoever is signed in, with what the app keeps of theirs: a plain form's target.
+// The account page takes its place, as after signing out: there is nobody now, and it asks to sign in.
 type AccountLeave struct{}
 
 func (AccountLeave) ServeHTTP(w http.ResponseWriter, r *http.Request, auth *api.Auth) error {
 	if err := auth.Leave(w, r); err != nil {
 		return err
 	}
-	return app.Redirect{To: intl.URL(r.Context(), "/")}
+	to, err := structpages.URLFor(r.Context(), AccountPage{})
+	if err != nil {
+		return err
+	}
+	return app.Redirect{To: to, Replace: true}
 }
 
 component (p AccountPage) Page(v AccountView) {
 	<Layout
 		mode={LayoutPage}
 		title={locales.ScreensAccount |> text}
-		description={locales.ScreensTokensIntro |> text}
+		description={locales.ScreensSignedInAs(v.Caller.Name()) |> text}
 		heading={locales.ScreensAccount |> text}
-		about={locales.ScreensSignedInAs(v.Caller.Name()) |> text}
 	>
-		<Panel>
-			<div class="flex flex-wrap items-center gap-2">
-				// What they are, and with it what they may do.
-				<ui.Badge id="role" translate="no">{ v.Caller.Role }</ui.Badge>
-				{ for _, scope := range v.Caller.Scopes {
-					<ui.Badge variant="secondary" translate="no">{ scope.String() }</ui.Badge>
+		// Who they are, and what (their role, which the app says what may do).
+		<Rows>
+			<Row>
+				<icon.CircleUser class="size-5 text-muted-foreground"/>
+				<span id="account-name" class="flex-1 font-medium" dir="auto" translate="no">{ v.Caller.Name() }</span>
+				<ui.Badge id="role" variant="secondary" translate="no">{ v.Caller.Role }</ui.Badge>
+			</Row>
+		</Rows>
+		<Panel title={locales.ScreensSecurity |> text}>
+			<Rows>
+				<RowLink
+					href={AccountPasskeys{} |> url}
+					value={ <span>{ len(v.Passkeys) |> number }</span> }
+					id="account-passkeys"
+				>
+					<icon.KeyRound class="size-4 text-muted-foreground"/>
+					{ locales.ScreensPasskeys }
+				</RowLink>
+				{ if v.Mails {
+					<RowLink href={AccountRecovery{} |> url} value={accountEmail(v)} id="account-recovery">
+						<icon.Mail class="size-4 text-muted-foreground"/>
+						{ locales.ScreensRecoveryEmail }
+					</RowLink>
 				} }
-				<span class="flex-1"></span>
-				{ if v.MayManage {
-					<ui.Button variant="outline" size="sm" href={PeoplePage{} |> url} id="people-link">
-						{ locales.ScreensPeople }
-					</ui.Button>
-				} }
-				<SignOutForm/>
-			</div>
+			</Rows>
 		</Panel>
 		<appSettings/>
-		<p.Devices v={v}/>
-		<p.Recovery v={v}/>
-		<p.Tokens v={v}/>
-		// Leaving: asked twice, the second time with what goes, in gsxui's Dialog.
-		<Panel id="leave" about={locales.ScreensAccountLeaveIntro |> text}>
-			<ui.Dialog>
-				<div>
-					<ui.Button
-						variant="outline"
-						size="sm"
-						data-gsxui-slot-dialog-trigger
-						aria-haspopup="dialog"
-						aria-expanded="false"
-					>
-						{ locales.ScreensAccountLeave }
-					</ui.Button>
-				</div>
-				<ui.DialogContent hideCloseButton={true}>
-					<ui.DialogHeader>
-						<ui.DialogTitle>{ locales.ScreensAccountLeave }</ui.DialogTitle>
-						<ui.DialogDescription>{ locales.ScreensAccountLeaveIntro }</ui.DialogDescription>
-					</ui.DialogHeader>
-					<form method="post" action={AccountLeave{} |> url}>
-						<ui.DialogFooter showCloseButton={false}>
-							<ui.Button variant="outline" type="button" data-gsxui-dialog-close data-gsxui-slot-dialog-footer-close>
-								{ locales.ScreensClose }
-							</ui.Button>
-							<ui.Button type="submit" variant="destructive">{ locales.ScreensAccountLeaveConfirm }</ui.Button>
-						</ui.DialogFooter>
-					</form>
-				</ui.DialogContent>
-			</ui.Dialog>
+		<Panel title={locales.ScreensDeveloper |> text}>
+			<Rows>
+				<RowLink href={AccountTokens{} |> url} value={ <span>{ len(v.Tokens) |> number }</span> } id="account-tokens">
+					<icon.KeySquare class="size-4 text-muted-foreground"/>
+					{ locales.ScreensApiTokens }
+				</RowLink>
+				{ if v.MayManage {
+					<RowLink href={PeoplePage{} |> url} value={nil} id="people-link">
+						<icon.Users class="size-4 text-muted-foreground"/>
+						{ locales.ScreensPeople }
+					</RowLink>
+				} }
+			</Rows>
 		</Panel>
+		// Last, as a phone's own settings have them: signing out, and leaving.
+		<div class="flex flex-col gap-3">
+			<SignOutForm/>
+			<Rows>
+				<RowLink href={AccountDelete{} |> url} value={nil} id="account-delete">
+					<span class="text-destructive">{ locales.ScreensAccountLeave }</span>
+				</RowLink>
+			</Rows>
+		</div>
+	</Layout>
+}
+
+// accountEmail is the address someone gets back in by, or that there is none yet.
+component accountEmail(v AccountView) {
+	{ if v.Email != "" {
+		<span translate="no">{ v.Email }</span>
+	} else {
+		{ locales.ScreensNotSet }
+	} }
+}
+
+component (p AccountPasskeys) Page(v AccountView) {
+	<Layout
+		mode={LayoutPage}
+		title={locales.ScreensPasskeys |> text}
+		description={locales.ScreensDeviceIntro |> text}
+		heading={locales.ScreensPasskeys |> text}
+		about={locales.ScreensDeviceIntro |> text}
+	>
+		<p.Devices v={v}/>
+	</Layout>
+}
+
+component (p AccountRecovery) Page(v AccountView) {
+	<Layout
+		mode={LayoutPage}
+		title={locales.ScreensRecoveryEmail |> text}
+		description={locales.ScreensRecoveryIntro |> text}
+		heading={locales.ScreensRecoveryEmail |> text}
+		about={locales.ScreensRecoveryIntro |> text}
+	>
+		<p.Recovery v={v}/>
+	</Layout>
+}
+
+component (p AccountTokens) Page(v AccountView) {
+	<Layout
+		mode={LayoutPage}
+		title={locales.ScreensApiTokens |> text}
+		description={locales.ScreensTokensIntro |> text}
+		heading={locales.ScreensApiTokens |> text}
+		about={locales.ScreensTokensIntro |> text}
+	>
+		<p.Tokens v={v}/>
+	</Layout>
+}
+
+// Leaving is asked twice: the account page's line, then here, with what goes.
+component (p AccountDelete) Page() {
+	<Layout
+		mode={LayoutPage}
+		title={locales.ScreensAccountLeave |> text}
+		description={locales.ScreensAccountLeaveIntro |> text}
+		heading={locales.ScreensAccountLeave |> text}
+		about={locales.ScreensAccountLeaveIntro |> text}
+	>
+		<form id="leave" method="post" action={AccountLeave{} |> url}>
+			<ui.Button type="submit" variant="destructive" class="w-full">{ locales.ScreensAccountLeaveConfirm }</ui.Button>
+		</form>
 	</Layout>
 }
 
 // Devices is the passkeys the account has, and how it comes to another device: a link that device opens, to make
 // a passkey of its own. One on a device that is gone is taken away here, down to the last. A region of the page
 // that changes by itself.
-component (p AccountPage) Devices(v AccountView) {
-	<Panel
-		id={AccountPage.Devices |> id}
-		title={locales.ScreensDevice |> text}
-		about={locales.ScreensDeviceIntro |> text}
-	>
+component (p AccountPasskeys) Devices(v AccountView) {
+	<Panel id={AccountPasskeys.Devices |> id}>
 		<Rows id="passkeys">
 			{ for _, passkey := range v.Passkeys {
 				<Row>
@@ -782,7 +890,7 @@ component (p AccountPage) Devices(v AccountView) {
 							data-remove
 							hx-post={PasskeyRemove{} |> url(map[string]any{"passkey": passkey.ID})}
 							hx-confirm={locales.ScreensPasskeyRemoveConfirm |> text}
-							hx-target={AccountPage.Devices |> target}
+							hx-target={AccountPasskeys.Devices |> target}
 							hx-swap="outerHTML"
 						>
 							{ locales.ScreensRemove }
@@ -796,8 +904,8 @@ component (p AccountPage) Devices(v AccountView) {
 				<shareLink link={v.Link} id="device-share"/>
 			</Once>
 		} }
-		<form hx-post={DeviceLink{} |> url} hx-target={AccountPage.Devices |> target} hx-swap="outerHTML">
-			<ui.Button type="submit" variant="outline">{ locales.ScreensInviteNew }</ui.Button>
+		<form hx-post={DeviceLink{} |> url} hx-target={AccountPasskeys.Devices |> target} hx-swap="outerHTML">
+			<ui.Button type="submit" variant="outline">{ locales.ScreensAddDevice }</ui.Button>
 		</form>
 	</Panel>
 }
@@ -805,13 +913,9 @@ component (p AccountPage) Devices(v AccountView) {
 // Recovery is the address someone is sent a way back in at, when they have no device left: a region of the page
 // that changes by itself. It is there where the app sends mail (api.Auth's Mails), and kept once its mailbox
 // answered.
-component (p AccountPage) Recovery(v AccountView) {
+component (p AccountRecovery) Recovery(v AccountView) {
 	{ if v.Mails {
-		<Panel
-			id={AccountPage.Recovery |> id}
-			title={locales.ScreensRecovery |> text}
-			about={locales.ScreensRecoveryIntro |> text}
-		>
+		<Panel id={AccountRecovery.Recovery |> id}>
 			{ if v.Email != "" {
 				<Rows>
 					<Row>
@@ -821,7 +925,7 @@ component (p AccountPage) Recovery(v AccountView) {
 							variant="ghost"
 							size="sm"
 							hx-post={EmailRemove{} |> url}
-							hx-target={AccountPage.Recovery |> target}
+							hx-target={AccountRecovery.Recovery |> target}
 							hx-swap="outerHTML"
 						>
 							{ locales.ScreensRemove }
@@ -837,7 +941,7 @@ component (p AccountPage) Recovery(v AccountView) {
 				<form
 					class="flex flex-wrap gap-2"
 					hx-post={EmailAdd{} |> url}
-					hx-target={AccountPage.Recovery |> target}
+					hx-target={AccountRecovery.Recovery |> target}
 					hx-swap="outerHTML"
 				>
 					<ui.Input
@@ -877,15 +981,15 @@ component shareLink(link string, id string) {
 
 // Tokens is the tokens someone made for their programs, with the form that makes one: a region of the page that
 // changes by itself. A token is shown once, when it is made; the app keeps only what lets it know the token again.
-component (p AccountPage) Tokens(v AccountView) {
-	<Panel id={AccountPage.Tokens |> id} title={locales.ScreensTokens |> text} about={locales.ScreensTokensIntro |> text}>
+component (p AccountTokens) Tokens(v AccountView) {
+	<Panel id={AccountTokens.Tokens |> id}>
 		{ if v.Made != "" {
 			<Once label={locales.ScreensTokenOnce |> text} value={v.Made} id="token-made"/>
 		} }
 		<form
 			class="flex flex-wrap gap-2"
 			hx-post={TokenCreate{} |> url}
-			hx-target={AccountPage.Tokens |> target}
+			hx-target={AccountTokens.Tokens |> target}
 			hx-swap="outerHTML"
 		>
 			<ui.Input
@@ -912,7 +1016,7 @@ component (p AccountPage) Tokens(v AccountView) {
 						size="sm"
 						type="button"
 						hx-post={TokenRevoke{} |> url(map[string]any{"token": token.ID})}
-						hx-target={AccountPage.Tokens |> target}
+						hx-target={AccountTokens.Tokens |> target}
 						hx-swap="outerHTML"
 					>
 						{ locales.ScreensTokenRevoke }

@@ -147,12 +147,17 @@ func (p *Page) leave(signIn, name string) {
 			return
 		}
 	}
+	// The account page's line leads to the page that deletes it, whose form is #leave.
 	account := ask(`document.querySelector("#account").href`)
-	if account == "" || !open(account) || !loaded("#leave form") {
+	if account == "" || !open(account) || !loaded("#account-delete") {
 		failed("its account page has no way to delete it")
 		return
 	}
-	ask(`document.querySelector("#leave form").submit(), ""`)
+	if !open(ask(`document.querySelector("#account-delete").href`)) || !loaded("#leave") {
+		failed("the page that deletes it did not open")
+		return
+	}
+	ask(`document.querySelector("#leave").submit(), ""`)
 	for start := time.Now(); time.Since(start) < wait; time.Sleep(50 * time.Millisecond) {
 		if ask(`String(!document.querySelector("#leave") && document.readyState === "complete")`) == "true" {
 			return

@@ -39,10 +39,11 @@ if (/Hotwire Native (iOS|Android);/.test(navigator.userAgent) && !window.Turbo) 
       })
         .then(async (res) => {
           if (visit.canceled) return;
-          // A redirect (app.Redirect) is followed within the visit, as a browser follows one.
+          // A redirect (app.Redirect) is followed within the visit, as a browser follows one. Its address is the
+          // header, or its path where it says more (htmx's JSON form: a redirect that replaces).
           const to = res.headers.get("HX-Location");
           if (to) {
-            visit.location = absolute(to);
+            visit.location = absolute(to.startsWith("{") ? JSON.parse(to).path : to);
             return ask();
           }
           // A page that must be a page load (FullLoad), or an answer that is no page: the app loads it again.
@@ -78,9 +79,10 @@ if (/Hotwire Native (iOS|Android);/.test(navigator.userAgent) && !window.Turbo) 
       return;
     }
     if (!adapter) return;
-    // A link, Back or a redirect of the page's own: the app decides where it goes.
+    // A link, Back or a redirect of the page's own: the app decides where it goes. One that takes the page's place in
+    // history (htmx's replace: landing after signing in) takes its screen's place in the app too.
     e.preventDefault();
-    adapter.visitProposedToLocation(absolute(ctx.request.action), { action: "advance" });
+    adapter.visitProposedToLocation(absolute(ctx.request.action), { action: ctx.replace ? "replace" : "advance" });
   });
 
   document.addEventListener("htmx:after:swap", (e) => {

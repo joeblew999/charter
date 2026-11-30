@@ -347,6 +347,27 @@ component Row(children gsx.Node, attrs gsx.Attrs) {
 	</li>
 }
 
+// RowLink is a line of a list that leads to a page of its own: what it is, what it is now (value, which may be
+// nil), and the way there, the whole line being the link, as a phone's own lists are. In the app's own phone app the
+// page it leads to is pushed, and its Back is the app's. Extra attributes are the link's (an id).
+component RowLink(href string, value gsx.Node, children gsx.Node, attrs gsx.Attrs) {
+	<li
+		class="flex rounded-md border text-sm [[data-bridge-platform]_&]:rounded-none [[data-bridge-platform]_&]:border-x-0 [[data-bridge-platform]_&]:border-t-0 [[data-bridge-platform]_&]:text-base [[data-bridge-platform]_&]:last:border-b-0"
+	>
+		<a
+			href={href}
+			class="flex min-w-0 flex-1 items-center gap-2 px-3 py-2 hover:bg-muted/50 [[data-bridge-platform]_&]:min-h-11 [[data-bridge-platform]_&]:px-4 [[data-bridge-platform]_&]:py-3"
+			{ attrs... }
+		>
+			<span class="flex min-w-0 flex-1 items-center gap-2" dir="auto">{ children }</span>
+			{ if value != nil {
+				<span class="truncate text-muted-foreground" dir="auto">{ value }</span>
+			} }
+			<icon.ChevronRight class="size-4 shrink-0 text-muted-foreground rtl:rotate-180"/>
+		</a>
+	</li>
+}
+
 // None is what a list says when there is nothing in it.
 component None(children gsx.Node, attrs gsx.Attrs) {
 	<p class="text-sm text-muted-foreground" { attrs... }>

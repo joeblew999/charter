@@ -129,15 +129,17 @@ func TestSigningInAndOutKeepsTheDocument(t *testing.T) {
 	}
 	page.Click("#account-link")
 	arrives(t, page, at(screens.AccountPage{}))
+	// Signed out, the account page takes its place, and asks to sign in.
 	page.Click("#sign-out")
-	arrives(t, page, "/")
+	arrives(t, page, signIn)
 	page.WaitText("#sign-in-link", "Sign in")
 	if !sameDocument(page) {
 		t.Error("the account page or signing out loaded a new document")
 	}
 }
 
-// Leaving, on the account page's own form in its dialog, keeps the document too, and the header is no one's.
+// Leaving, by the account page's line to the page that deletes it and that page's form, keeps the document too, and
+// the header is no one's.
 func TestLeavingKeepsTheDocument(t *testing.T) {
 	t.Parallel()
 	page := apptest.Browser(t)
@@ -145,9 +147,10 @@ func TestLeavingKeepsTheDocument(t *testing.T) {
 	marked(page)
 	page.Click("#account-link")
 	arrives(t, page, at(screens.AccountPage{}))
-	page.Click("#leave [data-gsxui-slot-dialog-trigger]")
-	page.Click("#leave form button[type=submit]")
-	arrives(t, page, "/")
+	page.Click("#account-delete")
+	arrives(t, page, at(screens.AccountDelete{}))
+	page.Click("#leave button[type=submit]")
+	arrives(t, page, at(screens.SignInPage{}))
 	page.WaitText("#sign-in-link", "Sign in")
 	if !sameDocument(page) {
 		t.Error("leaving loaded a new document")

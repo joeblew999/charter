@@ -77,6 +77,7 @@ ar screens.account 7e1b0d5641f2 66dcee1f4616
 ar screens.account_leave 21d5294717e2 c669c4188915
 ar screens.account_leave_confirm 0c3d8950a137 54c8c04d2931
 ar screens.account_leave_intro 2b674e5b4b46 9ba1a26db03e
+ar screens.add_device ac53f92f9475 85b58cab007f
 ar screens.admin c1c224b03cd9 a3b53d11ac20
 ar screens.admin_answers 677fe21b65f4 812f489b9103
 ar screens.admin_bindings 7697ab84cd81 32502d2e7cc4
@@ -135,8 +136,8 @@ ar screens.admin_without_mail 149f3b989e75 7e08d7b501f1
 ar screens.admin_without_queue 692259c297bc 293e72f34e92
 ar screens.admin_writes 5e2c00a2b719 7d2e332de212
 ar screens.also_in 5d73b6d757bd 61d515b16a6b
-ar screens.close 7d9eb7acb13e ca90c297b099
-ar screens.device 0d557cdf264a 53212f71c58d
+ar screens.api_tokens fa884c0e7a4a 6ca66d652a15
+ar screens.developer 3fb7b39416f1 de99c20905b4
 ar screens.device_add f2cb6251af05 afbf25f08cf9
 ar screens.device_add_button c93a44d19935 8c97a4fa7cc1
 ar screens.device_add_intro e792321124f7 9bbf44d7b376
@@ -175,10 +176,12 @@ ar screens.menu 99af6606ff9d 6c197eab0340
 ar screens.name 2b7f6a84de91 41c49e83a042
 ar screens.name_hint 2f69a20f383c 584aa6729faa
 ar screens.no_thanks 49780701dc2d 1724c2e89ea0
+ar screens.not_set 4895f73177ab dc7a118257ab
 ar screens.passkey 105d9e5e96c6 94c9e85759aa
 ar screens.passkey_remove_confirm aa092207d312 a867f11ddf4d
 ar screens.passkey_unknown a8300476e877 621db516ac3b
 ar screens.passkey_used 830ec7f812f9 d85a27e0e37f
+ar screens.passkeys c87ccdb428e6 1a15c7b8907a
 ar screens.people 7db20897053b 8dbd6b8bdba4
 ar screens.people_intro 5feb6f4e2d85 f9e42efb463b
 ar screens.person_device 198aa7ac67c1 8404288f8840
@@ -189,13 +192,14 @@ ar screens.recover_ask 8b0ca4c7afea 5e9fa4555bf1
 ar screens.recover_intro c8cb40f4647c e8601b487991
 ar screens.recover_send 672b79a7ff20 dc1603d7dd8f
 ar screens.recover_sent 0531d420120d 1a3b2dcb0492
-ar screens.recovery 813113087c3a 3fdeab2a8997
 ar screens.recovery_add 1258f68732e5 6b3436bd5cd6
+ar screens.recovery_email 35e41faf666a c34cce3b5543
 ar screens.recovery_intro f0041a741b2c ad5d32214b8b
 ar screens.recovery_pending 8cb9b7bc264b 79a4732fa842
 ar screens.recovery_wait 529cd0a765a2 c85359e9a7fc
 ar screens.remove c3812fc4acb8 3054d6b491cc
 ar screens.role 14736a2eb9f4 de69d94fee12
+ar screens.security 67c8b6750b97 a116dffbdbaa
 ar screens.sign_in bfd402b2f6f3 beb869eecc12
 ar screens.sign_in_failed d38eba7d0144 c9ab12ab9600
 ar screens.sign_in_passkey b09700bcd532 87a74a84ef3f
@@ -209,7 +213,6 @@ ar screens.token_name 1ad944c4c5dd 9e4e437694cf
 ar screens.token_new 97f90edd337b ce041c120157
 ar screens.token_once 6f57e2cf60f5 82ffd7780e14
 ar screens.token_revoke 87e6d00bbf53 9a30dc2a96b8
-ar screens.tokens 71ef74d05e87 8f5592714dea
 ar screens.tokens_intro 1c6d96696955 7a964411b834
 ar site.description 4678adbf73e2 a2d6a92e0dc9
 ar site.title a53f68bc82b2 7fda41ea6c0d
@@ -291,6 +294,7 @@ de screens.account 7e1b0d5641f2 df8525011f61
 de screens.account_leave 21d5294717e2 85fc0961014a
 de screens.account_leave_confirm 0c3d8950a137 00796fc4bdac
 de screens.account_leave_intro 2b674e5b4b46 1cbca3868fcf
+de screens.add_device ac53f92f9475 f8ad56a1d659
 de screens.admin c1c224b03cd9 2456bb8ed72f
 de screens.admin_answers 677fe21b65f4 95b065ec0a7a
 de screens.admin_bindings 7697ab84cd81 dd04078a2d55
@@ -349,8 +353,8 @@ de screens.admin_without_mail 149f3b989e75 60bd4185af46
 de screens.admin_without_queue 692259c297bc c30173ade0da
 de screens.admin_writes 5e2c00a2b719 7ca3633b452d
 de screens.also_in 5d73b6d757bd fc700d9aa96c
-de screens.close 7d9eb7acb13e b808f6e97075
-de screens.device 0d557cdf264a e7599fa60500
+de screens.api_tokens fa884c0e7a4a d1c44881b4a5
+de screens.developer 3fb7b39416f1 bc16e4284311
 de screens.device_add f2cb6251af05 40ecac8d1ccd
 de screens.device_add_button c93a44d19935 ed2fb778488e
 de screens.device_add_intro e792321124f7 4b2784f5b752
@@ -389,10 +393,12 @@ de screens.menu 99af6606ff9d a314bd0b56a3
 de screens.name 2b7f6a84de91 3ab2eacdba90
 de screens.name_hint 2f69a20f383c 0efa1298efb8
 de screens.no_thanks 49780701dc2d 98fb8c35dc94
+de screens.not_set 4895f73177ab 83fe3439a399
 de screens.passkey 105d9e5e96c6 e1c8100512f7
 de screens.passkey_remove_confirm aa092207d312 bb00e08538f4
 de screens.passkey_unknown a8300476e877 49291d6d7257
 de screens.passkey_used 830ec7f812f9 6a5baed4601e
+de screens.passkeys c87ccdb428e6 c87ccdb428e6
 de screens.people 7db20897053b cf996a8dbe36
 de screens.people_intro 5feb6f4e2d85 c7a592d41fd6
 de screens.person_device 198aa7ac67c1 728b41735005
@@ -403,13 +409,14 @@ de screens.recover_ask 8b0ca4c7afea ce173919aa47
 de screens.recover_intro c8cb40f4647c e0a24160e0ae
 de screens.recover_send 672b79a7ff20 eb72a5e50ce9
 de screens.recover_sent 0531d420120d 103d18253f61
-de screens.recovery 813113087c3a 6977bf844b1d
 de screens.recovery_add 1258f68732e5 aaa629c8fd41
+de screens.recovery_email 35e41faf666a b87148077979
 de screens.recovery_intro f0041a741b2c 300de1f460b5
 de screens.recovery_pending 8cb9b7bc264b 65285d7d4913
 de screens.recovery_wait 529cd0a765a2 f8d80e7391fd
 de screens.remove c3812fc4acb8 3828375a2d45
 de screens.role 14736a2eb9f4 0038a9cf8661
+de screens.security 67c8b6750b97 db8e1598905e
 de screens.sign_in bfd402b2f6f3 a329a32263a4
 de screens.sign_in_failed d38eba7d0144 6632d80bc657
 de screens.sign_in_passkey b09700bcd532 957b9ec91761
@@ -423,7 +430,6 @@ de screens.token_name 1ad944c4c5dd fc479e9b08d9
 de screens.token_new 97f90edd337b c37e2ff58cd8
 de screens.token_once 6f57e2cf60f5 a38a19e388f9
 de screens.token_revoke 87e6d00bbf53 d1a9bdb8adc5
-de screens.tokens 71ef74d05e87 ff0df073477b
 de screens.tokens_intro 1c6d96696955 a918f0304511
 de site.description 4678adbf73e2 770309db6d44
 de site.title a53f68bc82b2 b6d1b994b50b
@@ -431,9 +437,9 @@ file pages/screens/admin.gsx af4cd4e9b30c
 file pages/screens/docs.gsx cc5c1152e50d
 file pages/screens/language-list.gsx 74bcfb8c2a0c
 file pages/screens/language-offer.gsx b30e502b5b24
-file pages/screens/layout.gsx 4795f35ae41d
+file pages/screens/layout.gsx caecd6065dcb
 file pages/screens/preferences.gsx e966a5ffd3ce
-file pages/screens/sign-in.gsx a20c270b545b
+file pages/screens/sign-in.gsx d56a4601df3f
 file pages/screens/theme-picker.gsx b4f5aab0bf1e
 file pages/screens/theme-toggle.gsx 87729672375c
 file pages/screens/theme.gsx f7410c1c2396
@@ -446,6 +452,7 @@ file text:screens.account 7e1b0d5641f2
 file text:screens.account_leave 21d5294717e2
 file text:screens.account_leave_confirm 0c3d8950a137
 file text:screens.account_leave_intro 2b674e5b4b46
+file text:screens.add_device ac53f92f9475
 file text:screens.admin c1c224b03cd9
 file text:screens.admin_answers 677fe21b65f4
 file text:screens.admin_bindings 7697ab84cd81
@@ -504,7 +511,9 @@ file text:screens.admin_without_mail 149f3b989e75
 file text:screens.admin_without_queue 692259c297bc
 file text:screens.admin_writes 5e2c00a2b719
 file text:screens.also_in 5d73b6d757bd
+file text:screens.api_tokens fa884c0e7a4a
 file text:screens.close 7d9eb7acb13e
+file text:screens.developer 3fb7b39416f1
 file text:screens.device 0d557cdf264a
 file text:screens.device_add f2cb6251af05
 file text:screens.device_add_button c93a44d19935
@@ -548,10 +557,12 @@ file text:screens.menu 99af6606ff9d
 file text:screens.name 2b7f6a84de91
 file text:screens.name_hint 2f69a20f383c
 file text:screens.no_thanks 49780701dc2d
+file text:screens.not_set 4895f73177ab
 file text:screens.passkey 105d9e5e96c6
 file text:screens.passkey_remove_confirm aa092207d312
 file text:screens.passkey_unknown a8300476e877
 file text:screens.passkey_used 830ec7f812f9
+file text:screens.passkeys c87ccdb428e6
 file text:screens.people 7db20897053b
 file text:screens.people_intro 5feb6f4e2d85
 file text:screens.person_device 198aa7ac67c1
@@ -566,12 +577,14 @@ file text:screens.recover_send 672b79a7ff20
 file text:screens.recover_sent 0531d420120d
 file text:screens.recovery 813113087c3a
 file text:screens.recovery_add 1258f68732e5
+file text:screens.recovery_email 35e41faf666a
 file text:screens.recovery_intro f0041a741b2c
 file text:screens.recovery_pending 8cb9b7bc264b
 file text:screens.recovery_wait 529cd0a765a2
 file text:screens.remove c3812fc4acb8
 file text:screens.role 14736a2eb9f4
 file text:screens.save 1509f561f241
+file text:screens.security 67c8b6750b97
 file text:screens.sign_in bfd402b2f6f3
 file text:screens.sign_in_failed d38eba7d0144
 file text:screens.sign_in_passkey b09700bcd532

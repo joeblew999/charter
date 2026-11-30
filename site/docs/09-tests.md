@@ -102,7 +102,7 @@ A test that only one can answer asks `apptest.Local()`.
 
 The same tests ask the deployed Worker, whose database is real. So a test takes away what it makes:
 
-- **People.** `page.SignUp` deletes the account again when the test is done, on the account page's own form, and with it what the app keeps of that person. A test that signs up by hand calls `page.Leave(path)`.
+- **People.** `page.SignUp` deletes the account again when the test is done, on the account's own page for that, and with it what the app keeps of that person. A test that signs up by hand calls `page.Leave(path)`.
 - **Rows.** A test that writes through the API takes the row away in `t.Cleanup` (the example's `write` helper).
 
 `page.JS(expression)` evaluates in the page, for what a test cannot do as a reader does: the example stands in for the device's share sheet with it, and checks what the Share button hands over.

@@ -31,6 +31,13 @@ func TestFailed(t *testing.T) {
 	if w := ask(Redirect{To: "/bindings"}, true, bg); w.Code != 200 || w.Header().Get("HX-Location") != "/bindings" {
 		t.Errorf("a redirect for htmx: %d %q", w.Code, w.Header().Get("HX-Location"))
 	}
+	// One that takes the page's place: htmx's own JSON form of the header, which it follows with replace.
+	if w := ask(Redirect{To: "/account/", Replace: true}, true, bg); w.Code != 200 || w.Header().Get("HX-Location") != `{"path":"/account/","replace":"true"}` {
+		t.Errorf("a redirect that replaces, for htmx: %d %q", w.Code, w.Header().Get("HX-Location"))
+	}
+	if w := ask(Redirect{To: "/account/", Replace: true}, false, bg); w.Code != 303 || w.Header().Get("Location") != "/account/" {
+		t.Errorf("a redirect that replaces, for a browser: %d %q", w.Code, w.Header().Get("Location"))
+	}
 	if w := ask(errors.New("the database's password is hunter2"), false, bg); w.Code != 500 || !strings.HasPrefix(w.Body.String(), "Something went wrong. Reference: ") || strings.Contains(w.Body.String(), "hunter2") {
 		t.Errorf("a plain error: %d %q", w.Code, w.Body.String())
 	}

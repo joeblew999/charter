@@ -17,6 +17,7 @@ charter is before 1.0: a release may change how an app is written, and says so h
 - **`vite.config.ts` serves charter dev's https** ([the commands](02-commands.md#dev)): its `server` takes `https: env.CHARTER_DEV_CERT ? { cert: readFileSync(env.CHARTER_DEV_CERT), key: readFileSync(env.CHARTER_DEV_KEY) } : undefined`, with `import { readFileSync } from "node:fs"`. `go tool charter check --fix` pins mkcert in the app's `mise.toml`.
 - **In `screens.Around.Settings`, `screens.LanguageSetting` takes the place of `screens.LanguageList`**: in the app the language is the phone's, chosen in its Settings ([languages](08-languages.md#in-the-apps-own-phone-apps)). With the list there, the app shows a browser's way of choosing.
 - **`native/ios/project.yml` needs no exception for plain http** (`NSAppTransportSecurity`): the pages are https.
+- **The account page is a short list, and its parts are pages of their own** ([signing in](14-sign-in.md)): `go tool charter check --fix` brings the screen. A test of yours that named a part of the account page names the page's now: `screens.AccountTokens.Tokens`, `screens.AccountPasskeys.Devices`, `screens.AccountRecovery.Recovery`, each opened at its own page, and deleting the account is the form `#leave` on `screens.AccountDelete`.
 
 ## 0.100
 

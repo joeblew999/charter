@@ -125,8 +125,6 @@ languages = "Languages"
 also_in = "This page is also in {language}."
 # Below intl.also_in, in the same language: a link that turns the offer down and keeps the page in its language.
 no_thanks = "No thanks"
-# A dialog's button that shuts it.
-close = "Close"
 # The button that switches between the light and the dark theme, as screen readers name it.
 theme = "Switch between light and dark"
 # The text gsxui's components write themselves (i18n.T): charter add screen:<name> writes what the app's components use.
@@ -151,9 +149,8 @@ name = "Display name"
 sign_out = "Sign out"
 signed_in_as = "Signed in as {name}"
 sign_in_failed = "That did not work. Try again."
-# The account page: its title, and the tokens someone makes for their programs.
+# The account page: its title; the API tokens page: what a token is, and the tokens someone makes for their programs.
 account = "Account"
-tokens = "Tokens for your programs"
 tokens_intro = "A program sends its token as Authorization: Bearer, and may do what you may."
 token_name = "What it is for"
 token_new = "Make a token"
@@ -229,9 +226,8 @@ docs_next = "Next page"
 theme_pick = "Choose a theme"
 # The button in a header that has the ways to the pages under it, where the window has no room for them.
 menu = "Menu"
-# A device link: its panel on the account page (title, what it is, the line above the link), the page it opens
+# A device link: on the passkeys page (what it is, the line above the link), the page it opens
 # ({name} is whose account it is), and the button on a person's row that makes one for them.
-device = "Another device"
 device_intro = "A passkey stays with the device that made it, or with that maker's devices. To sign in on another (a phone, another computer, another browser), make a link here and open it there: that device makes a passkey of its own. The link works once, within the hour."
 device_once = "Open it on the other device now: it is not shown again."
 device_add = "Add this device to {name}’s account"
@@ -248,7 +244,6 @@ recover_send = "Send me a link"
 recover_sent = "If an account gets back in by that address, a link is on its way. It works once, within the hour."
 email = "Email address"
 email_confirmed = "The address is confirmed: {name} can get back in by it."
-recovery = "A way back in"
 recovery_intro = "With no device left to sign in with, you are sent a link at this address. It is used for nothing else and shown to no one."
 recovery_add = "Send a confirmation"
 recovery_pending = "Open the link sent to {address} to confirm it is yours."
@@ -295,3 +290,11 @@ admin_outcome_failed = "not sent"
 # A passkey the device still offers whose account is gone, or which was taken away from it: the device is told to
 # forget it.
 passkey_unknown = "This passkey has no account here any more: your device forgets it. Create an account, or sign in with another passkey."
+# The account page's list: its sections, and the lines that lead to a page of their own.
+security = "Sign-in and security"
+passkeys = "Passkeys"
+recovery_email = "Recovery email"
+api_tokens = "API tokens"
+developer = "Developer"
+not_set = "Not set"
+add_device = "Add another device"

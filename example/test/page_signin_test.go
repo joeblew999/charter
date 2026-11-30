@@ -43,9 +43,10 @@ func TestSigningInOnThePage(t *testing.T) {
 	page.WaitText(el(pages.Home.List), body)
 
 	page.Open(at(screens.AccountPage{}))
-	page.WaitText("#about", "Ada")
+	page.WaitText("#account-name", "Ada")
+	// Signed out, the account page asks to sign in again, and the header is no one's.
 	page.Click("#sign-out")
-	page.WaitText("#sign-in-to-write", "Sign in")
+	page.WaitText("#sign-in-link", "Sign in")
 	page.SignIn(at(screens.SignInPage{}))
 	page.Open(at(pages.Home{}))
 	page.WaitText("#account-link", "Ada")
@@ -62,7 +63,7 @@ func TestTheAccountPageNeedsSomeoneSignedIn(t *testing.T) {
 	}
 	page.Type("#sign-up-name", "Grace")
 	page.Click(`#sign-up button[type=submit]`)
-	page.WaitText("#about", "Grace")
+	page.WaitText("#account-name", "Grace")
 	page.Leave(at(screens.SignInPage{}))
 	if path := page.Path(); path != at(screens.AccountPage{}) {
 		t.Errorf("after signing in, at %s", path)
@@ -96,20 +97,20 @@ func TestThePageAndTheAPIAgreeOnWhoMayWrite(t *testing.T) {
 	if err := create(); err == nil || !strings.Contains(err.Error(), "401") {
 		t.Errorf("nobody calling createNote: %v, want 401", err)
 	}
-	// Someone signed in: a token of theirs, made on the account page.
+	// Someone signed in: a token of theirs, made on the account's API tokens page.
 	page := apptest.Browser(t)
 	page.SignUp(at(screens.SignInPage{}), "Lin")
-	page.Open(at(screens.AccountPage{}))
-	page.Type(el(screens.AccountPage.Tokens)+` input[name=name]`, "a test")
-	page.Click(el(screens.AccountPage.Tokens) + ` button[type=submit]`)
+	page.Open(at(screens.AccountTokens{}))
+	page.Type(el(screens.AccountTokens.Tokens)+` input[name=name]`, "a test")
+	page.Click(el(screens.AccountTokens.Tokens) + ` button[type=submit]`)
 	page.WaitText("#token-made", "ch_")
 	token := strings.TrimSpace(page.Text("#token-made"))
 	if err := create(option.WithToken(token)); err != nil {
-		t.Errorf("createNote with a token made on the account page: %v", err)
+		t.Errorf("createNote with a token made on the API tokens page: %v", err)
 	}
 	// Revoked, it is nobody's.
-	page.Click(el(screens.AccountPage.Tokens) + ` li button`)
-	page.WaitText(el(screens.AccountPage.Tokens), "Tokens")
+	page.Click(el(screens.AccountTokens.Tokens) + ` li button`)
+	page.WaitText(el(screens.AccountTokens.Tokens), "Make a token")
 	for start := time.Now(); ; time.Sleep(200 * time.Millisecond) {
 		if err := create(option.WithToken(token)); err != nil && strings.Contains(err.Error(), "401") {
 			break
@@ -141,8 +142,9 @@ func TestRolesDecideWhoMayRemoveANote(t *testing.T) {
 	mo.SignUp(at(screens.SignInPage{}), name)
 	mo.Open(at(screens.AccountPage{}))
 	mo.WaitText("#role", "member")
-	mo.Type(el(screens.AccountPage.Tokens)+` input[name=name]`, "Mo's program")
-	mo.Click(el(screens.AccountPage.Tokens) + ` button[type=submit]`)
+	mo.Open(at(screens.AccountTokens{}))
+	mo.Type(el(screens.AccountTokens.Tokens)+` input[name=name]`, "Mo's program")
+	mo.Click(el(screens.AccountTokens.Tokens) + ` button[type=submit]`)
 	mo.WaitText("#token-made", "ch_")
 	program := sdk(t, option.WithToken(strings.TrimSpace(mo.Text("#token-made"))))
 
@@ -293,8 +295,7 @@ func TestAnAccountIsDeletedWithWhatItWrote(t *testing.T) {
 	page.Click(el(pages.Home.Form) + ` button[type=submit]`)
 	page.WaitText(el(pages.Home.List), body)
 
-	page.Open(at(screens.AccountPage{}))
-	page.Click(`#leave [aria-haspopup=dialog]`)
+	page.Open(at(screens.AccountDelete{}))
 	page.Click(`#leave button[type=submit]`)
 	page.WaitText("#sign-in-link", "Sign in")
 	if strings.Contains(apptest.Get(t, at(pages.Home{})), body) {
@@ -308,8 +309,7 @@ func TestAPasskeyWhoseAccountIsGoneIsSaidSo(t *testing.T) {
 	t.Parallel()
 	page := apptest.Browser(t)
 	page.SignUp(at(screens.SignInPage{}), "Gone")
-	page.Open(at(screens.AccountPage{}))
-	page.Click(`#leave [aria-haspopup=dialog]`)
+	page.Open(at(screens.AccountDelete{}))
 	page.Click(`#leave button[type=submit]`)
 	page.WaitText("#sign-in-link", "Sign in")
 
@@ -425,12 +425,12 @@ func TestAnAccountComesToAnotherDevice(t *testing.T) {
 	t.Parallel()
 	first := apptest.Browser(t)
 	first.SignUp(at(screens.SignInPage{}), "Two devices")
-	first.Open(at(screens.AccountPage{}))
-	first.Click(el(screens.AccountPage.Devices) + ` button[type=submit]`)
+	first.Open(at(screens.AccountPasskeys{}))
+	first.Click(el(screens.AccountPasskeys.Devices) + ` button[type=submit]`)
 	first.WaitText("#device-link", "/__charter/invite?code=")
 	link := regexp.MustCompile(`/__charter/invite\?code=([A-Za-z0-9_-]+)`).FindStringSubmatch(first.Text("#device-link"))
 	if link == nil {
-		t.Fatalf("the account page shows no link: %q", first.Text("#device-link"))
+		t.Fatalf("the passkeys page shows no link: %q", first.Text("#device-link"))
 	}
 	// Another browser, with an authenticator of its own: it has never been here.
 	second := apptest.Browser(t)
@@ -501,19 +501,22 @@ func TestAnAddressGetsSomeoneBackIn(t *testing.T) {
 	address := fmt.Sprintf("no-phone-%d@example.com", time.Now().UnixNano())
 	first := apptest.Browser(t)
 	first.SignUp(at(screens.SignInPage{}), name)
-	first.Open(at(screens.AccountPage{}))
-	first.Type(el(screens.AccountPage.Recovery)+` input[name=email]`, address)
-	first.Click(el(screens.AccountPage.Recovery) + ` button[type=submit]`)
+	first.Open(at(screens.AccountRecovery{}))
+	first.Type(el(screens.AccountRecovery.Recovery)+` input[name=email]`, address)
+	first.Click(el(screens.AccountRecovery.Recovery) + ` button[type=submit]`)
 	first.WaitText("#recovery-pending", address)
 	confirm := apptest.Mailed(t, address, time.Time{})
-	first.Open(at(screens.AccountPage{}))
-	if strings.Contains(first.Text(el(screens.AccountPage.Recovery)), address) {
+	first.Open(at(screens.AccountRecovery{}))
+	if strings.Contains(first.Text(el(screens.AccountRecovery.Recovery)), address) {
 		t.Error("an address is kept before its mailbox answered")
 	}
 	first.Open(confirm)
 	first.WaitText("#email-confirmed", name)
-	first.Open(at(screens.AccountPage{}))
+	first.Open(at(screens.AccountRecovery{}))
 	first.WaitText("#recovery-email", address)
+	// The account page's line says it.
+	first.Open(at(screens.AccountPage{}))
+	first.WaitText("#account-recovery", address)
 
 	// What it was sent is a page of the app, drawn by the app's browser: every style on the element it is of, and
 	// nothing a mail program drops.
@@ -563,7 +566,7 @@ func TestAnAddressGetsSomeoneBackIn(t *testing.T) {
 
 	// Two passkeys now, each named by the browser that made it; the one on the device that is gone is taken away,
 	// and the last one stays.
-	second.Open(at(screens.AccountPage{}))
+	second.Open(at(screens.AccountPasskeys{}))
 	second.WaitText("#passkeys", "Chrome")
 	if n := second.JS(`String(document.querySelectorAll("#passkeys [data-remove]").length)`); n != "2" {
 		t.Fatalf("the account lists %s passkeys that can be taken away, want 2", n)
