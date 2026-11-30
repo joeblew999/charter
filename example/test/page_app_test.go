@@ -30,6 +30,10 @@ func TestInThePhoneAppTheBarsAreTheApps(t *testing.T) {
 	if seen(app, "[data-layout-header]") || seen(app, "[data-layout-footer]") {
 		t.Error("the page in the app shows the header or the footer under the app's own bars")
 	}
+	// The app drives the pages through Turbo's contract, which charter/native gives htmx's boost.
+	if got := app.JS(`typeof window.Turbo?.registerAdapter`); got != "function" {
+		t.Errorf("the page in the app has no window.Turbo for Hotwire Native: %s", got)
+	}
 	signIn := at(screens.SignInPage{})
 	app.Open(signIn)
 	if !seen(app, settings) {
@@ -45,5 +49,8 @@ func TestInThePhoneAppTheBarsAreTheApps(t *testing.T) {
 	web.Open(signIn)
 	if !seen(web, "[data-layout-header]") || seen(web, settings) {
 		t.Error("in a browser the sign-in page has no header, or shows what is only the app's")
+	}
+	if got := web.JS(`typeof window.Turbo`); got != "undefined" {
+		t.Errorf("in a browser the page has window.Turbo (%s): charter/native is for the app only", got)
 	}
 }

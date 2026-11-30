@@ -90,6 +90,8 @@ var tasks = []task{
 	{"load", "the Worker's pages asked many at once for a few seconds, with readers' streams held open: how many it answers a second, how fast, and whether Cloudflare ended any. Before a release, never part of a deploy: charter run load --deployed (-at 20 -for 10s -streams 10; an environment first)", loadTask},
 	{"cold", "what a reader waits where no instance of the deployed Worker is running yet: one page asked from many places in the world, twice, through Globalping, with the Worker saying which answers were a first hit. After a change to what the Worker loads or does as it starts, never part of a deploy: charter run cold (-from 30 -path /; -in DE,US for one probe in each of a few countries; -everywhere for one probe in every country, the map of which data centre each reaches; an environment first)", coldTask},
 	{"bench", "how long the Worker takes to answer, on wrangler dev: charter run bench /  /api/hello  (-n requests each)", bench},
+	// The app's own phone apps (native/).
+	{"app:ios", "the app's iOS app (native/ios: Hotwire Native around the same pages), built by this Mac's Xcode and started in a simulator on the running charter dev: charter run app:ios (--deployed for the deployed Worker)", appIOS},
 }
 
 // Run runs charter run <task> [args]: a built-in task, or one of charter.toml's [run.tasks]. Alone, it lists them.

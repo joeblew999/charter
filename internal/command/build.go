@@ -15,6 +15,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	nativejs "github.com/joeblew999/charter/internal/native/js"
 )
 
 const library = "github.com/joeblew999/charter"
@@ -104,6 +106,13 @@ func generate(p *project.Project) error {
 		intl.Main([]string{"gen"})
 		if exists(filepath.Join(p.Root, "web")) {
 			intl.Main([]string{"assets", "-browser", filepath.Join(".charter", "intl", "browser")})
+		}
+	}
+	// The pages' half of the app's own phone apps (native/): charter/native, which web/main.js imports. Written for
+	// every app with pages, since it does nothing in a browser: an app without phone apps imports it all the same.
+	if exists(filepath.Join(p.Root, "web")) {
+		if err := writeNative(p); err != nil {
+			return err
 		}
 	}
 	if hasGSX(p) {
@@ -358,4 +367,17 @@ func wasmSize(p *project.Project) int64 {
 		return 0
 	}
 	return info.Size()
+}
+
+// writeNative writes charter/native (.charter/native/native.mjs): htmx's boost as Hotwire Native's window.Turbo.
+func writeNative(p *project.Project) error {
+	dir := filepath.Join(p.Root, ".charter", "native")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	b, err := nativejs.FS.ReadFile("native.mjs")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(dir, "native.mjs"), b, 0o644)
 }

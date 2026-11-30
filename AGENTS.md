@@ -5,7 +5,7 @@ How the repo works: the docs, which are `site/docs/*.md`, served by `site/` at h
 - **One way.** Cloudflare only (wrangler dev locally, Cloudflare remotely), gsx and structpages only, one example.
   Before adding an option, a setting or a second way to do something, don't: make the one way better.
 - **Conventions, not settings.** charter finds an app's parts by where they are (`pages/`, `api/`, `db/`,
-  `locales/`, `test/`). `charter.toml` holds only what a folder cannot say.
+  `locales/`, `test/`, `native/`). `charter.toml` holds only what a folder cannot say.
 - **Nothing runs off Cloudflare.** No native server, no stand-in for a binding. Library packages still compile for
   the machine they are written on (an `other.go` whose calls answer `cloud.ErrNotCloudflare`), so editors, `go vet`
   and the program that writes an API's specs need no setup. Plain logic is tested with `go test`; anything that
@@ -177,5 +177,6 @@ How the repo works: the docs, which are `site/docs/*.md`, served by `site/` at h
   `go tool charter test --deployed` after a deploy. Work is on `main`. CI is one Linux job per push.
 - **Needs the owner's OK:** anything on another owner's repository.
 - JavaScript only in `app/worker/` (the glue that runs Go, the hub's Durable Object, the Worker in front), `internal/intlkit/js`,
+  `internal/native/js` (htmx's boost as Hotwire Native's `window.Turbo`, for an app's own phone apps),
   `internal/themes/js` (what connects gsxui's own theme editor to an app, and nothing that chooses or resolves a
   theme: that is gsxui's) and the apps' `web/`. Keep it logic-free.

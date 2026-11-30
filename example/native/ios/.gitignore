@@ -1,0 +1,3 @@
+# Written by XcodeGen from project.yml (charter run app:ios).
+*.xcodeproj
+App/Info.plist

@@ -7,6 +7,8 @@ import "htmx.org/dist/ext/hx-sse.js";
 import "htmx.org/dist/ext/hx-preload.js";
 // The browser's half of the languages: charter build writes it (vite.config.ts says where "charter/intl" is).
 import "charter/intl";
+// In the app's own phone app (Hotwire Native), htmx's boost as its window.Turbo; in a browser, nothing.
+import "charter/native";
 // gsxui's behaviours and its CSS (Tailwind).
 import "./gsxui/index.js";
 import "./gsxui/index.css";

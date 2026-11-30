@@ -13,6 +13,7 @@ fnox.toml      the deployed Worker's secrets: their names and who keeps them, ne
 docs/          the app's docs, as Markdown
 locales/       <language>.toml: the languages are the files here
 web/  public/  what the browser loads
+native/ios/    the app's iOS app: Hotwire Native around the same pages
 ui/            gsxui's components
 test/          tests of the pages and of the API
 sdk/go/        the app's own Go client

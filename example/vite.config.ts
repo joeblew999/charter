@@ -30,7 +30,13 @@ export default defineConfig(({ command, mode }) => {
   return {
     clearScreen: false,
     // What charter build writes for the browser and nobody edits is in .charter/, with everything else it builds.
-    resolve: { alias: { "charter/intl": new URL(".charter/intl/browser/intl-browser.mjs", import.meta.url).pathname } },
+    resolve: {
+      alias: {
+        "charter/intl": new URL(".charter/intl/browser/intl-browser.mjs", import.meta.url).pathname,
+        // The pages' half of the app's own phone apps (native/): what charter build writes for them.
+        "charter/native": new URL(".charter/native/native.mjs", import.meta.url).pathname,
+      },
+    },
     // Dev serves all Vite assets under /__vite/ (matches gsxhq/vite DevBase);
     // prod uses the default base ("/"): hashed assets are /assets/…, which
     // Workers Static Assets serve from dist (wrangler.jsonc).

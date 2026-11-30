@@ -16,5 +16,13 @@
     "structpages",
     "htmx"
   ],
-  "skills": "./"
+  "skills": "./",
+  "mcpServers": {
+    "xcode": {
+      "command": "xcrun",
+      "args": [
+        "mcpbridge"
+      ]
+    }
+  }
 }

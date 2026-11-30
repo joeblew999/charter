@@ -10,6 +10,14 @@ What you wrote does not, when a release changes how something is written. This p
 
 charter is before 1.0: a release may change how an app is written, and says so here. This page starts at 0.63; it does not cover what changed before that.
 
+## 0.97
+
+Nothing of yours has to change. An app that wants an iOS app of its own takes the example's `native/ios`, and the line that imports `charter/native` in `web/main.js`, with its alias in `vite.config.ts`.
+
+- **The app on phones** ([the app on phones](18-phone-apps.md)): `go tool charter run app:ios` builds the app's iOS app (`native/ios`, Hotwire Native around the same pages) with the Mac's Xcode and starts it in a simulator on the running `charter dev`. `charter/native` is htmx's boost as Hotwire Native's `window.Turbo`.
+- **mise pins XcodeGen** on a Mac (`mise install`), which writes the app's Xcode project from `native/ios/project.yml`.
+- **charter's Claude Code plugin declares Xcode's own MCP tools** (`xcrun mcpbridge`), with which an agent sees the simulator and presses its buttons.
+
 ## 0.96
 
 An app with a route that has `Props` and no `Page` (a fragment: part of a page with an address of its own) moves it into its page; the app stops at its first start and names the route.
