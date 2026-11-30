@@ -125,6 +125,7 @@ type App struct {
 	err       error
 	pages     []string        // the sitemap: the pages without parameters search engines may index, each a path without a language
 	fullLoads []string        // the pages that must be a page load (FullLoad), each a path without a language
+	sheets    []string        // the pages the phone apps show as a sheet (Sheet), each a path without a language
 	routes    map[string]bool // the tree's pages, by the pattern the mux has them under: whether search engines may index them
 	shared    map[string]bool // those of them that are the same for every reader (shared.go)
 	site      intl.Site
@@ -446,6 +447,9 @@ func (a *App) Options(collect bool) []structpages.Option {
 			}
 			if isPage && fullLoad(pn) {
 				a.fullLoads = append(a.fullLoads, strings.TrimSuffix(pn.FullRoute(), "{$}"))
+			}
+			if isPage && sheet(pn) {
+				a.sheets = append(a.sheets, strings.TrimSuffix(pn.FullRoute(), "{$}"))
 			}
 			if isPage && (pn.Method == "" || pn.Method == http.MethodGet) {
 				// The route as the mux knows it, and whether search engines may index what it serves.

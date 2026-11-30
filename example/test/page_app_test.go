@@ -140,4 +140,18 @@ func TestTheAppsAskTheWorkerForTheirTabs(t *testing.T) {
 	if !modal {
 		t.Errorf("the theme editor, a page that must be a page load, is not a modal: %+v", en.Rules)
 	}
+	// A page is one screen whatever its query says, so a tab's address with its language is the page it lands on.
+	if len(en.Rules) == 0 || en.Rules[0].Properties["query_string_presentation"] != "replace" {
+		t.Errorf("a page and its query are two screens in the apps: %+v", en.Rules)
+	}
+	// Signing in is a sheet over the screen it was opened from.
+	sheet := false
+	for _, r := range en.Rules {
+		if slices.Contains(r.Patterns, at(screens.SignInPage{})+"$") && r.Properties["context"] == "modal" {
+			sheet = true
+		}
+	}
+	if !sheet {
+		t.Errorf("signing in is not a sheet in the apps: %+v", en.Rules)
+	}
 }

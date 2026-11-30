@@ -62,6 +62,10 @@ type SignInView struct {
 // Noindex keeps the page out of the sitemap and of search engines: it is a door, not something to find.
 func (SignInPage) Noindex() bool { return true }
 
+// Sheet makes signing in, in the app's own phone app, a sheet over the screen it was opened from, as a phone's own
+// apps have it: signed in, it closes and that screen is the one signed in. As a tab's first page it is the page.
+func (SignInPage) Sheet() bool { return true }
+
 func (SignInPage) Props(r *http.Request, caller api.Caller, auth *api.Auth) (SignInView, error) {
 	v := SignInView{Caller: caller, Return: intl.SafeReturn(r.URL.Query().Get("return")), Mails: app.Mails(r)}
 	if code := r.URL.Query().Get("invite"); code != "" {

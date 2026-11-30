@@ -42,6 +42,14 @@ func fullLoad(pn *structpages.PageNode) bool {
 	return ok && own.FullLoad()
 }
 
+// sheet is whether a page says it is a sheet in the app's own phone app (Sheet() bool): shown over the screen it was
+// opened from, and closed when it leads somewhere else, as a phone's own apps show signing in. In a browser it is a
+// page like any other.
+func sheet(pn *structpages.PageNode) bool {
+	own, ok := pn.Value.Interface().(interface{ Sheet() bool })
+	return ok && own.Sheet()
+}
+
 type want int
 
 const (

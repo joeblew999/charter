@@ -439,7 +439,7 @@ file pages/screens/language-list.gsx 74bcfb8c2a0c
 file pages/screens/language-offer.gsx b30e502b5b24
 file pages/screens/layout.gsx caecd6065dcb
 file pages/screens/preferences.gsx e966a5ffd3ce
-file pages/screens/sign-in.gsx d56a4601df3f
+file pages/screens/sign-in.gsx ee094b48f280
 file pages/screens/theme-picker.gsx b4f5aab0bf1e
 file pages/screens/theme-toggle.gsx 87729672375c
 file pages/screens/theme.gsx f7410c1c2396

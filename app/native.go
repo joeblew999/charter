@@ -124,9 +124,17 @@ func (a *App) nativeConfig(w http.ResponseWriter, r *http.Request) (ok bool) {
 	for _, l := range intl.Shipped() {
 		languages = append(languages, map[string]string{"id": l.ID(), "url": intl.Prefix(l) + "/"})
 	}
-	rules := []map[string]any{{"patterns": []string{".*"}, "properties": map[string]any{"context": "default", "pull_to_refresh_enabled": true}}}
+	// A page is one screen whatever its query says (Hotwire Native's query_string_presentation): a tab's address
+	// with its language, and the page it lands on, are the same screen, so arriving at it again (from the sign-in
+	// sheet) takes its place rather than stacking a second one on it.
+	rules := []map[string]any{{"patterns": []string{".*"}, "properties": map[string]any{"context": "default", "pull_to_refresh_enabled": true, "query_string_presentation": "replace"}}}
 	for _, path := range a.fullLoads {
 		// A page that must be a page load opens on its own, as a modal: a document of its own, loaded.
+		rules = append(rules, map[string]any{"patterns": []string{regexp.QuoteMeta(path) + "$"}, "properties": map[string]any{"context": "modal", "pull_to_refresh_enabled": false}})
+	}
+	for _, path := range a.sheets {
+		// A sheet (signing in) slides up over the screen it was opened from, and where it leads afterwards (in place
+		// of itself) closes it and goes there in that screen's place: nothing stale is left under it.
 		rules = append(rules, map[string]any{"patterns": []string{regexp.QuoteMeta(path) + "$"}, "properties": map[string]any{"context": "modal", "pull_to_refresh_enabled": false}})
 	}
 	b, err := json.Marshal(map[string]any{"settings": map[string]any{"tabs": tabs, "languages": languages}, "rules": rules})
