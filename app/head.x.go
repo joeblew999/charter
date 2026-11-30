@@ -135,8 +135,12 @@ func _gsxrenderstyled(ctx _gsxctx.Context, _gsxgw *_gsxrt.Writer, dev bool) erro
 // Native's own attribute, <html data-bridge-platform="ios"> or "android", before it paints: the layout leaves out its
 // header and its footer there, where the app has its own bars, and Hotwire Native's bridge reads it too. The
 // browser says it, not the Worker: a page every reader is given the same stays one page.
+//
+// On iOS the page's text is then the phone's own size for reading (Dynamic Type: 17pt, or what the reader chose in
+// their settings), as the app's own bars and every other app are, where a browser's is 16px: every size of a page
+// is in rem, so it all follows.
 
-//line head.gsx:86:1
+//line head.gsx:90:1
 func native() _gsxrt.Node {
 	return _gsxrt.Func(func(ctx _gsxctx.Context, _gsxw _gsxio.Writer) error {
 		_gsxgw := _gsxrt.W(_gsxw)
@@ -148,14 +152,14 @@ func _gsxrendernative(ctx _gsxctx.Context, _gsxgw *_gsxrt.Writer) error {
 	if _gsxerr := _gsxgw.Err(); _gsxerr != nil {
 		return _gsxerr
 	}
-//line head.gsx:87:2
+//line head.gsx:91:2
 	_gsxgw.S("<script")
 	_gsxgw.Nonce(ctx)
-	_gsxgw.S(">\n(function () {\n\tvar app = /Hotwire Native (iOS|Android);/.exec(navigator.userAgent);\n\tif (app) document.documentElement.dataset.bridgePlatform = app[1].toLowerCase();\n})();\n</script>")
+	_gsxgw.S(">\n(function () {\n\tvar app = /Hotwire Native (iOS|Android);/.exec(navigator.userAgent);\n\tif (!app) return;\n\tvar root = document.documentElement;\n\troot.dataset.bridgePlatform = app[1].toLowerCase();\n\tif (app[1] === \"iOS\") root.style.cssText = \"font: -apple-system-body; line-height: 1.5\";\n})();\n</script>")
 	return _gsxgw.Err()
 }
 
-//line head.gsx:95:1
+//line head.gsx:102:1
 // theme is the light or dark of the app's theme (the class dark on <html>), as gsxui's own site does it, and the
 // theme a reader chose in gsxui's theme editor (the theme screen), which the browser keeps as that theme's CSS. It
 // runs before the first paint, so a page never shows in the wrong one: light or dark as the reader chose, else as
@@ -163,7 +167,7 @@ func _gsxrendernative(ctx _gsxctx.Context, _gsxgw *_gsxrt.Writer) error {
 // data-theme-toggle switches light and dark: the theme-toggle screen is one. The two are apart: a theme has its
 // light and its dark.
 
-//line head.gsx:101:1
+//line head.gsx:108:1
 func theme() _gsxrt.Node {
 	return _gsxrt.Func(func(ctx _gsxctx.Context, _gsxw _gsxio.Writer) error {
 		_gsxgw := _gsxrt.W(_gsxw)
@@ -175,7 +179,7 @@ func _gsxrendertheme(ctx _gsxctx.Context, _gsxgw *_gsxrt.Writer) error {
 	if _gsxerr := _gsxgw.Err(); _gsxerr != nil {
 		return _gsxerr
 	}
-//line head.gsx:102:2
+//line head.gsx:109:2
 	_gsxgw.S("<script")
 	_gsxgw.Nonce(ctx)
 	_gsxgw.S(">\n(function () {\n\tvar root = document.documentElement;\n\t// A reader's theme is gsxui's own CSS for it (:root and .dark), said of <html> so that it comes before the\n\t// app's own wherever the two are in the page.\n\tvar chosenTheme = function () {\n\t\tvar css = null;\n\t\ttry { css = localStorage.getItem(\"gsxui-preset-css\"); } catch (e) {}\n\t\tvar style = document.getElementById(\"gsxui-preset\");\n\t\tif (!css) {\n\t\t\tif (style) style.remove();\n\t\t\treturn;\n\t\t}\n\t\tif (!style) {\n\t\t\tstyle = document.createElement(\"style\");\n\t\t\tstyle.id = \"gsxui-preset\";\n\t\t\tdocument.head.appendChild(style);\n\t\t}\n\t\tstyle.textContent = css.replace(/:root/g, \"html:root\").replace(/\\.dark/g, \"html.dark\");\n\t};\n\ttry {\n\t\t// In the app's own phone app (native), light or dark is the phone's, as every app's is, and follows it\n\t\t// as it changes: the app's own bars are drawn in it, and a page of another would be unreadable under\n\t\t// them. A reader's choice is a browser's.\n\t\tvar app = Boolean(root.dataset.bridgePlatform);\n\t\tvar chosen = app ? null : localStorage.getItem(\"theme\");\n\t\tvar phone = matchMedia(\"(prefers-color-scheme: dark)\");\n\t\t// A page drawn as a document (a PDF, a message: app.Document) is light, whatever the machine that\n\t\t// draws it prefers: paper is white, and a mail program's window is its reader's to colour.\n\t\tif (!root.dataset.document && (chosen === \"dark\" || (!chosen && phone.matches))) root.classList.add(\"dark\");\n\t\tif (app) phone.addEventListener(\"change\", function () { root.classList.toggle(\"dark\", phone.matches); });\n\t} catch (e) {}\n\tchosenTheme();\n\tdocument.addEventListener(\"charter:preset\", chosenTheme);\n\tdocument.addEventListener(\"click\", function (event) {\n\t\tif (!event.target.closest || !event.target.closest(\"[data-theme-toggle]\")) return;\n\t\tvar dark = root.classList.toggle(\"dark\");\n\t\ttry { localStorage.setItem(\"theme\", dark ? \"dark\" : \"light\"); } catch (e) {}\n\t});\n})();\n</script>")

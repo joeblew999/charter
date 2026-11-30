@@ -426,15 +426,15 @@ de screens.tokens_intro 1c6d96696955 a918f0304511
 de site.description 4678adbf73e2 770309db6d44
 de site.title a53f68bc82b2 b6d1b994b50b
 file pages/screens/admin.gsx af4cd4e9b30c
-file pages/screens/docs.gsx f9978dcbc694
+file pages/screens/docs.gsx cc5c1152e50d
 file pages/screens/language-list.gsx ce47df07b55f
 file pages/screens/language-offer.gsx 21b65398be1f
-file pages/screens/layout.gsx 8192e85fd0d7
+file pages/screens/layout.gsx 4795f35ae41d
 file pages/screens/preferences.gsx e966a5ffd3ce
 file pages/screens/sign-in.gsx 1415737fa2ab
 file pages/screens/theme-picker.gsx b4f5aab0bf1e
 file pages/screens/theme-toggle.gsx 87729672375c
-file pages/screens/theme.gsx bf9986ea9468
+file pages/screens/theme.gsx f7410c1c2396
 file text:gsxui.breadcrumb d6dc6b5ebe19
 file text:gsxui.displays_the_mobile_sidebar 2a174a65adee
 file text:gsxui.more d47d7cb0e4f8

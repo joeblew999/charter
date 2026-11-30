@@ -13,7 +13,7 @@ The same pages in an iOS app of the app's own, with [Hotwire Native](https://nat
 **Checked before the app runs:**
 - **That this Mac has Xcode**, by `check`, for an app with `native/ios`.
 - **The app's Swift**, by Xcode as it builds, and by CI on macOS whenever something the app is made of changes and for every release, so it builds for everyone without a Mac.
-- **What the pages do in the app**, by `test`, in a browser that says it is the app: no header, the settings on the account page, and `window.Turbo` there and not in a browser.
+- **What the pages do in the app**, by `test`, in a browser that says it is the app: no header, the page's heading as its title for the app's bar, the docs' pages listed on their front page, the settings on the account page, and `window.Turbo` there and not in a browser.
 
 **Not checked until it runs:** how each screen is shown (pushed, or as a modal) and how the app moves between them. That is seen in the simulator. Apple builds iOS on a Mac only.
 
@@ -50,7 +50,11 @@ Its own script expects Turbo, and a charter app's pages have htmx. So `web/main.
 import "charter/native";
 ```
 
-Inside the app, a page marks itself (`data-bridge-platform`), and the layout leaves out the header and the footer: the app's bars take their place ([screens and themes](13-screens-and-themes.md)). Light or dark is the phone's there, and follows it as it changes, so a page is never dark under the app's light bars; the switch between them is a browser's.
+## What the app shows, and what the pages do
+
+Each side does what it is good at. The app has what a phone's own apps have: the bar with the page's title and the way back, the tabs, the swipe back, and how a screen is shown (pushed, or as a modal). The pages have what is in them, laid out for a phone.
+
+Inside the app, a page marks itself (`data-bridge-platform`), and the layout leaves out the header and the footer: the app's bars take their place. The page's heading is the title in the app's bar, and the page leaves it out. Its sections have no cards around them and its lists are grouped, as a phone's own screens are, and its text is the size the reader chose for their phone. The docs' tab opens on the list of their pages. All of it is the layout screen's own parts, so a page says nothing of it ([screens and themes](13-screens-and-themes.md)). Light or dark is the phone's there, and follows it as it changes, so a page is never dark under the app's light bars; the switch between them is a browser's.
 
 ## Web and phone together
 
@@ -71,3 +75,4 @@ An agent working on a charter app on a Mac sees the simulator and presses its bu
 
 - **Android:** the same, built in a container through Kiri.
 - **Signing in inside the app:** passkeys need the app signed with a real Apple team (`DEVELOPMENT_TEAM`), and a phone or a simulator that has it.
+- **The admin's pages and the docs' search inside the app:** both are reached from the header, which the app leaves out.

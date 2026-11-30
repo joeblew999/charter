@@ -33,6 +33,9 @@ const (
 	ListClass    = "list-disc space-y-2 ps-6"
 	OrderedClass = "list-decimal space-y-2 ps-6"
 	HeadingClass = "scroll-mt-20"
+	// A page's title: in the app's own phone app, its bar is the title (charter/native gives it the page's), so
+	// the page leaves its own out, as every page of the layout does.
+	TitleClass = "[[data-bridge-platform]_&]:hidden"
 	// A link has what gsxui's stylesheet gives one in a paragraph, wherever it is: in a list, in a table.
 	LinkClass    = "font-medium underline decoration-foreground/30 hover:decoration-foreground"
 	FigureClass  = "flex flex-col gap-1"
@@ -40,7 +43,7 @@ const (
 )
 
 // Classes are every class above, for the test that holds the docs screen to them.
-var Classes = []string{ListClass, OrderedClass, HeadingClass, LinkClass, FigureClass, CaptionClass}
+var Classes = []string{ListClass, OrderedClass, HeadingClass, TitleClass, LinkClass, FigureClass, CaptionClass}
 
 // A page is its sections, and a section its parts: a run of HTML, or a table.
 type section struct {

@@ -63,8 +63,12 @@ How the repo works: the docs, which are `site/docs/*.md`, served by `site/` at h
   its heading (`heading`, `about`), `Panel`, `Rows` and `Row`, `None`, `Once`, `Tabs`, and the page an error is.
   Before writing a `ui.Card` with its header, a `<li>` with classes or an `<h1>` in a page or a screen, use the
   part; when a part is missing, add it there and use it everywhere. What is in a header twice (in it, and under its
-  menu on a narrow window) has no id. A test opens every page at a phone's, a tablet's and a desk's width and
-  fails one that is wider than its window (`apptest`'s `Fits`).
+  menu on a narrow window) has no id. In the app's own phone app (Hotwire Native, `data-bridge-platform`) the
+  native side has the title, Back, the tabs and how a screen is shown, and the same parts lay the page out as a
+  phone's own screens are (no header, footer or heading, sections with no card, grouped lists, the phone's text
+  size). Decide which side does a thing before writing it; what is wrong there is fixed in a part, never in a
+  page. A test opens every page at a phone's, a tablet's and a desk's width and fails one that is wider than its
+  window (`apptest`'s `Fits`).
 - **What every app needs is a screen** (`app/screens`: the docs' pages, the theme switch, the language list and
   offer): a gsx template of gsxui components that `charter add screen:<name>` copies into an
   app, as gsxui copies a component, so it is built from the app's own components and theme. Change a screen in

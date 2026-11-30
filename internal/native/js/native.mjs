@@ -14,6 +14,16 @@ if (/Hotwire Native (iOS|Android);/.test(navigator.userAgent) && !window.Turbo) 
   const restorationIdentifier = Math.random().toString(36).slice(2);
   const absolute = (u) => new URL(u, location.href);
 
+  // The app's bar shows a page's title as the page is in place (document.title): there, what the page is, its
+  // heading, which the page then leaves out. The title search engines read is the browser's. htmx sets the title
+  // a page came with just after it puts the page in place (ctx.title), so it is given the heading too.
+  const titled = (ctx) => {
+    const heading = document.querySelector("h1")?.textContent.trim();
+    if (!heading) return;
+    document.title = heading;
+    if (ctx) ctx.title = heading;
+  };
+
   const fail = (visit, status) => {
     adapter.visitRequestFailedWithStatusCode(visit, status);
     adapter.visitRequestFinished(visit);
@@ -77,6 +87,7 @@ if (/Hotwire Native (iOS|Android);/.test(navigator.userAgent) && !window.Turbo) 
     const visit = e.detail.ctx.native;
     if (!visit || visit !== rendering) return;
     rendering = null;
+    titled(e.detail.ctx);
     adapter.visitRendered(visit);
     adapter.visitCompleted(visit);
   });
@@ -120,6 +131,7 @@ if (/Hotwire Native (iOS|Android);/.test(navigator.userAgent) && !window.Turbo) 
     },
     session: { clearCache() {}, view: { cacheSnapshot() {} } },
   };
+  titled();
   // Hotwire Native's script waits for this when it came before Turbo did.
   document.dispatchEvent(new Event("turbo:load"));
 }

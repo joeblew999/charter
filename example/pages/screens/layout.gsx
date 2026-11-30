@@ -162,7 +162,7 @@ component Layout(mode LayoutMode, title string, description string, heading stri
 							} }
 							<LayoutTools tools={tools}/>
 						</header>
-						<div class="mx-auto flex w-full max-w-6xl min-w-0 gap-10 px-4 py-8 md:px-8">
+						<div class="mx-auto flex w-full max-w-6xl min-w-0 gap-10 px-4 py-8 md:px-8 [[data-bridge-platform]_&]:py-4">
 							<main data-layout-main class="min-w-0 flex-1">
 								{ if contents != nil {
 									// The page's sections where there is no side for them: they come down from the top,
@@ -242,13 +242,21 @@ component Layout(mode LayoutMode, title string, description string, heading stri
 					</div>
 				</header>
 				<div class={ "flex", containerClass, "lg:min-h-0 lg:flex-1": mode == LayoutWorkspace }>
-					<main data-layout-main class={ mainClass }>
+					<main data-layout-main class={ mainClass, "[[data-bridge-platform]_&]:py-4" }>
 						{ if tabs != nil {
 							{ tabs }
 						} }
 						{ if heading != "" {
-							<div class="flex flex-col gap-1">
-								<h1 id="heading" class="text-2xl font-semibold tracking-tight" dir="auto">{ heading }</h1>
+							// In the app's own phone app its bar is the page's title (charter/native gives it the heading),
+							// so the page leaves the heading out there, and keeps the line about it.
+							<div class={ "flex flex-col gap-1", "[[data-bridge-platform]_&]:hidden": about == "" }>
+								<h1
+									id="heading"
+									class="text-2xl font-semibold tracking-tight [[data-bridge-platform]_&]:hidden"
+									dir="auto"
+								>
+									{ heading }
+								</h1>
 								{ if about != "" {
 									<p id="about" class="text-muted-foreground">{ about }</p>
 								} }
@@ -291,8 +299,15 @@ component LetterNote(children gsx.Node, attrs gsx.Attrs) {
 
 // Panel is one thing on a page: gsxui's Card, with what it is (a heading of the second level) and a line about
 // it, and its parts one under the other. Extra attributes are the card's (an id, for a part that changes by itself).
+// In the app's own phone app a panel is a section of the screen, as a phone's own screens have them: its heading
+// and its parts on the page, with no card around them, and its lists grouped (Rows). In every style of gsxui a
+// card's edge is its ring and its room is --card-spacing, so those are what goes; nothing in it is cut off there,
+// a field's focus ring at its side included.
 component Panel(title string, about string, children gsx.Node, attrs gsx.Attrs) {
-	<ui.Card { attrs... }>
+	<ui.Card
+		class="[[data-bridge-platform]_&]:gap-3 [[data-bridge-platform]_&]:overflow-visible [[data-bridge-platform]_&]:rounded-none [[data-bridge-platform]_&]:bg-transparent [[data-bridge-platform]_&]:shadow-none [[data-bridge-platform]_&]:ring-0 [[data-bridge-platform]_&]:[--card-spacing:0px]"
+		{ attrs... }
+	>
 		{ if title != "" || about != "" {
 			<ui.CardHeader>
 				{ if title != "" {
@@ -312,15 +327,22 @@ component Panel(title string, about string, children gsx.Node, attrs gsx.Attrs) 
 }
 
 // Rows is a list, and Row a line of it: what it is, then what it is now or what is done with it. Extra attributes
-// are the element's own (an id, a target).
+// are the element's own (an id, a target). In the app's own phone app a list is one group, as a phone's own lists
+// are: its lines in one box, a line between each, each as tall as a finger needs.
 component Rows(children gsx.Node, attrs gsx.Attrs) {
-	<ul class="flex flex-col gap-2" { attrs... }>
+	<ul
+		class="flex flex-col gap-2 [[data-bridge-platform]_&]:gap-0 [[data-bridge-platform]_&]:rounded-xl [[data-bridge-platform]_&]:border [[data-bridge-platform]_&]:bg-card [[data-bridge-platform]_&]:empty:border-0"
+		{ attrs... }
+	>
 		{ children }
 	</ul>
 }
 
 component Row(children gsx.Node, attrs gsx.Attrs) {
-	<li class="flex flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-sm" { attrs... }>
+	<li
+		class="flex flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-sm [[data-bridge-platform]_&]:min-h-11 [[data-bridge-platform]_&]:rounded-none [[data-bridge-platform]_&]:border-x-0 [[data-bridge-platform]_&]:border-t-0 [[data-bridge-platform]_&]:px-4 [[data-bridge-platform]_&]:py-3 [[data-bridge-platform]_&]:text-base [[data-bridge-platform]_&]:last:border-b-0"
+		{ attrs... }
+	>
 		{ children }
 	</li>
 }

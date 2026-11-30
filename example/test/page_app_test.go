@@ -18,8 +18,8 @@ func seen(p *apptest.Page, selector string) bool {
 	return p.JS(fmt.Sprintf(`String(!!document.querySelector(%q)?.checkVisibility())`, selector)) == "true"
 }
 
-// In the app's own phone app (Hotwire Native, which says so in its user agent) a page has no header and no footer:
-// the app's own bars take their place. What a reader chooses of the app itself (Around's Settings) is on the page
+// In the app's own phone app (Hotwire Native, which says so in its user agent) a page has no header, no footer and
+// no heading: the app's own bars take their place, and its title is the page's heading. What a reader chooses of the app itself (Around's Settings) is on the page
 // the app's last tab shows, the sign-in page or the account page. In a browser, nothing of that changes.
 func TestInThePhoneAppTheBarsAreTheApps(t *testing.T) {
 	t.Parallel()
@@ -35,12 +35,29 @@ func TestInThePhoneAppTheBarsAreTheApps(t *testing.T) {
 	if seen(app, "[data-layout-header]") || seen(app, "[data-layout-footer]") {
 		t.Error("the page in the app shows the header or the footer under the app's own bars")
 	}
-	// Light or dark is the phone's in the app: a reader's choice kept in the web view (the browser's switch) does not
-	// make the page dark under the app's light bars.
-	app.JS(`(localStorage.setItem("theme", "dark"), "")`)
+	// The app's bar shows the page's title, which is its heading there, so the page leaves the heading out.
+	if seen(app, "h1") {
+		t.Error("the page in the app shows its heading under the app's bar, which has it")
+	}
+	if got, want := app.JS(`document.title`), strings.TrimSpace(app.Text("h1")); got != want {
+		t.Errorf("the page in the app is titled %q for the app's bar, want its heading %q", got, want)
+	}
+	// The docs' front page lists their pages, as a tab of the app opens on it: the list at the side is in the
+	// header's drawer, which the app has not.
+	pagesOfDocs := "[data-layout-in-app] li a"
+	app.Open(at(screens.DocsIndex{}))
+	if !seen(app, pagesOfDocs) {
+		t.Error("the docs' front page in the app lists none of their pages")
+	}
+	// Light or dark is the phone's in the app: a reader's choice kept in the web view (the browser's switch), the
+	// other one from the phone's, does not make the page differ from the app's bars. The phone is the machine the
+	// test runs on, light or dark.
+	phone := app.JS(`matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"`)
+	kept := map[string]string{"dark": "light", "light": "dark"}[phone]
+	app.JS(fmt.Sprintf(`(localStorage.setItem("theme", %q), "")`, kept))
 	app.Open("/")
-	if got := app.Attr("html", "class"); strings.Contains(got, "dark") {
-		t.Errorf("the page in the app is dark on a light phone, from a choice kept in the web view: <html class=%q>", got)
+	if got := app.JS(`document.documentElement.classList.contains("dark") ? "dark" : "light"`); got != phone {
+		t.Errorf("the page in the app is %s on a %s phone, from a choice kept in the web view", got, phone)
 	}
 	// The app drives the pages through Turbo's contract, which charter/native gives htmx's boost.
 	if got := app.JS(`typeof window.Turbo?.registerAdapter`); got != "function" {
@@ -64,6 +81,10 @@ func TestInThePhoneAppTheBarsAreTheApps(t *testing.T) {
 	}
 	if got := web.JS(`typeof window.Turbo`); got != "undefined" {
 		t.Errorf("in a browser the page has window.Turbo (%s): charter/native is for the app only", got)
+	}
+	web.Open(at(screens.DocsIndex{}))
+	if !seen(web, "h1") || seen(web, pagesOfDocs) {
+		t.Error("in a browser the docs' front page has no heading, or lists their pages as the app does")
 	}
 }
 

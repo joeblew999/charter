@@ -79,6 +79,8 @@ A page puts these together and writes none of them out itself. They are in the l
 | `<screens.Tabs tabs={…}>` | the way between the pages a page is one of, the one shown marked | gsxui's `Button` |
 | `screens.Failed` | the page an error is (not there, not allowed, went wrong): a page of the app like any other | the layout |
 
+In the app's own phone app the same parts are laid out as a phone's own screens are: a `Panel` is a section of the screen, its heading and its parts on the page with no card around them, and `Rows` is one group, a line between each of its lines, each as tall as a finger needs.
+
 What moves in the layout is gsxui's own components, as `gsxui add` brings and updates them: its `Sidebar`, which is a drawer on a phone by itself, and its `Sheet` for what else has no room there.
 
 | Mode | For | What it is |
@@ -92,14 +94,15 @@ What moves in the layout is gsxui's own components, as `gsxui add` brings and up
 | What | On a wide window | On a phone | In the app's own phone app |
 |---|---|---|---|
 | The app's name | at the start of the header | the same | not there: the app's bar has the page's title and the way back |
+| The page's `heading` | above the page | the same | in the app's bar, so the page leaves it out and keeps its `about` |
 | `Around.Links` | in the header | in a drawer, from the header's menu button; on a page of docs, at the top of the list of pages | not there: the app's tabs |
 | `Around.Tools` | in the header | in the header | not there |
 | `Around.Footer` | under the page | under the page | not there |
 | `Around.Settings` | not there | not there | on the sign-in page and the account page, which the app's last tab shows |
-| A docs page's `navigation` | in the `Sidebar`, which its button or Cmd-B folds away | the `Sidebar` slides in over the page | the same |
+| A docs page's `navigation` | in the `Sidebar`, which its button or Cmd-B folds away | the `Sidebar` slides in over the page | a list on the docs' front page, which a tab opens on: a page is pushed from it |
 | A docs page's `contents` | at the other side, staying in view | under "On this page" at the top of the page | the same |
 
-The app's own phone app is Hotwire Native around the same pages, and says so in its user agent. A script at the top of every page marks its `<html>` with Hotwire Native's own `data-bridge-platform` (`ios`, `android`) before it paints, and the layout leaves out what the app's own bars take the place of. The browser says it, not the Worker, so a page every reader is given the same is still one page. `Around.Settings` is what a reader chooses of the app itself there (its language, its theme): it is shown with the header's and the footer's own, so nothing in it has an id. Light or dark is the phone's there, and follows it as it changes: the app's own bars are drawn in it. A page shows something only in the app with `<screens.InApp>`. In a test, `page.InApp()` makes the tab the app.
+The app's own phone app is Hotwire Native around the same pages, and says so in its user agent. A script at the top of every page marks its `<html>` with Hotwire Native's own `data-bridge-platform` (`ios`, `android`) before it paints, and the layout leaves out what the app's own bars take the place of. The browser says it, not the Worker, so a page every reader is given the same is still one page. `Around.Settings` is what a reader chooses of the app itself there (its language, its theme): it is shown with the header's and the footer's own, so nothing in it has an id. Light or dark is the phone's there, and follows it as it changes: the app's own bars are drawn in it. So is the size of its text on iOS, the size the reader chose for their phone (Dynamic Type), and every size of a page is in rem, so it all follows. A page shows something only in the app with `<screens.InApp>`. In a test, `page.InApp()` makes the tab the app.
 
 The links are shown in two places, so nothing in them has an id.
 

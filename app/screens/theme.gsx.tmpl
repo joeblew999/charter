@@ -66,18 +66,26 @@ component (p Theme) Page() {
 	</Layout>
 }
 
-// ThemeLink is the way to the theme editor, for a header: beside the theme toggle. Extra attributes fall through
-// to the link.
-component ThemeLink(attrs gsx.Attrs) {
-	<ui.Button
-		variant="ghost"
-		size="icon-sm"
-		href={Theme{} |> url}
-		hx-boost="false"
-		aria-label={locales.ScreensThemePick}
-		title={locales.ScreensThemePick}
-		{ attrs... }
-	>
-		<icon.Palette/>
-	</ui.Button>
+// ThemeLink is the way to the theme editor: in a header, beside the theme toggle, its icon; labelled, its name
+// too, where it is one of the app's settings and has no header around it to say what it is (Around's Settings, in
+// the app's own phone app). Extra attributes fall through to the link.
+component ThemeLink(labelled bool, attrs gsx.Attrs) {
+	{ if labelled {
+		<ui.Button variant="ghost" size="sm" href={Theme{} |> url} hx-boost="false" { attrs... }>
+			<icon.Palette/>
+			{ locales.ScreensThemePick }
+		</ui.Button>
+	} else {
+		<ui.Button
+			variant="ghost"
+			size="icon-sm"
+			href={Theme{} |> url}
+			hx-boost="false"
+			aria-label={locales.ScreensThemePick}
+			title={locales.ScreensThemePick}
+			{ attrs... }
+		>
+			<icon.Palette/>
+		</ui.Button>
+	} }
 }

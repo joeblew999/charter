@@ -80,6 +80,11 @@ component DocsDocument(v DocsView) {
 		contents={<DocsSections v={v}/>}
 		here={<DocsHere v={v}/>}
 	>
+		{ if v.Doc.Slug == "" {
+			<InApp>
+				<DocsPages v={v}/>
+			</InApp>
+		} }
 		// The page: what charter build wrote from docs/*.md, the app's own files. It is marked data-doc, which
 		// gsxui's own stylesheet for its docs styles (web/gsxui-site/site.css), with a section under each heading,
 		// and a table as gsxui's Table.
@@ -205,6 +210,39 @@ component DocsList(v DocsView) {
 	} }
 }
 
+// DocsPages is the docs' other pages, in their groups, on the docs' front page in the app's own phone app (InApp):
+// there the docs' tab opens on it and a page is pushed from this list, as a phone's own app is gone through. The
+// list at the side is in the header's drawer, which the app has not.
+component DocsPages(v DocsView) {
+	<div class="mb-10 flex flex-col gap-6">
+		{ for _, group := range v.Docs.Groups() {
+			{ if docsOthers(group) {
+				<Panel title={group.Name} lang="en" dir="ltr">
+					<Rows>
+						{ for _, other := range group.Pages {
+							{ if other.Slug != "" {
+								<Row>
+									<a href={docsURL(ctx, other)} class="flex-1">{ other.Title }</a>
+								</Row>
+							} }
+						} }
+					</Rows>
+				</Panel>
+			} }
+		} }
+	</div>
+}
+
+// docsOthers is whether a group has a page other than the docs' front page.
+func docsOthers(group app.DocGroup) bool {
+	for _, page := range group.Pages {
+		if page.Slug != "" {
+			return true
+		}
+	}
+	return false
+}
+
 // DocsSections is the sections of the page being read, each a link to it, as a gsxui Sidebar menu. The layout
 // shows it at the side and under a button at the top of the page, so nothing in it has an id.
 component DocsSections(v DocsView) {
@@ -277,4 +315,4 @@ func docsRepo(url string) string {
 // docsClasses are the classes the HTML a page's Markdown became has on a list, a link, a heading and a sample's
 // caption: the ones gsxui's own doc pages give those (charter build writes them, internal/docsgen). They are
 // written here so that Tailwind, which reads the app's templates and not its data, has them.
-const docsClasses = "list-disc list-decimal space-y-2 ps-6 scroll-mt-20 font-medium underline decoration-foreground/30 hover:decoration-foreground flex flex-col gap-1 font-mono text-xs text-muted-foreground"
+const docsClasses = "list-disc list-decimal space-y-2 ps-6 scroll-mt-20 [[data-bridge-platform]_&]:hidden font-medium underline decoration-foreground/30 hover:decoration-foreground flex flex-col gap-1 font-mono text-xs text-muted-foreground"

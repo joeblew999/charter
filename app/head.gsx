@@ -83,11 +83,18 @@ component styled(dev bool) {
 // Native's own attribute, <html data-bridge-platform="ios"> or "android", before it paints: the layout leaves out its
 // header and its footer there, where the app has its own bars, and Hotwire Native's bridge reads it too. The
 // browser says it, not the Worker: a page every reader is given the same stays one page.
+//
+// On iOS the page's text is then the phone's own size for reading (Dynamic Type: 17pt, or what the reader chose in
+// their settings), as the app's own bars and every other app are, where a browser's is 16px: every size of a page
+// is in rem, so it all follows.
 component native() {
 	<script>
 		(function () {
 			var app = /Hotwire Native (iOS|Android);/.exec(navigator.userAgent);
-			if (app) document.documentElement.dataset.bridgePlatform = app[1].toLowerCase();
+			if (!app) return;
+			var root = document.documentElement;
+			root.dataset.bridgePlatform = app[1].toLowerCase();
+			if (app[1] === "iOS") root.style.cssText = "font: -apple-system-body; line-height: 1.5";
 		})();
 	</script>
 }
