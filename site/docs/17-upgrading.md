@@ -10,6 +10,12 @@ What you wrote does not, when a release changes how something is written. This p
 
 charter is before 1.0: a release may change how an app is written, and says so here. This page starts at 0.63; it does not cover what changed before that.
 
+## 0.91
+
+Nothing of yours has to change. `go tool charter check --fix` brings the sign-in screen.
+
+- **The sign-in screens are reached by a link, as any page is** ([a link shows the next page](04-pages.md#a-link-shows-the-next-page-with-no-page-load)): signing in, the account page, people, signing out and leaving keep the document. Their pages had `FullLoad`, which only the theme screen has now: a script that comes with a page runs when htmx puts the page in place.
+
 ## 0.90
 
 An app with the sign-in screen adds one table to `db/schema.sql`; `go tool charter check` names it until it has, and `check --fix` writes the migration.

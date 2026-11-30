@@ -109,9 +109,10 @@ func TestAPageArrivedAtByALinkIsLive(t *testing.T) {
 	page.WaitText(el(pages.Home.List), body)
 }
 
-// What must be a page load is one: another language (<html lang> changes), and the sign-in screen, whose script
-// runs as its document loads.
-func TestWhatMustBeAPageLoadIsOne(t *testing.T) {
+// Signing in is reached as any page is, and keeps the document from the link to the sign-in page to signing out:
+// the page's script runs when htmx puts the page in place, and the header after each step is whoever is asking
+// then.
+func TestSigningInAndOutKeepsTheDocument(t *testing.T) {
 	t.Parallel()
 	page := apptest.Browser(t)
 	page.Open("/")
@@ -119,11 +120,45 @@ func TestWhatMustBeAPageLoadIsOne(t *testing.T) {
 	signIn := at(screens.SignInPage{})
 	follow(page, signIn)
 	arrives(t, page, signIn)
-	if sameDocument(page) {
-		t.Error("a link to the sign-in page kept the document: its script would not have run")
+	if !sameDocument(page) {
+		t.Fatal("the link to the sign-in page loaded a new document")
 	}
+	page.SignUp(signIn, "Kept Document")
+	if !sameDocument(page) {
+		t.Fatal("signing up loaded a new document")
+	}
+	page.Click("#account-link")
+	arrives(t, page, at(screens.AccountPage{}))
+	page.Click("#sign-out")
+	arrives(t, page, "/")
+	page.WaitText("#sign-in-link", "Sign in")
+	if !sameDocument(page) {
+		t.Error("the account page or signing out loaded a new document")
+	}
+}
 
-	// Last: the language chosen is kept, and every link after it is that language's.
+// Leaving, on the account page's own form in its dialog, keeps the document too, and the header is no one's.
+func TestLeavingKeepsTheDocument(t *testing.T) {
+	t.Parallel()
+	page := apptest.Browser(t)
+	page.SignUp(at(screens.SignInPage{}), "Leaves By Its Form")
+	marked(page)
+	page.Click("#account-link")
+	arrives(t, page, at(screens.AccountPage{}))
+	page.Click("#leave [data-gsxui-slot-dialog-trigger]")
+	page.Click("#leave form button[type=submit]")
+	arrives(t, page, "/")
+	page.WaitText("#sign-in-link", "Sign in")
+	if !sameDocument(page) {
+		t.Error("leaving loaded a new document")
+	}
+}
+
+// What must be a page load is one: another language (<html lang> changes).
+func TestWhatMustBeAPageLoadIsOne(t *testing.T) {
+	t.Parallel()
+	page := apptest.Browser(t)
+	// The language chosen is kept, and every link after it is that language's.
 	page.Open("/")
 	marked(page)
 	page.Click(`footer a[hreflang=de]`)

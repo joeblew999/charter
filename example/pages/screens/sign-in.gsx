@@ -63,9 +63,6 @@ type SignInView struct {
 // Noindex keeps the page out of the sitemap and of search engines: it is a door, not something to find.
 func (SignInPage) Noindex() bool { return true }
 
-// FullLoad says a link to this page is a page load: its script runs as the document loads.
-func (SignInPage) FullLoad() bool { return true }
-
 func (SignInPage) Props(r *http.Request, caller api.Caller, auth *api.Auth) (SignInView, error) {
 	v := SignInView{Caller: caller, Return: intl.SafeReturn(r.URL.Query().Get("return")), Mails: app.Mails(r)}
 	if code := r.URL.Query().Get("invite"); code != "" {
@@ -231,13 +228,12 @@ func (InviteAccept) ServeHTTP(w http.ResponseWriter, r *http.Request, auth *api.
 	return app.Redirect{To: to}
 }
 
-// SignOut ends the session and goes to the front page: a plain form's target.
-func (SignOut) ServeHTTP(w http.ResponseWriter, r *http.Request, auth *api.Auth) {
+// SignOut ends the session and goes to the front page.
+func (SignOut) ServeHTTP(w http.ResponseWriter, r *http.Request, auth *api.Auth) error {
 	if err := auth.SignOut(w, r); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return err
 	}
-	http.Redirect(w, r, intl.URL(r.Context(), "/"), http.StatusSeeOther)
+	return app.Redirect{To: intl.URL(r.Context(), "/")}
 }
 
 component (p SignInPage) Page(v SignInView) {
@@ -249,7 +245,7 @@ component (p SignInPage) Page(v SignInView) {
 		heading={signInHeading(ctx, v)}
 		about={signInAbout(ctx, v)}
 	>
-		<Panel hx-boost:inherited="false">
+		<Panel>
 			{ if v.InviteGone {
 				<p id="invite-gone" role="alert" class="text-sm text-destructive">{ locales.ScreensInviteGone }</p>
 			} }
@@ -273,9 +269,11 @@ component (p SignInPage) Page(v SignInView) {
 					<SignOutForm/>
 				</div>
 			} else {
+				// What is in it is the script's (signInScript): htmx does not boost its form, which asks the device.
 				<div
 					id="sign-in"
 					class="flex flex-col gap-4"
+					hx-boost:inherited="false"
 					data-return={v.Return}
 					data-invite={v.Invite}
 					data-accept={InviteAccept{} |> url}
@@ -409,7 +407,8 @@ component signUpForm(variant string) {
 
 // signInScript asks the device, as the two ceremonies have it: what the app says to ask (begin), the browser's own
 // navigator.credentials, and what the device answered sent back (finish). Nothing here decides anything: the
-// Worker checks every answer.
+// Worker checks every answer. It runs where its page arrives, by a page load or by a link: htmx runs a script that
+// comes with the page it puts in place, so the page is reached as any other is.
 component signInScript() {
 	<script>
 		(function () {
@@ -432,8 +431,9 @@ component signInScript() {
 						return fetch(box.dataset.accept, { method: "POST", body: new URLSearchParams({ invite: invite }) });
 					}
 				}).then(function () {
-					// Invited, they land where it says what they are now.
-					location.assign(invite ? box.dataset.account : box.dataset.return || "/");
+					// Invited, they land where it says what they are now: by htmx, as a link would take them there
+					// (what HX-Location does for app.Redirect), so the document stays.
+					htmx.ajax("GET", invite ? box.dataset.account : box.dataset.return || "/", { push: "true" });
 				}).catch(function (e) {
 					// The device holds a passkey of the account already (the browser's InvalidStateError): it says so
 					// in the reader's words, not the browser's.
@@ -520,9 +520,6 @@ type AccountView struct {
 
 // Noindex keeps the page out of the sitemap and of search engines: it is one person's.
 func (AccountPage) Noindex() bool { return true }
-
-// FullLoad says a link to this page is a page load: its script runs as the document loads.
-func (AccountPage) FullLoad() bool { return true }
 
 func (AccountPage) Props(r *http.Request, caller api.Caller, auth *api.Auth) (AccountView, error) {
 	tokens, err := auth.Tokens(r)
@@ -671,7 +668,7 @@ component (p AccountPage) Page(v AccountView) {
 		heading={locales.ScreensAccount |> text}
 		about={locales.ScreensSignedInAs(v.Caller.Name()) |> text}
 	>
-		<Panel hx-boost:inherited="false">
+		<Panel>
 			<div class="flex flex-wrap items-center gap-2">
 				// What they are, and with it what they may do.
 				<ui.Badge id="role" translate="no">{ v.Caller.Role }</ui.Badge>
@@ -691,7 +688,7 @@ component (p AccountPage) Page(v AccountView) {
 		<p.Recovery v={v}/>
 		<p.Tokens v={v}/>
 		// Leaving: asked twice, the second time with what goes, in gsxui's Dialog.
-		<Panel id="leave" about={locales.ScreensAccountLeaveIntro |> text} hx-boost:inherited="false">
+		<Panel id="leave" about={locales.ScreensAccountLeaveIntro |> text}>
 			<ui.Dialog>
 				<div>
 					<ui.Button
@@ -913,9 +910,6 @@ func (People) Needs() []api.Scope { return []api.Scope{api.Admin} }
 // PeoplePage is the page.
 type PeoplePage struct{}
 
-// FullLoad says a link to this page is a page load, as the other pages of this screen are.
-func (PeoplePage) FullLoad() bool { return true }
-
 func (PeoplePage) Noindex() bool { return true }
 
 // PeopleView is what it shows: everyone, and the roles there are.
@@ -990,7 +984,7 @@ component (p PeoplePage) Page(v PeopleView) {
 		about={locales.ScreensPeopleIntro |> text}
 		tabs={peopleTabs()}
 	>
-		<Panel hx-boost:inherited="false">
+		<Panel>
 			<Rows id="people">
 				{ for _, person := range v.People {
 					<p.Person person={person} roles={v.Roles} mine={person.ID == v.Caller.Subject}/>

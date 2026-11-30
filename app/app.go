@@ -546,8 +546,9 @@ func HTML(ctx context.Context) gsx.Attrs {
 // It is how the swap of a boosted page is said, and of nothing else: an element with its own hx-get keeps its own
 // swap.
 //
-// What must be a page load says so: a page whose type has FullLoad() bool (the sign-in screens, whose scripts run
-// as a document loads), and a link with hx-boost="false" (the language list: <html lang> changes).
+// What must be a page load says so: a page whose type has FullLoad() bool (the theme screen, whose script is
+// gsxui's and starts as a document loads), and a link with hx-boost="false" (the language list: <html lang>
+// changes). A script that comes with a page needs neither: htmx runs it when it puts the page in place.
 func Body() gsx.Attrs {
 	return gsx.Attrs{{Key: "hx-boost:inherited", Value: "swap:innerHTML transition:true"}}
 }

@@ -70,10 +70,13 @@ func (p *Page) authenticator() {
 // SignUp makes an account on the app's sign-in screen (charter add screen:sign-in), at its path (with ?invite= and a
 // code, as an invitation's link leads there), under a name, and
 // waits until the tab is signed in: the passkey is made by the tab's virtual authenticator. It is how a test of a
-// page for someone signed in gets there, as a reader would.
+// page for someone signed in gets there, as a reader would. A tab that is on that page already (a link took it
+// there) signs up on the page as it stands; any other opens it.
 func (p *Page) SignUp(signIn, name string) {
 	p.t.Helper()
-	p.Open(signIn)
+	if p.JS(`location.pathname + location.search`) != signIn {
+		p.Open(signIn)
+	}
 	// The page's own path: an invitation's link has its code after it.
 	signIn, _, _ = strings.Cut(signIn, "?")
 	p.Type("#sign-up-name", name)
@@ -259,8 +262,10 @@ func (p *Page) try(expression string) (string, bool) {
 func (p *Page) until(selector string) {
 	p.t.Helper()
 	for start := time.Now(); time.Since(start) < wait; time.Sleep(50 * time.Millisecond) {
-		// There, on a page that has loaded, scripts and all: what a reader does next finds htmx listening.
-		if found, _ := p.try(fmt.Sprintf(`String(!!document.querySelector(%q) && document.readyState === "complete")`, selector)); found == "true" {
+		// There, on a page that has loaded, scripts and all: what a reader does next finds htmx listening. And no
+		// longer changing: while a link's view transition runs, a pointer lands on the picture of the change, not
+		// on the page, so a real click would be lost.
+		if found, _ := p.try(fmt.Sprintf(`String(!!document.querySelector(%q) && document.readyState === "complete" && !document.activeViewTransition)`, selector)); found == "true" {
 			return
 		}
 	}

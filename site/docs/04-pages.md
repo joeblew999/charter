@@ -187,11 +187,13 @@ Those are three lines of the example: a link to a page, a form's target, and one
 
 What is asked for on a press is asked for before the reader has decided, so a `GET` must change nothing. One that does (a link that declines an offer, or chooses a language) is not boosted.
 
+A script that comes with a page is no reason for a page load: htmx runs it when it puts the page in place, so it runs once each time the page arrives, by a link or by a load. The sign-in screens are reached so, and signing in, out and leaving keep the document too. What such a script does itself is not htmx's to do: the element that holds it says `hx-boost:inherited="false"`, or htmx sends its form as well (the sign-in screen's box, whose form asks the device for a passkey).
+
 What stays a page load, and how each says so:
 
 | What | How |
 |---|---|
-| A page whose script runs as its document loads (the sign-in screens, the theme editor) | Its type has `FullLoad() bool`: a link to it from anywhere is a page load, with nothing on the link |
+| A page whose script waits for its document to load, and is not the app's to change (the theme editor: gsxui's) | Its type has `FullLoad() bool`: a link to it from anywhere is a page load, with nothing on the link |
 | A link whose following changes something, or the document itself (another language: `<html lang>` changes) | `hx-boost="false"` on the link, or `hx-boost:inherited="false"` on what holds several (the language list has it) |
 | A link whose answer is no page: a download, JSON, a text file | Nothing: charter sends the reader there as a page load |
 | A link to another site, one with `download`, one to a place on the same page | Nothing: htmx does not boost them |
