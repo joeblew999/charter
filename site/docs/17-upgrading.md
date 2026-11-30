@@ -10,6 +10,14 @@ What you wrote does not, when a release changes how something is written. This p
 
 charter is before 1.0: a release may change how an app is written, and says so here. This page starts at 0.63; it does not cover what changed before that.
 
+## 0.98
+
+An app with an iOS app names its tabs in `main.go` (`app.App`'s `Native.Tabs`: a page, a message and an SF Symbol each), and drops `native/ios/App/Tabs.swift` and `path-configuration.json`: the app now asks the Worker for both, in its language. Take the example's `native/ios/App/SceneDelegate.swift` and `AppDelegate.swift`.
+
+- **The tabs, the languages and how an address is shown are the Worker's** ([the app on phones](18-phone-apps.md#what-the-app-is)), at `/__charter/native/ios.json` in each language: a deploy changes them.
+- **A link into another language switches the whole app**: its tabs are made again in it, and nothing is pushed.
+- **The app keeps the address `run app:ios` gave it**, so a relaunch lands on the same `charter dev`.
+
 ## 0.97
 
 Nothing of yours has to change. An app that wants an iOS app of its own takes the example's `native/ios`, and the line that imports `charter/native` in `web/main.js`, with its alias in `vite.config.ts`.

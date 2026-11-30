@@ -17,17 +17,26 @@ The same pages in an iOS app of the app's own, with [Hotwire Native](https://nat
 
 ## What the app is
 
-`native/ios` is the app's own. It holds XcodeGen's `project.yml`, which says the app's name and Hotwire Native's version, and three Swift files beside it: the app, its window and its tabs.
+`native/ios` is the app's own. It holds XcodeGen's `project.yml`, which says the app's name and Hotwire Native's version, and two Swift files beside it: the app and its window.
 
 No Xcode project is kept. `run app:ios` has XcodeGen write it, and mise pins XcodeGen with the rest.
 
 The app's address is not written there either. `run app:ios` gives it the running `charter dev`'s address, and a build for others has `charter.toml`'s `url`.
 
-| What | Where |
-|---|---|
-| The app's tabs | `native/ios/App/Tabs.swift`: the ways to its pages, and the account |
-| How an address is shown (the theme editor as a modal) | `native/ios/App/path-configuration.json`, Hotwire Native's path configuration |
-| Which apps may use the site's passkeys | `app.App`'s `Native`, in `main.go` ([in the app's own phone apps](14-sign-in.md#in-the-apps-own-phone-apps)) |
+The app asks the Worker for the rest as it starts, in its language: Hotwire Native's path configuration, which charter writes (`/__charter/native/ios.json`, and `/de/__charter/native/ios.json` in German). So the tabs, their names and how the app moves are the Worker's to say, and a deploy changes them with no new build of the app.
+
+| What | Where it is said | What the app gets |
+|---|---|---|
+| The tabs | `app.App`'s `Native.Tabs`, in `main.go`: each a page of the tree, a message and an SF Symbol | each tab's name in the app's language, and its address |
+| The languages | the app's catalogs (`locales/`) | each language's address prefix |
+| How an address is shown | the page tree: a page that must be a page load (`FullLoad`) | a rule that opens it as a modal: the theme editor |
+| Which apps may use the site's passkeys | `app.App`'s `Native`, in `main.go` ([in the app's own phone apps](14-sign-in.md#in-the-apps-own-phone-apps)) | |
+
+```go
+				{Page: pages.Home{}, Name: locales.HomeHeading, Symbol: "note.text"},
+```
+
+A link into another language (the language list, the offer) switches the whole app, as a page load does in a browser. The tabs are made again in that language, and no screen is pushed.
 
 ## How the pages are driven
 
@@ -40,6 +49,10 @@ import "charter/native";
 ```
 
 Inside the app, a page marks itself (`data-bridge-platform`), and the layout leaves out the header and the footer: the app's bars take their place ([screens and themes](13-screens-and-themes.md)).
+
+## Web and phone together
+
+Under `charter dev`, the app opens the same address as your browser, Vite's. A save rebuilds once, and the browser and the app both show the change: the page reloads in each, and in the app the reload is Hotwire Native's own. The app keeps the address `run app:ios` gave it, so opening it again by hand, or a relaunch by iOS, lands on your `charter dev` too. A tab's name changes when the app starts again.
 
 ## Seeing it, as an agent
 
@@ -55,5 +68,4 @@ An agent working on a charter app on a Mac sees the simulator and presses its bu
 ## Not yet
 
 - **Android:** the same, built in a container through Kiri.
-- **The tabs:** written from the layout's links and served by the Worker with the path configuration, in the reader's language.
 - **CI:** a job on macOS that builds the iOS app for everyone.

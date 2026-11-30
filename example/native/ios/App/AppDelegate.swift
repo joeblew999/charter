@@ -4,10 +4,8 @@ import UIKit
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // How each address is shown: a screen pushed, a modal (the theme editor).
-        Hotwire.loadPathConfiguration(from: [
-            .file(Bundle.main.url(forResource: "path-configuration", withExtension: "json")!),
-        ])
+        // The path configuration (the tabs, the languages, how an address is shown) is the Worker's: SceneDelegate
+        // asks for it in the app's language.
         Hotwire.config.backButtonDisplayMode = .minimal
         Hotwire.config.showDoneButtonOnModals = true
         return true

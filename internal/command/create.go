@@ -79,6 +79,10 @@ func Create(args []string) {
 		}
 		text := strings.ReplaceAll(string(b), oldModule, *module)
 		text = strings.ReplaceAll(text, oldName, name)
+		// The example's phone apps are named under its owner's domain (its bundle ID, its Android package): a new
+		// app's are under example.com until it says its own.
+		text = strings.ReplaceAll(text, "net.ubuntusoftware.charter_example", "com.example."+strings.ReplaceAll(name, "-", "_"))
+		text = strings.ReplaceAll(text, "net.ubuntusoftware.", "com.example.")
 		// The template's own address on Cloudflare is its owner's: the new app gets a place to write its own.
 		text = templateURL.ReplaceAllString(text, "https://"+name+".example.workers.dev")
 		if templateHost != "" {

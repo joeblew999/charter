@@ -1,10 +1,14 @@
 package test
 
 import (
+	"encoding/json"
 	"fmt"
+	"slices"
 	"testing"
 
+	"github.com/joeblew999/charter/app"
 	"github.com/joeblew999/charter/app/apptest"
+	"github.com/joeblew999/charter/example/pages"
 	"github.com/joeblew999/charter/example/pages/screens"
 )
 
@@ -52,5 +56,49 @@ func TestInThePhoneAppTheBarsAreTheApps(t *testing.T) {
 	}
 	if got := web.JS(`typeof window.Turbo`); got != "undefined" {
 		t.Errorf("in a browser the page has window.Turbo (%s): charter/native is for the app only", got)
+	}
+}
+
+// The apps ask the Worker for their path configuration as they start, in their language: their tabs (each a page of
+// the tree, named in that language), the app's languages, and how an address is shown (a page that must be a page
+// load opens as a modal).
+func TestTheAppsAskTheWorkerForTheirTabs(t *testing.T) {
+	t.Parallel()
+	type config struct {
+		Settings struct {
+			Tabs      []struct{ Title, URL, Symbol string }
+			Languages []struct{ ID, URL string }
+		}
+		Rules []struct {
+			Patterns   []string
+			Properties map[string]any
+		}
+	}
+	ask := func(path string) config {
+		t.Helper()
+		var c config
+		if err := json.Unmarshal([]byte(apptest.Get(t, path)), &c); err != nil {
+			t.Fatalf("%s: %v", path, err)
+		}
+		return c
+	}
+	en, de := ask(app.NativeConfigPath), ask("/de"+app.NativeConfigPath)
+	if len(en.Settings.Tabs) != 4 || en.Settings.Tabs[0].URL != at(pages.Home{}) || en.Settings.Tabs[3].URL != at(screens.AccountPage{}) {
+		t.Errorf("the tabs in English are %+v", en.Settings.Tabs)
+	}
+	if len(de.Settings.Tabs) != 4 || de.Settings.Tabs[0].URL != "/de"+at(pages.Home{}) || de.Settings.Tabs[0].Title == en.Settings.Tabs[0].Title {
+		t.Errorf("the tabs in German are %+v, in English %+v", de.Settings.Tabs, en.Settings.Tabs)
+	}
+	if len(en.Settings.Languages) < 2 || en.Settings.Languages[0].URL != "/" {
+		t.Errorf("the languages are %+v", en.Settings.Languages)
+	}
+	modal := false
+	for _, r := range en.Rules {
+		if slices.Contains(r.Patterns, at(screens.Theme{})+"$") && r.Properties["context"] == "modal" {
+			modal = true
+		}
+	}
+	if !modal {
+		t.Errorf("the theme editor, a page that must be a page load, is not a modal: %+v", en.Rules)
 	}
 }

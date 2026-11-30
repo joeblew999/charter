@@ -120,14 +120,15 @@ type App struct {
 	// Worker says of them, so that the site's passkeys sign in from them too (native.go). nil: none.
 	Native *Native
 
-	once   sync.Once
-	vite   *vite.Vite
-	err    error
-	pages  []string        // the sitemap: the pages without parameters search engines may index, each a path without a language
-	routes map[string]bool // the tree's pages, by the pattern the mux has them under: whether search engines may index them
-	shared map[string]bool // those of them that are the same for every reader (shared.go)
-	site   intl.Site
-	tree   *structpages.StructPages
+	once      sync.Once
+	vite      *vite.Vite
+	err       error
+	pages     []string        // the sitemap: the pages without parameters search engines may index, each a path without a language
+	fullLoads []string        // the pages that must be a page load (FullLoad), each a path without a language
+	routes    map[string]bool // the tree's pages, by the pattern the mux has them under: whether search engines may index them
+	shared    map[string]bool // those of them that are the same for every reader (shared.go)
+	site      intl.Site
+	tree      *structpages.StructPages
 }
 
 // Seed registers what fills the app's database for a developer: the rows a new checkout starts with (charter run
@@ -363,8 +364,9 @@ func (a *App) Handler() http.Handler {
 		if a.Docs != nil && a.Docs.text(w, r) {
 			return
 		}
-		// Which of the app's own phone apps may use the site's passkeys, as Apple and Google ask.
-		if a.Native != nil && a.Native.serve(w, r) {
+		// Which of the app's own phone apps may use the site's passkeys, as Apple and Google ask; and what the apps
+		// ask as they start: their tabs, their languages, how an address is shown.
+		if a.Native != nil && (a.Native.serve(w, r) || a.nativeConfig(w, r)) {
 			return
 		}
 		v, err := a.assets()
@@ -440,6 +442,9 @@ func (a *App) Options(collect bool) []structpages.Option {
 		if collect {
 			if path, ok := indexed(pn); ok {
 				a.pages = append(a.pages, path)
+			}
+			if isPage && fullLoad(pn) {
+				a.fullLoads = append(a.fullLoads, strings.TrimSuffix(pn.FullRoute(), "{$}"))
 			}
 			if isPage && (pn.Method == "" || pn.Method == http.MethodGet) {
 				// The route as the mux knows it, and whether search engines may index what it serves.

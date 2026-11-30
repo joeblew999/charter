@@ -85,6 +85,14 @@ func main() {
 		Native: &app.Native{
 			IOS:     "ABCDE12345.net.ubuntusoftware.charter-example",
 			Android: app.Android{Package: "net.ubuntusoftware.charter_example", Fingerprints: []string{"00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF"}},
+			// The apps' tabs, which the Worker gives them in the reader's language: the header's links, and the
+			// account, whose page has what a reader chooses of the app.
+			Tabs: []app.Tab{
+				{Page: pages.Home{}, Name: locales.HomeHeading, Symbol: "note.text"},
+				{Page: pages.BuiltIndex{}, Name: locales.BuiltNav, Symbol: "hammer"},
+				{Page: screens.DocsIndex{}, Name: locales.DocsNav, Symbol: "book"},
+				{Page: screens.AccountPage{}, Name: locales.ScreensAccount, Symbol: "person.crop.circle"},
+			},
 		},
 		// The app's own lines on the admin screen's overview: asked when that page is.
 		Facts: []app.Fact{

@@ -3,6 +3,9 @@ package app
 import (
 	"encoding/json"
 	"net/http"
+	"regexp"
+
+	"github.com/joeblew999/charter/intl"
 )
 
 // Native is the app's own apps for phones, which show its pages in a native shell (Hotwire Native): what the
@@ -14,12 +17,30 @@ import (
 //	/.well-known/assetlinks.json              which Android apps may (delegate_permission/common.get_login_creds)
 //
 // Each is answered only when the app it names is said.
+//
+// It is also what the apps ask of the Worker as they start, in the reader's language (/__charter/native/ios.json,
+// /de/__charter/native/ios.json): Hotwire Native's path configuration, whose settings are the app's tabs and its
+// languages, and whose rules say how an address is shown (a page that must be a page load, FullLoad, as a modal).
+// So the tabs, their names and how the app moves are the Worker's to say, and a deploy changes them.
 type Native struct {
 	// IOS is the iOS app as Apple names it: its team ID and its bundle ID, "ABCDE12345.com.example.notes".
 	IOS string
 	// Android is the Android app.
 	Android Android
+	// Tabs are the app's tabs, in order.
+	Tabs []Tab
 }
+
+// Tab is one of the app's tabs: the page it opens (from the tree), its name (a message of the app's catalogs, in the
+// reader's language) and its icon (an SF Symbol's name, which iOS draws).
+type Tab struct {
+	Page   any
+	Name   intl.Msg
+	Symbol string
+}
+
+// NativeConfigPath is where an app asks for its path configuration, after the language's prefix.
+const NativeConfigPath = "/__charter/native/ios.json"
 
 // Android is an Android app as Google names it: its package name, and the SHA-256 fingerprint of each certificate
 // it is signed with, as keytool prints them ("14:6D:E9:…").
@@ -68,4 +89,47 @@ func (n *Native) google() any {
 			"sha256_cert_fingerprints": n.Android.Fingerprints,
 		},
 	}}
+}
+
+// nativeConfig answers the apps' path configuration, in the language its address has; ok is false for any other request.
+func (a *App) nativeConfig(w http.ResponseWriter, r *http.Request) (ok bool) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		return false
+	}
+	var lang *intl.Locale
+	for _, l := range intl.Shipped() {
+		if r.URL.Path == intl.Prefix(l)+NativeConfigPath {
+			lang = l
+		}
+	}
+	if lang == nil || a.tree == nil {
+		return false
+	}
+	ctx := intl.WithRequest(r.Context(), intl.Request{Locale: lang})
+	tabs := []map[string]string{}
+	for _, t := range a.Native.Tabs {
+		path, err := a.tree.URLFor(t.Page)
+		if err != nil {
+			http.Error(w, "app: a tab's page: "+err.Error(), http.StatusInternalServerError)
+			return true
+		}
+		tabs = append(tabs, map[string]string{"title": intl.Translate(ctx, t.Name), "url": intl.Prefix(lang) + path, "symbol": t.Symbol})
+	}
+	languages := []map[string]string{}
+	for _, l := range intl.Shipped() {
+		languages = append(languages, map[string]string{"id": l.ID(), "url": intl.Prefix(l) + "/"})
+	}
+	rules := []map[string]any{{"patterns": []string{".*"}, "properties": map[string]any{"context": "default", "pull_to_refresh_enabled": true}}}
+	for _, path := range a.fullLoads {
+		// A page that must be a page load opens on its own, as a modal: a document of its own, loaded.
+		rules = append(rules, map[string]any{"patterns": []string{regexp.QuoteMeta(path) + "$"}, "properties": map[string]any{"context": "modal", "pull_to_refresh_enabled": false}})
+	}
+	b, err := json.Marshal(map[string]any{"settings": map[string]any{"tabs": tabs, "languages": languages}, "rules": rules})
+	if err != nil {
+		http.Error(w, "app: "+err.Error(), http.StatusInternalServerError)
+		return true
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(b)
+	return true
 }
