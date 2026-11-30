@@ -6,7 +6,7 @@ https://charter-example.ubuntusoftware.net. charter's docs: https://charter.gedw
 `npm install` at the repo's top, then here:
 
 ```sh
-go tool charter dev                              # leave it running → http://localhost:5173
+go tool charter dev                              # leave it running → https://localhost:5173
 go tool charter check && go tool charter test    # before a push
 go tool charter deploy                           # then: go tool charter test --deployed
 ```

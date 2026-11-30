@@ -31,13 +31,6 @@ targets:
             UIWindowSceneSessionRoleApplication:
               - UISceneConfigurationName: Default Configuration
                 UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate
-        # charter dev is http on this machine: localhost, or the app's name under it (with this app beside the web,
-        # for passkeys), which Apple's exception for a local network does not take.
-        NSAppTransportSecurity:
-          NSExceptionDomains:
-            localhost:
-              NSIncludesSubdomains: true
-              NSExceptionAllowsInsecureHTTPLoads: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: net.ubuntusoftware.charter-example

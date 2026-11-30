@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { defineConfig, loadEnv, createLogger } from "vite";
 import tailwindcss from "@tailwindcss/vite";
 import { gsx, devFallback } from "@gsxhq/vite-plugin-gsx";
@@ -57,6 +58,9 @@ export default defineConfig(({ command, mode }) => {
     ],
     server: {
       port: vitePort,
+      // https, as the app is deployed, for the browser and the phone apps alike: charter dev has mkcert make the
+      // certificate, and says where it is.
+      https: env.CHARTER_DEV_CERT ? { cert: readFileSync(env.CHARTER_DEV_CERT), key: readFileSync(env.CHARTER_DEV_KEY) } : undefined,
       // `gsx dev` chooses an available VITE_PORT and matching VITE_DEV_URL before
       // starting Vite. Keep Vite strict so proxy, overlay, and printed URL agree.
       strictPort: true,

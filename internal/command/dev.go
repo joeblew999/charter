@@ -16,6 +16,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strconv"
 	"strings"
 	"syscall"
@@ -94,14 +95,24 @@ func Dev(args []string) {
 	// the terminal tells gsx dev too; a parent ending it), gsx dev is stopped first and then the Worker.
 	cmd := exec.Command("go", append(gsx, args...)...)
 	cmd.Dir, cmd.Stdin, cmd.Stdout, cmd.Stderr = p.Root, os.Stdin, os.Stdout, os.Stderr
-	// With the iOS app beside the web, the address is the app's name under .localhost, for the browser and the app
-	// alike: Apple lets an app use a site's passkeys only for a name with a period in it (ios_passkeys.go). gsx keeps
-	// the host of a VITE_DEV_URL it is given, and chooses its port; one a developer set is theirs.
-	if iosHere(p) && os.Getenv("VITE_DEV_URL") == "" {
-		cmd.Env = append(os.Environ(), "VITE_DEV_URL=http://"+devHost(p))
+	// https, as the app is deployed (devtls.go): Vite serves the pages with mkcert's certificate. The address is
+	// localhost, or with the iOS app beside the web the app's name under it, for the browser and the app alike: Apple
+	// lets an app use a site's passkeys only for a name with a period in it (ios_passkeys.go). gsx keeps the scheme
+	// and host of a VITE_DEV_URL it is given, and chooses its port; one a developer set is theirs.
+	check(viteServesTLS(p))
+	cert, key, tlsErr := devTLS(p)
+	check(tlsErr)
+	host := "localhost"
+	if iosHere(p) {
+		host = devHost(p)
+	}
+	cmd.Env = append(os.Environ(), devCertVar+"="+cert, devKeyVar+"="+key)
+	if os.Getenv("VITE_DEV_URL") == "" {
+		cmd.Env = append(cmd.Env, "VITE_DEV_URL=https://"+host)
 	}
 	check(cmd.Start())
-	// On a Mac, the app's iOS app beside the web, on the same charter dev.
+	// The browser, and on a Mac the app's iOS app beside it, on the same charter dev: a save shows in each.
+	go browserBeside(p)
 	go iosBeside(p)
 	stopped := make(chan os.Signal, 1)
 	signal.Notify(stopped, os.Interrupt, syscall.SIGTERM)
@@ -220,7 +231,8 @@ func devWorker() {
 			// be refused as made somewhere else, a link in a message would lead to the wrong door, and Cloudflare's
 			// browser would draw a page without the styles the front door serves.
 			if door, err := url.Parse(vite); err == nil && door.Host != "" {
-				args = append(args, "--local-upstream", door.Host, "--upstream-protocol", "http")
+				// Over https, which Vite serves (devtls.go): the Worker sees the address as the browser has it.
+				args = append(args, "--local-upstream", door.Host, "--upstream-protocol", door.Scheme)
 			}
 		}
 		pid, err := run.Detached(p.Root, map[string]string{devBuilt: "1", "WRANGLER_SEND_METRICS": "false"}, log, bin, args...)
@@ -362,4 +374,35 @@ func devFailures(p *project.Project) error {
 		return nil
 	}
 	return errors.New(strings.Join(all, "\n\n"))
+}
+
+// browserBeside opens charter dev's address in the developer's browser once its Worker answers, as the iOS app is
+// started beside it (iosBeside): the browser and the phones on one address, each showing a save. Not in CI, and not
+// where a developer said not to (CHARTER_NO_BROWSER, as a test that starts charter dev does).
+func browserBeside(p *project.Project) {
+	if os.Getenv("CI") != "" || os.Getenv("CHARTER_NO_BROWSER") != "" {
+		return
+	}
+	for start := time.Now(); ; time.Sleep(time.Second) {
+		if state, ok := devState(p); ok {
+			if err := openBrowser(state.URL); err != nil {
+				fmt.Printf("charter dev: open %s in a browser (%v)\n", state.URL, err)
+			}
+			return
+		} else if time.Since(start) > 5*time.Minute {
+			return
+		}
+	}
+}
+
+// openBrowser opens address in the system's own browser.
+func openBrowser(address string) error {
+	switch runtime.GOOS {
+	case "darwin":
+		return exec.Command("open", address).Run()
+	case "windows":
+		return exec.Command("rundll32", "url.dll,FileProtocolHandler", address).Run()
+	default:
+		return exec.Command("xdg-open", address).Run()
+	}
 }

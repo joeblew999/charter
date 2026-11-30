@@ -20,9 +20,9 @@ How the repo works: the docs, which are `site/docs/*.md`, served by `site/` at h
   charter into the app's `env/env.built.go` (`internal/envcode`): `env.DB.Open()`, `env.KV.Open()`,
   `env.WRITE_LIMIT.Allow(key)`, `env.APP_NAME.Value()`. Nothing in an app names one as text, and nothing in
   charter takes one as text: `charter check` fails an app that does (its part `bindings`).
-- **mise is all a developer installs.** `mise.toml` pins Go, Node and fnox (`mise.lock` says what each download
-  must be), `go.mod` and `package-lock.json` pin the rest, and Renovate keeps all of them current
-  (`.github/renovate.json5`). CI installs the same with `.github/actions/tools`. `charter check` fails where other
+- **mise is all a developer installs.** `mise.toml` pins Go, Node and fnox, mkcert (`charter dev`'s https) and on a
+  Mac XcodeGen (`mise.lock` says what each download must be), `go.mod` and `package-lock.json` pin the rest, and
+  Renovate keeps all of them current (`.github/renovate.json5`). CI installs the same with `.github/actions/tools`. `charter check` fails where other
   versions run, and raises an app's pins to at least charter's. go.mod's `go` line is the oldest Go an app may use,
   raised by hand. charter brings only Kiri (an app, not a mise tool). No mise tasks: commands are charter's. No
   TypeScript of ours: `vite.config.ts` is gsx's file.
@@ -174,9 +174,11 @@ How the repo works: the docs, which are `site/docs/*.md`, served by `site/` at h
 - **Nothing is deployed to be worked on.** Every binding has wrangler's own on a developer's machine (a queue, the
   browser, mail, which is kept as files), and the app's code is the same there and deployed. What is hard to see
   locally gets a command that shows it (`charter run mail:sent`), never a deploy. A deploy is for what only
-  Cloudflare can say: that a message reaches a mailbox, how a page does from far away. The iOS app signs in with
-  passkeys in the simulator under `charter dev`, with no Apple account (`internal/command/ios_passkeys.go`); only a
-  phone of one's own or the App Store needs a paid Apple team.
+  Cloudflare can say: that a message reaches a mailbox, how a page does from far away. `charter dev` is https, as
+  deployed, with mkcert's certificate (`internal/command/devtls.go`), for the browser it opens, the iOS simulator
+  and Kiri's containers alike, and a save shows in each. The iOS app signs in with passkeys in the simulator under
+  `charter dev`, with no Apple account (`internal/command/ios_passkeys.go`); only a phone of one's own or the App
+  Store needs a paid Apple team.
 - **`charter dev` stays running.** A command is not done until it has been run beside a live `charter dev`
   (`example/test/devloop`).
 - **Checks:** `go test ./...` at the top, then in `example/` and in `site/`: `go tool charter check && go tool charter test`, and

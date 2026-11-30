@@ -2,7 +2,7 @@
 // from a contract with auth, limits, streams, MCP and SDKs, one live feed behind both, and a card for everything
 // Cloudflare gives a Worker.
 //
-//	go tool charter dev       work on it: a save rebuilds and reloads → http://localhost:5173
+//	go tool charter dev       work on it: a save rebuilds and reloads → https://localhost:5173
 //	go tool charter check && go tool charter test
 //	go tool charter deploy    then: go tool charter test --deployed
 package main

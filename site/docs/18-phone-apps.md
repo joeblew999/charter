@@ -58,7 +58,7 @@ Inside the app, a page marks itself (`data-bridge-platform`), and the layout lea
 
 ## Web and phone together
 
-Under `charter dev` on a Mac, the app is there as soon as the web is, with nothing to run: `dev` starts it, on the same address as your browser, Vite's. A save rebuilds once, and the browser and the app both show the change: the page reloads in each, and in the app the reload is Hotwire Native's own. A change to the app's Swift or `project.yml` builds and starts the app again. On Linux and Windows `dev` is the web alone. The app keeps the address `run app:ios` gave it, so opening it again by hand, or a relaunch by iOS, lands on your `charter dev` too. A tab's name changes when the app starts again.
+Under `charter dev` on a Mac, the app is there as soon as the web is, with nothing to run: `dev` opens your browser and starts the app, on the same address, Vite's, over https. A save rebuilds once, and the browser and the app both show the change: the page reloads in each, and in the app the reload is Hotwire Native's own. A change to the app's Swift or `project.yml` builds and starts the app again. On Linux and Windows `dev` is the web alone. The app keeps the address `run app:ios` gave it, so opening it again by hand, or a relaunch by iOS, lands on your `charter dev` too. A tab's name changes when the app starts again.
 
 ## Signing in, in the simulator
 
@@ -66,9 +66,9 @@ Signing in inside the app works under `charter dev`, in the simulator, with noth
 
 | What the phone asks | How it is so |
 |---|---|
-| A domain with a period in it, which `localhost` has not | `charter dev`'s address is the app's name under `localhost` (`http://charter-example.localhost:5173`), for the browser and the app alike |
+| A domain with a period in it, which `localhost` has not | `charter dev`'s address is the app's name under `localhost` (`https://charter-example.localhost:5173`), for the browser and the app alike |
 | The app names the domain | the app is built as Xcode builds one for the simulator, signed to run on this Mac, with that address among its entitlements (`webcredentials`, in developer mode) |
-| The domain names the app | the simulator asks the address itself, on port 443, for Apple's file, which `charter dev` answers from the Worker over https, with a certificate from an authority of charter's own that the simulator is told to trust |
+| The domain names the app | the simulator asks the address itself, on port 443, for Apple's file, which `charter dev` answers from the Worker with its own certificate, mkcert's, whose authority the simulator is told to trust (as it is for the pages, which are https too) |
 | A face | `charter dev` enrolls Face ID in the simulator; show it when it asks (Features, Face ID, Matching Face) |
 
 Kiri's router for `https://*.kiri.local` has port 443 until then: `charter dev` moves it to 8443 with Kiri's own command, and says so. On a Mac without the iOS app, and on Linux and Windows, `charter dev`'s address stays `localhost`.

@@ -60,6 +60,8 @@ go tool charter dev
 
 The loop you work in. It runs the app on the real runtime (workers-go on `wrangler dev`, with the bindings of `wrangler.jsonc`) and stays running; every other command works beside it.
 
+It serves the app over https, as it is deployed: `https://localhost:5173`, or on a Mac with the app's iOS app `https://<app>.localhost:5173` ([the app on phones](18-phone-apps.md#signing-in-in-the-simulator)). The certificate is mkcert's, which mise installs with the rest. The first time on a machine, mkcert has the machine trust it, and on a Mac asks for your password to; Firefox also needs `certutil` (on a Mac, from Homebrew's `nss`). It opens the address in your browser, and on a Mac starts the iOS app beside it, and a save shows in each. A container in Kiri reaches it too, at `host.docker.internal` or `host.kiri.internal`, with mkcert's authority.
+
 Each save runs the generator that owns the file, then the Go compiler:
 
 | You save | What is written for you | What is then checked |

@@ -1,16 +1,8 @@
 package command
 
 import (
-	"crypto/ecdsa"
-	"crypto/elliptic"
-	"crypto/rand"
 	"crypto/tls"
-	"crypto/x509"
-	"crypto/x509/pkix"
-	"encoding/pem"
-	"errors"
 	"fmt"
-	"math/big"
 	"net"
 	"net/http"
 	"net/http/httputil"
@@ -35,8 +27,9 @@ import (
 // period, which localhost has not, so with the iOS app beside the web charter dev's address is the app's name under
 // .localhost (devHost), which is this machine to a browser and to the simulator. In developer mode the simulator
 // asks that address itself, as the app is installed, over https on port 443, with a certificate it trusts: charter
-// answers there (serveAssociation) with a certificate of its own, from an authority of its own that the simulator is
-// told to trust (iosTrust). A phone of one's own, or the App Store, needs a paid Apple team; this does not.
+// dev answers there (serveAssociation) with its own certificate, mkcert's (devtls.go), whose authority the
+// simulator is told to trust (iosTrust). A phone of one's own, or the App Store, needs a paid Apple team; this does
+// not.
 
 // iosHere says charter dev starts the app's iOS app beside the web: on a developer's Mac with Xcode, for an app with
 // one, and not in CI.
@@ -87,16 +80,12 @@ func iosEntitlements(path, address string) error {
 const associationPath = "/.well-known/apple-app-site-association"
 
 // serveAssociation answers Apple's file at https://host on port 443 for as long as charter dev runs, from charter
-// dev's Worker (worker), with a certificate for host from charter's own authority. Only that address is answered.
-// Kiri's router for *.kiri.local holds 443 by default: it is moved to 8443 with Kiri's own command, and that is said.
-func serveAssociation(host, worker string) error {
-	ca, caKey, _, err := devAuthority()
+// dev's Worker (worker), with charter dev's certificate (devtls.go). Only that address is answered. Kiri's router for
+// *.kiri.local holds 443 by default: it is moved to 8443 with Kiri's own command, and that is said.
+func serveAssociation(p *project.Project, host, worker string) error {
+	cert, err := tls.LoadX509KeyPair(filepath.Join(devDir(p), "tls.crt"), filepath.Join(devDir(p), "tls.key"))
 	if err != nil {
-		return err
-	}
-	cert, err := devCertificate(host, ca, caKey)
-	if err != nil {
-		return err
+		return fmt.Errorf("charter dev's certificate: %w", err)
 	}
 	target, err := url.Parse(worker)
 	if err != nil {
@@ -165,115 +154,17 @@ func kiriHasHTTPS443(domains string) bool {
 	return false
 }
 
-// devAuthority is charter's own certificate authority on this machine, made once and kept with the user's caches:
-// the simulator is told to trust it, and it signs charter dev's certificates. Its file is what the simulator is
-// given.
-func devAuthority() (*x509.Certificate, *ecdsa.PrivateKey, string, error) {
-	cache, err := os.UserCacheDir()
-	if err != nil {
-		return nil, nil, "", err
-	}
-	dir := filepath.Join(cache, "charter", "dev-authority")
-	certPath, keyPath := filepath.Join(dir, "authority.crt"), filepath.Join(dir, "authority.key")
-	if c, k, err := readAuthority(certPath, keyPath); err == nil && time.Until(c.NotAfter) > 30*24*time.Hour {
-		return c, k, certPath, nil
-	}
-	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
-	if err != nil {
-		return nil, nil, "", err
-	}
-	template := &x509.Certificate{
-		SerialNumber:          serial(),
-		Subject:               pkix.Name{CommonName: "charter dev", Organization: []string{"charter dev, on this machine"}},
-		NotBefore:             time.Now().Add(-time.Hour),
-		NotAfter:              time.Now().AddDate(10, 0, 0),
-		KeyUsage:              x509.KeyUsageCertSign | x509.KeyUsageCRLSign,
-		BasicConstraintsValid: true,
-		IsCA:                  true,
-		MaxPathLenZero:        true,
-	}
-	der, err := x509.CreateCertificate(rand.Reader, template, template, &key.PublicKey, key)
-	if err != nil {
-		return nil, nil, "", err
-	}
-	keyDER, err := x509.MarshalECPrivateKey(key)
-	if err != nil {
-		return nil, nil, "", err
-	}
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return nil, nil, "", err
-	}
-	if err := os.WriteFile(keyPath, pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: keyDER}), 0o600); err != nil {
-		return nil, nil, "", err
-	}
-	if err := os.WriteFile(certPath, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}), 0o644); err != nil {
-		return nil, nil, "", err
-	}
-	c, err := x509.ParseCertificate(der)
-	return c, key, certPath, err
-}
-
-func readAuthority(certPath, keyPath string) (*x509.Certificate, *ecdsa.PrivateKey, error) {
-	certPEM, err := os.ReadFile(certPath)
-	if err != nil {
-		return nil, nil, err
-	}
-	keyPEM, err := os.ReadFile(keyPath)
-	if err != nil {
-		return nil, nil, err
-	}
-	cb, _ := pem.Decode(certPEM)
-	kb, _ := pem.Decode(keyPEM)
-	if cb == nil || kb == nil {
-		return nil, nil, errors.New("charter's authority is not PEM")
-	}
-	c, err := x509.ParseCertificate(cb.Bytes)
-	if err != nil {
-		return nil, nil, err
-	}
-	k, err := x509.ParseECPrivateKey(kb.Bytes)
-	return c, k, err
-}
-
-// devCertificate is a certificate for host, from charter's authority, as iOS takes one for TLS: a name in it
-// (subjectAltName), for a server, for less than 398 days.
-func devCertificate(host string, ca *x509.Certificate, caKey *ecdsa.PrivateKey) (tls.Certificate, error) {
-	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
-	if err != nil {
-		return tls.Certificate{}, err
-	}
-	template := &x509.Certificate{
-		SerialNumber: serial(),
-		Subject:      pkix.Name{CommonName: host},
-		DNSNames:     []string{host},
-		NotBefore:    time.Now().Add(-time.Hour),
-		NotAfter:     time.Now().AddDate(0, 0, 90),
-		KeyUsage:     x509.KeyUsageDigitalSignature,
-		ExtKeyUsage:  []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
-	}
-	der, err := x509.CreateCertificate(rand.Reader, template, ca, &key.PublicKey, caKey)
-	if err != nil {
-		return tls.Certificate{}, err
-	}
-	return tls.Certificate{Certificate: [][]byte{der, ca.Raw}, PrivateKey: key}, nil
-}
-
-func serial() *big.Int {
-	n, _ := rand.Int(rand.Reader, new(big.Int).Lsh(big.NewInt(1), 120))
-	return n
-}
-
-// iosTrust readies the simulator device for passkeys: it trusts charter's authority, so that it takes charter dev's
-// certificate, and it has Face ID enrolled, without which it makes no passkey ("Simulator requires enrolled
+// iosTrust readies the simulator device for charter dev: it trusts mkcert's authority, so that it takes charter dev's
+// https (the pages, and Apple's file), and for passkeys it has Face ID enrolled, without which it makes no passkey ("Simulator requires enrolled
 // biometrics to use passkeys"): what the Simulator's Features, Face ID, Enrolled does. The face is the developer's to
 // show when it asks (Features, Face ID, Matching Face).
 func iosTrust(device string) error {
-	_, _, path, err := devAuthority()
+	path, err := mkcertAuthority()
 	if err != nil {
 		return err
 	}
 	if b, err := exec.Command("xcrun", "simctl", "keychain", device, "add-root-cert", path).CombinedOutput(); err != nil {
-		return fmt.Errorf("the simulator did not take charter's authority: %v: %s", err, b)
+		return fmt.Errorf("the simulator did not take mkcert's authority: %v: %s", err, b)
 	}
 	const enrolled = "com.apple.BiometricKit.enrollmentChanged"
 	for _, args := range [][]string{{"-s", enrolled, "1"}, {"-p", enrolled}} {

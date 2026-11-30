@@ -259,7 +259,7 @@ So a page test, a browser test and your own screen show the same notes by the sa
 Each seeded person has a token (`ch_seed_ada`, `ch_seed_grace`, `ch_seed_lin`), so you, a test or a coding agent can be the admin, the moderator or the member at once, with no one to sign up first:
 
 ```sh
-curl -H "Authorization: Bearer ch_seed_grace" -X DELETE http://localhost:5173/api/notes/1
+curl -H "Authorization: Bearer ch_seed_grace" -X DELETE https://localhost:5173/api/notes/1
 ```
 
 What keeps this safe:

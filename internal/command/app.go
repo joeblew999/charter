@@ -139,7 +139,7 @@ func iosBeside(p *project.Project) {
 		}
 	}
 	if host := hostOf(address); strings.HasSuffix(host, ".localhost") {
-		if err := serveAssociation(host, worker); err != nil {
+		if err := serveAssociation(p, host, worker); err != nil {
 			fmt.Printf("charter dev: signing in with a passkey in the iOS app will not work: %v\n", err)
 		}
 	}
