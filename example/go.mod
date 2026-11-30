@@ -18,8 +18,8 @@ require (
 	github.com/a-h/templ v0.3.1020 // indirect
 	github.com/alecthomas/chroma/v2 v2.27.0 // indirect
 	github.com/andybalholm/cascadia v1.3.5 // indirect
-	github.com/chromedp/cdproto v0.160.11 // indirect
-	github.com/chromedp/chromedp v0.24.0 // indirect
+	github.com/chromedp/cdproto v0.160.12 // indirect
+	github.com/chromedp/chromedp v0.24.1 // indirect
 	github.com/customerio/go-juicer v0.4.0 // indirect
 	github.com/dlclark/regexp2/v2 v2.2.1 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
@@ -44,7 +44,7 @@ require (
 	github.com/philhofer/fwd v1.2.1 // indirect
 	github.com/pmezard/go-difflib v1.0.0 // indirect
 	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect
-	github.com/tailscale/hujson v0.0.0-20260727124030-b80ff77dac4f // indirect
+	github.com/tailscale/hujson v0.0.0-20261128205455-cb690bbf4833 // indirect
 	github.com/tdewolff/minify/v2 v2.24.13 // indirect
 	github.com/tdewolff/parse/v2 v2.8.13 // indirect
 	github.com/tinylib/msgp v1.6.5 // indirect

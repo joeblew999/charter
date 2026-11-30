@@ -5,8 +5,8 @@ go 1.27.1
 require (
 	github.com/BurntSushi/toml v1.6.0
 	github.com/alecthomas/chroma/v2 v2.27.0
-	github.com/chromedp/cdproto v0.160.11
-	github.com/chromedp/chromedp v0.24.0
+	github.com/chromedp/cdproto v0.160.12
+	github.com/chromedp/chromedp v0.24.1
 	github.com/customerio/go-juicer v0.4.0
 	github.com/danielgtaylor/huma/v2 v2.41.0
 	github.com/go-jose/go-jose/v4 v4.1.9
@@ -15,7 +15,7 @@ require (
 	github.com/gsxhq/vite v0.3.2
 	github.com/jackielii/structpages v0.12.0
 	github.com/syumai/workers-go v0.36.0
-	github.com/tailscale/hujson v0.0.0-20260727124030-b80ff77dac4f
+	github.com/tailscale/hujson v0.0.0-20261128205455-cb690bbf4833
 	github.com/yuin/goldmark v1.8.7
 	golang.org/x/net v0.63.0
 	modernc.org/sqlite v1.63.0
