@@ -122,8 +122,8 @@ func TestDev(t *testing.T) {
 	edit("api/handlers.go", `"Hello from "`, `"Greetings from "`)
 	until("a Go edit", "/api/hello", "Greetings from charter-example")
 
-	edit("pages/home.gsx", `class="flex flex-col gap-2"`, `class="flex flex-col gap-3"`)
-	until("a gsx edit", "/", `class="flex flex-col gap-3"`)
+	edit("pages/home.gsx", `class="flex flex-1 flex-col"`, `class="flex flex-1 flex-col gap-1"`)
+	until("a gsx edit", "/", `class="flex flex-1 flex-col gap-1"`)
 
 	edit("locales/de.toml", `heading = "Notizen"`, `heading = "Pinnwand"`)
 	until("a translation alone", "/de/", ">Pinnwand</h1>")
