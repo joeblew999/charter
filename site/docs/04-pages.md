@@ -129,9 +129,9 @@ One of many (a row, a card) has a key: `id={Home.Item |> key(id)}`, and its own 
 
 `structpages.Within(ctx, Bindings{})` says whether the page being shown is that page or one under it: how the example's header marks its links.
 
-## A fragment opened as a page
+## Every address is a page
 
-A route with `Props` and no `Page` is a fragment: markup for part of a page, such as a dialog's form. Its address opened in a browser would be that markup alone, so charter sends such a request to the page the fragment is part of (structpages' own convention), before its `Props` runs. Only an htmx request for part of a page gets the fragment.
+Every route of the tree is a page or what a page calls. A part of a page has no address of its own: it is a component of its page, asked for at the page's own address with its target, as the list above is (`hx-get={Home{} |> url}`, `hx-target={Home.List |> target}`). An address of its own would be bare markup to whoever opened it in a browser, and a screen of its own to a phone app that shows the pages. A route with `Props` and no `Page` stops the app when it first starts, saying so.
 
 ## What a page calls
 

@@ -40,6 +40,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io/fs"
 	"log"
 	"net"
@@ -459,7 +460,13 @@ func (a *App) Options(collect bool) []structpages.Option {
 				}
 			}
 		}
-		// A fragment's address opened as a document goes to the page it is part of (guard.go).
+		// Every route is a page or what a page calls. A part of a page is a component of that page, asked for at the
+		// page's own address (hx-get={Home{} |> url} hx-target={Home.List |> target}): an address of its own would
+		// be bare markup to whoever opens it, and a screen of its own to a phone app that drives the pages.
+		if !isPage && pn.Props != nil {
+			panic(fmt.Sprintf("app: %s has Props and no Page: a part of a page is a component of its page, asked for at the page's own address with its target", pn.Name))
+		}
+		// How the page was asked for (guard.go).
 		next = guard(next, pn)
 		// What the route needs of its caller, said on its type or on a group above it, is checked before it runs.
 		next = a.allowed(next, pn)

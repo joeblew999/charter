@@ -10,6 +10,12 @@ What you wrote does not, when a release changes how something is written. This p
 
 charter is before 1.0: a release may change how an app is written, and says so here. This page starts at 0.63; it does not cover what changed before that.
 
+## 0.96
+
+An app with a route that has `Props` and no `Page` (a fragment: part of a page with an address of its own) moves it into its page; the app stops at its first start and names the route.
+
+- **Every address is a page** ([every address is a page](04-pages.md#every-address-is-a-page)): a part of a page is a component of its page, asked for at the page's own address with its target (`hx-get={Home{} |> url}`, `hx-target={Home.List |> target}`). charter no longer sends a browser that opens a fragment's address to its page, and a type's `Landing` is not read.
+
 ## 0.95
 
 The time zone and clock dialog is gone: a time is in the reader's own zone and clock, as their browser has them. An app that had it deletes three things, and the compiler and `go tool charter check` name each:

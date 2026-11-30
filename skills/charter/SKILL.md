@@ -22,7 +22,7 @@ changing that part.
 | A region htmx replaces | a component of its page (`component (p Home) Form(…)`), with `id={Home.Form \|> id}` and `hx-target={Home.Form \|> target}` | |
 | One of many that updates by itself (a row) | `id={Home.Item \|> key(id)}`, its control `hx-get={Home{} \|> url}` with `hx-target={Home.Item \|> keytarget(id)}`; `Props` takes a `structpages.RenderTarget`, asks `target.Is(p.Item)`, reads the row from `structpages.KeyOf(target)` and loads that alone | |
 | The link of the page being shown | `structpages.Within(ctx, Page{})` | |
-| Markup for part of a page with its own address (a dialog's form) | a fragment: a type with `Props(…) error` returning `structpages.RenderComponent(…)` and no `Page`. charter sends a browser that opens it to the page it is part of | |
+| Markup for part of a page (a dialog's form, a list that refreshes) | a component of its page, asked for at the page's own address with its target (`hx-get={Home{} \|> url}`, `hx-target={Home.List \|> target}`). No route has `Props` and no `Page`: the app stops at its first start if one does | |
 | What a page calls | a type with `ServeHTTP(w, r, …) error` that returns `structpages.RenderComponent(…)`, or `app.NotFound`, `app.Status`, `app.Redirect{To}`; it never writes an error or a redirect itself | |
 | A link, a form's target, a stream | `{ Page{} \|> url }`, `{ PostNote{} \|> url }`, with parameters `\|> url(map[string]any{"id": id})`: structpages' own `URLFor`, in the reader's language by itself. Never a path as a string | |
 | A type the API serves that is a table's row | embed the row (`type Note struct{ db.NotesRow }`); its examples are the schema's comments (`-- example: 42; doc: …`) | |
