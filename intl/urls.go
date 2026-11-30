@@ -136,20 +136,6 @@ func TimeZone(ctx context.Context) string {
 	return "UTC"
 }
 
-// ChosenTimeZone is the zone the viewer chose, "" when they didn't (the browser's own then): <html data-tz>.
-func ChosenTimeZone(ctx context.Context) string {
-	if r, ok := FromContext(ctx); ok && r.TimeZoneChosen {
-		return r.TimeZone
-	}
-	return ""
-}
-
-// HourCycle is the viewer's chosen clock, "h12" or "h23", "" for the language's own: <html data-hc>.
-func HourCycle(ctx context.Context) string {
-	r, _ := FromContext(ctx)
-	return r.HourCycle
-}
-
 // ValidTimeZone reports whether id looks like an IANA time zone id ("Europe/Berlin", "America/Argentina/Buenos_Aires",
 // "UTC", "Etc/GMT+5"): letters first, then letters, digits, _ + -, at most three /-separated parts. Whether it exists
 // is Intl's to say: the browser ignores a zone its Intl rejects.

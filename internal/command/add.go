@@ -23,7 +23,7 @@ func Add(args []string) {
 		check(errors.New("usage: charter add locale:<id> | ui:<component> | screen:<name> | d1:<binding> | <Go module> | <npm package>"))
 	}
 	p := load()
-	// Flags are for the screens (charter add screen:preferences -overwrite, or -diff).
+	// Flags are for the screens (charter add screen:theme -overwrite, or -diff).
 	var flags []string
 	args = slices.DeleteFunc(args, func(a string) bool {
 		if strings.HasPrefix(a, "-") {

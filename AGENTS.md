@@ -66,7 +66,7 @@ How the repo works: the docs, which are `site/docs/*.md`, served by `site/` at h
   menu on a narrow window) has no id. A test opens every page at a phone's, a tablet's and a desk's width and
   fails one that is wider than its window (`apptest`'s `Fits`).
 - **What every app needs is a screen** (`app/screens`: the docs' pages, the theme switch, the language list and
-  offer, the time zone dialog): a gsx template of gsxui components that `charter add screen:<name>` copies into an
+  offer): a gsx template of gsxui components that `charter add screen:<name>` copies into an
   app, as gsxui copies a component, so it is built from the app's own components and theme. Change a screen in
   `app/screens`, then `go tool charter check --fix` in `example/` and `site/`, which brings their copies up to date.
   Nothing in the library imports gsxui.

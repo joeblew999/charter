@@ -20,7 +20,7 @@ func site(t *testing.T) http.Handler {
 	}
 	return s.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		req, _ := intl.FromContext(r.Context())
-		w.Write([]byte(strings.Join([]string{req.Locale.ID(), req.Path, req.TimeZone, map[bool]string{true: "chosen", false: "guessed"}[req.TimeZoneChosen], req.HourCycle, req.Origin}, " ")))
+		w.Write([]byte(strings.Join([]string{req.Locale.ID(), req.Path, req.TimeZone, req.Origin}, " ")))
 	}))
 }
 
@@ -38,9 +38,9 @@ func do(h http.Handler, path string, cookies ...*http.Cookie) *httptest.Response
 func TestSite(t *testing.T) {
 	h := site(t)
 	for path, want := range map[string]string{
-		"/about":        "200 en /about Asia/Tokyo guessed  http://example.com",
-		"/de/about?x=1": "200 de /about?x=1 Asia/Tokyo guessed  http://example.com",
-		"/pt-br/":       "200 pt-BR / Asia/Tokyo guessed  http://example.com",
+		"/about":        "200 en /about Asia/Tokyo http://example.com",
+		"/de/about?x=1": "200 de /about?x=1 Asia/Tokyo http://example.com",
+		"/pt-br/":       "200 pt-BR / Asia/Tokyo http://example.com",
 		"/en/about":     "301 /about",
 		"/DE/about?x=1": "301 /de/about?x=1",
 		"/pt-BR/":       "301 /pt-br/",
@@ -49,11 +49,11 @@ func TestSite(t *testing.T) {
 		// A choice on any page: kept (TestChoice), and the page in it at its clean URL.
 		"/about?locale=de&x=1": "302 /de/about?x=1",
 		"/de/about?locale=en":  "302 /about",
-		"/about?locale=xx":     "200 en /about?locale=xx Asia/Tokyo guessed  http://example.com",
-		"/de/api/x?locale=en":  "200 de /api/x?locale=en Asia/Tokyo guessed  http://example.com",
-		"/xx/about":            "200 en /xx/about Asia/Tokyo guessed  http://example.com",
-		"/de/api/thing":        "200 de /api/thing Asia/Tokyo guessed  http://example.com",
-		"/zh-hant/about":       "200 en /zh-hant/about Asia/Tokyo guessed  http://example.com",
+		"/about?locale=xx":     "200 en /about?locale=xx Asia/Tokyo http://example.com",
+		"/de/api/x?locale=en":  "200 de /api/x?locale=en Asia/Tokyo http://example.com",
+		"/xx/about":            "200 en /xx/about Asia/Tokyo http://example.com",
+		"/de/api/thing":        "200 de /api/thing Asia/Tokyo http://example.com",
+		"/zh-hant/about":       "200 en /zh-hant/about Asia/Tokyo http://example.com",
 		// Never a redirect to another host (browsers read // and /\ as one).
 		"/en//evil.example/x": "301 /evil.example/x",
 		"/en/%5Cevil.example": "301 /evil.example",
@@ -94,49 +94,14 @@ func TestSite(t *testing.T) {
 	if w := do(h, "/de/"); w.Header().Get("X-Robots-Tag") != "" {
 		t.Errorf("de is complete, X-Robots-Tag = %q", w.Header().Get("X-Robots-Tag"))
 	}
-
-	// The viewer's choices; bad cookies are ignored.
-	got := do(h, "/de/", &http.Cookie{Name: intl.TimeZoneCookie, Value: "America/Los_Angeles"}, &http.Cookie{Name: intl.HourCycleCookie, Value: "h23"}).Body.String()
-	if got != "de / America/Los_Angeles chosen h23 http://example.com" {
-		t.Errorf("chosen: %q", got)
-	}
-	got = do(h, "/de/", &http.Cookie{Name: intl.TimeZoneCookie, Value: "../etc"}, &http.Cookie{Name: intl.HourCycleCookie, Value: "h99"}).Body.String()
-	if got != "de / Asia/Tokyo guessed  http://example.com" {
-		t.Errorf("bad cookies: %q", got)
-	}
 }
 
-func TestPreferences(t *testing.T) {
-	var s intl.Site
-	post := func(body string) *httptest.ResponseRecorder {
-		r := httptest.NewRequest("POST", "/preferences", strings.NewReader(body))
-		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-		w := httptest.NewRecorder()
-		s.Preferences(w, r)
-		return w
-	}
-	w := post("tz=Asia%2FKolkata&hc=h12&return=%2Fde%2Fformats")
-	got := map[string]string{}
-	for _, c := range w.Result().Cookies() {
-		got[c.Name] = c.Value
-	}
-	if w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/de/formats" || got["tz"] != "Asia/Kolkata" || got["hc"] != "h12" {
-		t.Errorf("POST = %d %s %v", w.Code, w.Header().Get("Location"), got)
-	}
-	for _, c := range post("tz=&hc=").Result().Cookies() {
-		if c.MaxAge >= 0 {
-			t.Errorf("automatic: %s not cleared", c.Name)
-		}
-	}
-	for _, body := range []string{"tz=..%2Fetc", "tz=%3Cscript%3E", "hc=h99"} {
-		if w := post(body); w.Code != http.StatusBadRequest {
-			t.Errorf("POST %s = %d", body, w.Code)
-		}
-	}
-	for ret, want := range map[string]string{"%2F%2Fevil.example%2Fx": "/", "https%3A%2F%2Fevil.example%2Fx%3Fa%3D1": "/x?a=1", "javascript%3Aalert(1)": "/", "": "/", "%2Fabout": "/about",
-		"%2F%09%2Fevil.example": "/", "%2F%5Cevil.example": "/%5Cevil.example", "%2Fsearch%3Fq%3Dhttp%3A%2F%2Fx%2Fy": "/search?q=http://x/y", "%2Fde%2Fformats": "/de/formats"} {
-		if got := post("return=" + ret).Header().Get("Location"); got != want {
-			t.Errorf("return=%s → %q, want %q", ret, got, want)
+// TestSafeReturn: where a form may send a reader back to is a path of this site, never another site's.
+func TestSafeReturn(t *testing.T) {
+	for in, want := range map[string]string{"//evil.example/x": "/", "https://evil.example/x?a=1": "/x?a=1", "javascript:alert(1)": "/", "": "/", "/about": "/about",
+		"/\t/evil.example": "/", "/\\evil.example": "/%5Cevil.example", "/search?q=http://x/y": "/search?q=http://x/y", "/de/formats": "/de/formats"} {
+		if got := intl.SafeReturn(in); got != want {
+			t.Errorf("SafeReturn(%q) = %q, want %q", in, got, want)
 		}
 	}
 }
@@ -186,20 +151,16 @@ func TestUnprefixed(t *testing.T) {
 	}
 }
 
-// TestZoneOrder: the zone the reader chose, else the connection's guess, else
-// UTC; a cookie that isn't a zone is ignored.
+// TestZoneOrder: the connection's guess, else UTC; a guess that isn't a zone is ignored.
 func TestZoneOrder(t *testing.T) {
 	h := site(t)
-	for _, tc := range []struct {
-		cookies []*http.Cookie
-		want    string
-	}{
-		{nil, "Asia/Tokyo guessed"},
-		{[]*http.Cookie{{Name: intl.TimeZoneCookie, Value: "Europe/Berlin"}}, "Europe/Berlin chosen"},
-		{[]*http.Cookie{{Name: intl.TimeZoneCookie, Value: "<script>"}}, "Asia/Tokyo guessed"},
-	} {
-		if got := do(h, "/about", tc.cookies...).Body.String(); !strings.Contains(got, " "+tc.want+" ") {
-			t.Errorf("%v: %q, want the zone %q", tc.cookies, got, tc.want)
+	for zone, want := range map[string]string{"Asia/Tokyo": "Asia/Tokyo", "<script>": "UTC", "": "UTC"} {
+		r := httptest.NewRequest("GET", "/about", nil)
+		r.Header.Set("X-Zone", zone)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if got := w.Body.String(); !strings.Contains(got, " "+want+" ") {
+			t.Errorf("connection zone %q: %q, want the zone %q", zone, got, want)
 		}
 	}
 }

@@ -42,16 +42,6 @@ func TestJSOptions(t *testing.T) {
 	}
 }
 
-// TestClock: the hour-cycle labels, in a language whose own clock is 12-hour, whatever clock the viewer chose.
-func TestClock(t *testing.T) {
-	ctx := intl.WithRequest(context.Background(), intl.Request{Locale: intl.NewLocale("en"), HourCycle: "h23"})
-	for hc, want := range map[string]string{"": "1:05 PM", "h12": "1:05 PM", "h23": "13:05"} {
-		if got := intl.Text(ctx, intl.Clock(hc)); got != want {
-			t.Errorf("Clock(%q) = %q, want %q", hc, got, want)
-		}
-	}
-}
-
 // TestCalendar: a month calendar's words come from Intl, per language; a month inside a date takes the form a date
 // needs (Russian "января", not the caption's "январь").
 func TestCalendar(t *testing.T) {

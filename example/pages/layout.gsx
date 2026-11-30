@@ -43,23 +43,21 @@ component Links() {
 }
 
 // Tools are what the header always has, each a screen of charter's: the admin's pages for whoever may open them,
-// who is signed in, the time zone and clock dialog, the theme editor, and light or dark.
+// who is signed in, the theme editor, and light or dark.
 component Tools() {
 	<screens.AdminLink/>
 	<screens.AccountLink/>
-	<screens.PreferencesDialog/>
 	<screens.ThemeLink/>
 	<screens.ThemeToggle/>
 }
 
-// Footer is under every page: the page in each language the app ships. A full page load: <html lang> changes.
+// Footer is under every page: the page in each language the app ships. A full page load: following one chooses it.
 component Footer() {
 	<screens.LanguageList/>
 }
 
 // Settings is what a reader chooses of the app itself where there is no header and no footer: in the app's own
-// phone app, on the page its last tab shows. The page in each language, the theme editor, light or dark; the time
-// zone and the clock are the phone's there.
+// phone app, on the page its last tab shows. The page in each language, the theme editor, light or dark.
 component Settings() {
 	<screens.LanguageList/>
 	<div class="flex items-center gap-1">

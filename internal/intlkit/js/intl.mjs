@@ -7,8 +7,7 @@
 // an object; an Intl.Locale is its tag). "" when Intl can't. api "Intl" calls Intl's own functions
 // (supportedValuesOf, getCanonicalLocales).
 //
-// prefs are the viewer's { timeZone, hourCycle }: Intl.DateTimeFormat uses them unless opts sets its own
-// ("viewerClock": false in opts keeps the language's own clock, to show what it looks like).
+// prefs are the viewer's { timeZone }: Intl.DateTimeFormat uses it unless opts sets its own.
 //
 // The rest is what Intl doesn't do: message (ICU MessageFormat, which V8 has no Intl.MessageFormat for), parseNumber
 // (Intl formats but doesn't parse), since (which unit "3 minutes ago" is in) and zoneName (a zone's label).
@@ -35,15 +34,12 @@ function result(x) {
 }
 
 function withPrefs(opts, prefs) {
-  const { viewerClock, ...o } = opts;
+  const o = { ...opts };
   if (!o.timeZone && prefs.timeZone && knownZone(prefs.timeZone)) o.timeZone = prefs.timeZone;
-  if (prefs.hourCycle && viewerClock !== false && o.hour12 === undefined && !o.hourCycle && (o.hour || o.timeStyle)) {
-    o.hourCycle = prefs.hourCycle;
-  }
   return o;
 }
 
-// knownZone reports whether this Intl knows time zone id (a cookie can name one that doesn't exist).
+// knownZone reports whether this Intl knows time zone id (one Cloudflare names may be newer than it).
 const zones = new Map();
 function knownZone(id) {
   if (!zones.has(id)) {

@@ -469,10 +469,10 @@ func (a *App) Options(collect bool) []structpages.Option {
 		}
 		return next
 	}
-	// What the screens' routes ask for (the time zone and clock dialog): the site's languages, as it is served.
+	// The site's languages, as it is served: the zone is where the reader connects from, which their browser puts right.
 	a.site.ConnectionTimeZone = func(r *http.Request) string { return CFOf(r).Timezone }
 	a.site.Origin = Origin
-	args := append(slices.Clone(a.Args), a.site)
+	args := slices.Clone(a.Args)
 	if a.Docs != nil {
 		// The docs' pages ask for them by type.
 		args = append(args, a.Docs)

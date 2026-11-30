@@ -154,8 +154,6 @@ ar screens.docs_search 3c1004b71f0f c67f2d87acd9
 ar screens.email f2488fd4ef4a 8a0b55ab8c62
 ar screens.email_confirmed 715b34a9541f 704b3acfaeed
 ar screens.have_account d73a8b181608 0df7c24d74e4
-ar screens.hour_cycle 93ff9273de4b 7989015170ab
-ar screens.hour_cycle_auto de6bb7c954a5 5848f38365b7
 ar screens.invite 9b7639e8de28 da1d2a3340dc
 ar screens.invite_accept 032b1e3fd7a9 45a22adecb40
 ar screens.invite_copied 8d525e5f158b b46c53fdcf20
@@ -167,7 +165,6 @@ ar screens.invite_share 29887a5ff984 ace24891cec1
 ar screens.invited c132eed95992 ed2da3be598c
 ar screens.invited_intro 3e8c0cfd2d92 e66e579c5e06
 ar screens.languages 318655cea4bd 93a9465a5006
-ar screens.loading ba3bbbe10d8b aa5ebc30e485
 ar screens.mail_confirm_button 997d075cc099 c38852eb681b
 ar screens.mail_confirm_subject a9afef7b7b5b b8bf8cb77728
 ar screens.mail_confirm_text 954141b653f4 d3f1f12afa5b
@@ -186,8 +183,6 @@ ar screens.people_intro 5feb6f4e2d85 f9e42efb463b
 ar screens.person_device 198aa7ac67c1 8404288f8840
 ar screens.person_remove e6a3c4a1250a 5ab16c55b159
 ar screens.person_remove_confirm 7295dc08be46 eb0d24a26554
-ar screens.preferences 1490d0caef75 031ba60613fa
-ar screens.preferences_description 09123771ebf4 3e5a7bbd9310
 ar screens.recover a5a826639b00 1bf7b76d08e1
 ar screens.recover_ask 8b0ca4c7afea 5e9fa4555bf1
 ar screens.recover_intro c8cb40f4647c e8601b487991
@@ -200,7 +195,6 @@ ar screens.recovery_pending 8cb9b7bc264b 79a4732fa842
 ar screens.recovery_wait 529cd0a765a2 c85359e9a7fc
 ar screens.remove c3812fc4acb8 3054d6b491cc
 ar screens.role 14736a2eb9f4 de69d94fee12
-ar screens.save 1509f561f241 ddfcaf9d0144
 ar screens.sign_in bfd402b2f6f3 beb869eecc12
 ar screens.sign_in_failed d38eba7d0144 c9ab12ab9600
 ar screens.sign_in_passkey b09700bcd532 87a74a84ef3f
@@ -210,8 +204,6 @@ ar screens.sign_up_intro aeadee6ba7b2 08881eaf6071
 ar screens.signed_in_as 599a82d98089 e46b81447099
 ar screens.theme 19d8d295e681 38e265ee4d4c
 ar screens.theme_pick fb92afc484e9 c7615f1b5cd8
-ar screens.time_zone b9fe1464783e 2d25557e7c23
-ar screens.time_zone_auto 2cc61310db9b cea94ac984e6
 ar screens.token_name 1ad944c4c5dd 9e4e437694cf
 ar screens.token_new 97f90edd337b ce041c120157
 ar screens.token_once 6f57e2cf60f5 82ffd7780e14
@@ -375,8 +367,6 @@ de screens.docs_search 3c1004b71f0f d3d7a21872c3
 de screens.email f2488fd4ef4a c2f9765ad5ce
 de screens.email_confirmed 715b34a9541f ab640486f860
 de screens.have_account d73a8b181608 3a18d0f8f9e8
-de screens.hour_cycle 93ff9273de4b e1ac32556c5e
-de screens.hour_cycle_auto de6bb7c954a5 a8f9e14ad5dc
 de screens.invite 9b7639e8de28 d15caec1cab7
 de screens.invite_accept 032b1e3fd7a9 38b5d0fd4daf
 de screens.invite_copied 8d525e5f158b c2756e0294f8
@@ -388,7 +378,6 @@ de screens.invite_share 29887a5ff984 3050e581f294
 de screens.invited c132eed95992 96ed5a841c57
 de screens.invited_intro 3e8c0cfd2d92 7c4d8441f873
 de screens.languages 318655cea4bd 17d630275f43
-de screens.loading ba3bbbe10d8b 976723893920
 de screens.mail_confirm_button 997d075cc099 9a516f24173f
 de screens.mail_confirm_subject a9afef7b7b5b eb62ccb5a428
 de screens.mail_confirm_text 954141b653f4 203ef3f1ee7c
@@ -407,8 +396,6 @@ de screens.people_intro 5feb6f4e2d85 c7a592d41fd6
 de screens.person_device 198aa7ac67c1 728b41735005
 de screens.person_remove e6a3c4a1250a a906c4fafc65
 de screens.person_remove_confirm 7295dc08be46 450b4fdae4a0
-de screens.preferences 1490d0caef75 9e1bfd75573a
-de screens.preferences_description 09123771ebf4 1049fb0c8ae6
 de screens.recover a5a826639b00 188eb1834ae0
 de screens.recover_ask 8b0ca4c7afea ce173919aa47
 de screens.recover_intro c8cb40f4647c e0a24160e0ae
@@ -421,7 +408,6 @@ de screens.recovery_pending 8cb9b7bc264b 65285d7d4913
 de screens.recovery_wait 529cd0a765a2 f8d80e7391fd
 de screens.remove c3812fc4acb8 3828375a2d45
 de screens.role 14736a2eb9f4 0038a9cf8661
-de screens.save 1509f561f241 f6b2ff39f540
 de screens.sign_in bfd402b2f6f3 a329a32263a4
 de screens.sign_in_failed d38eba7d0144 6632d80bc657
 de screens.sign_in_passkey b09700bcd532 957b9ec91761
@@ -431,8 +417,6 @@ de screens.sign_up_intro aeadee6ba7b2 7fafa3126bd1
 de screens.signed_in_as 599a82d98089 ffeaa9674508
 de screens.theme 19d8d295e681 c2880a59df92
 de screens.theme_pick fb92afc484e9 e5a262900824
-de screens.time_zone b9fe1464783e 00507b23a11b
-de screens.time_zone_auto 2cc61310db9b 8063a5755752
 de screens.token_name 1ad944c4c5dd fc479e9b08d9
 de screens.token_new 97f90edd337b c37e2ff58cd8
 de screens.token_once 6f57e2cf60f5 a38a19e388f9

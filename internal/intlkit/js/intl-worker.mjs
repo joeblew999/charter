@@ -5,7 +5,7 @@ import * as intl from "./intl.mjs";
 import catalogs from "./intl-messages.mjs";
 
 export const goIntl = {
-  intl: (lang, api, opts, method, args, timeZone, hourCycle) => intl.intl(lang, api, opts, method, args, { timeZone, hourCycle }),
+  intl: (lang, api, opts, method, args, timeZone) => intl.intl(lang, api, opts, method, args, { timeZone }),
   since: (lang, ms) => intl.since(lang, ms),
   zoneName: (lang, id) => intl.zoneName(lang, id),
   parseNumber: (lang, text) => intl.parseNumber(lang, text),

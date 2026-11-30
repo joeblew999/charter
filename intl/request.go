@@ -16,11 +16,6 @@ type Request struct {
 
 	// TimeZone is the viewer's IANA time zone ("Europe/Berlin"), "" for unknown: the browser formats dates in it.
 	TimeZone string
-	// TimeZoneChosen is true when TimeZone is the viewer's explicit choice rather than a guess (e.g. from
-	// the connection), so browser code must not replace it with the browser's zone.
-	TimeZoneChosen bool
-	// HourCycle is the viewer's explicit clock, "h12" or "h23"; "" keeps the locale's.
-	HourCycle string
 	// Preferred is the shipped locale the reader wants, on a page view: the one they chose (ChosenLocaleCookie), else
 	// the one their browser asks for first (Accept-Language); nil when neither. Suggested offers the page in it.
 	Preferred *Locale
@@ -35,8 +30,7 @@ type Decision struct {
 	AcceptLanguage string // what the reader's browser asks for
 	LastViewed     string // the locale of the last page they viewed (the locale cookie); "" on a first visit
 	ChosenLanguage string // the locale they chose (the chosen_locale cookie, or this page view), "" for none
-	ZoneFrom       string // where TimeZone came from: "chosen", "connection" or "default" (UTC)
-	ChosenZone     string // the zone the reader chose (the tz cookie), "" for none
+	ZoneFrom       string // where TimeZone came from: "connection" or "default" (UTC)
 	ConnectionZone string // the connection's guess (Cloudflare's, from the IP), "" for none
 }
 

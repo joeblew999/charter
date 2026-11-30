@@ -55,10 +55,10 @@ func (c Call) JSOptions() string {
 	return b.String()
 }
 
-// Intl makes c in the locale's language with the runtime's Intl, dates in timeZone and hourCycle unless c's options
-// set their own. The result is Intl's: a string, or JSON for anything else. ok is false when Intl can't.
-func (l *Locale) Intl(c Call, timeZone, hourCycle string) (s string, ok bool) {
-	s, ok = call("intl", l.id, c.API, c.Opts, c.Method, c.ArgsJSON(), timeZone, hourCycle)
+// Intl makes c in the locale's language with the runtime's Intl, dates in timeZone unless c's options set their own.
+// The result is Intl's: a string, or JSON for anything else. ok is false when Intl can't.
+func (l *Locale) Intl(c Call, timeZone string) (s string, ok bool) {
+	s, ok = call("intl", l.id, c.API, c.Opts, c.Method, c.ArgsJSON(), timeZone)
 	return s, ok && s != ""
 }
 

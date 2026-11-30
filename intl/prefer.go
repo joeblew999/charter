@@ -115,7 +115,7 @@ func maximal(tag string) string {
 	if m, ok := maximals.Load(tag); ok {
 		return m.(string)
 	}
-	m, _ := NewLocale(tag).Intl(Call{API: "Locale", Method: "maximize"}, "", "")
+	m, _ := NewLocale(tag).Intl(Call{API: "Locale", Method: "maximize"}, "")
 	n := 0
 	maximals.Range(func(any, any) bool { n++; return n < 512 })
 	if n < 512 {

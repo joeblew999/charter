@@ -21,7 +21,7 @@ func addLocale(args []string) {
 	}
 	startIntl()
 	for _, id := range args {
-		canon, ok := intl.NewLocale("en").Intl(intl.Call{API: "Intl", Method: "getCanonicalLocales", Args: []string{intl.JSON(id)}}, "", "")
+		canon, ok := intl.NewLocale("en").Intl(intl.Call{API: "Intl", Method: "getCanonicalLocales", Args: []string{intl.JSON(id)}}, "")
 		var ids []string
 		if !ok || json.Unmarshal([]byte(canon), &ids) != nil || len(ids) != 1 {
 			fail(fmt.Errorf("intl: %q is not a BCP 47 locale id", id))

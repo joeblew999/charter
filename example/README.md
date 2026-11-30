@@ -21,7 +21,7 @@ go tool charter deploy                           # then: go tool charter test --
 | `built/` | What the app does with what Cloudflare gives a Worker, one job each, through workers-go's own packages: a file attached to a note (R2), what happened (Queues, a Cron Trigger, D1, followed live through a Durable Object), a notice for everyone (KV), mail, a rate limit and the cache, a request to another site |
 | `locales/` | English, German, Arabic |
 | `docs/` | The app's own docs, as Markdown |
-| `pages/screens/` | charter's screens (`charter add screen:<name>`): the docs' pages, the language list and offer, the time zone dialog, the theme switch |
+| `pages/screens/` | charter's screens (`charter add screen:<name>`): the docs' pages, the language list and offer, the theme switch |
 | `test/` | `page_*_test.go`: the pages in a real browser (a note typed in one tab shows in another; Arabic is right to left; a card per Cloudflare binding). `api_test.go`: the API through `sdk/go`. `test/devloop` works on the app under `charter dev` |
 | `sdk/go/` | The Go client, generated from the contract |
 

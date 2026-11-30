@@ -40,7 +40,7 @@ func (l *Locale) Maximal() string { l.ask(); return l.maximal }
 func (l *Locale) ask() {
 	l.once.Do(func() {
 		get := func(c Call, none string) string {
-			if s, ok := l.Intl(c, "", ""); ok {
+			if s, ok := l.Intl(c, ""); ok {
 				return s
 			}
 			return none

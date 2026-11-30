@@ -19,8 +19,8 @@ import (
 // one their browser asks for (Suggested); following a link from a page of the site in one language to one in another
 // is choosing it, and so is "?locale=<id>" on any page (Decline, the language list's link to the source locale's
 // home page), which redirects to the clean URL. A locale whose catalog is incomplete is served noindex. The viewer's
-// time zone and clock come from the cookies Preferences sets, else the connection's zone. Every response is
-// Cache-Control: private (unless the app's handler says otherwise): it is this reader's.
+// time zone is the connection's, which their browser puts right in the page. Every response is Cache-Control:
+// private (unless the app's handler says otherwise): it is this reader's.
 type Site struct {
 	// IsPage reports whether path (without its locale prefix) is a page people read; only a page view remembers
 	// its locale. nil: every path.
@@ -36,12 +36,10 @@ type Site struct {
 	Origin func(*http.Request) string
 }
 
-// The cookies Site reads and Preferences sets.
+// The cookies Site reads and sets.
 const (
 	LocaleCookie       = "locale"        // the locale of the last page viewed
 	ChosenLocaleCookie = "chosen_locale" // the locale the reader chose: from the language list, the offer, Decline
-	TimeZoneCookie     = "tz"            // the viewer's chosen IANA time zone
-	HourCycleCookie    = "hc"            // the viewer's chosen clock: "h12" or "h23"
 )
 
 // Handler resolves the request's locale from its URL prefix, strips the prefix, and puts Request in the context.
@@ -144,22 +142,13 @@ func (s Site) Handler(next http.Handler) http.Handler {
 			w.Header().Set("X-Robots-Tag", "noindex")
 		}
 		req := Request{Locale: loc, Path: withQuery(path, r.URL.RawQuery), Origin: s.origin(r), TimeZone: "UTC", Preferred: wanted}
-		if c, err := r.Cookie(HourCycleCookie); err == nil && (c.Value == "h12" || c.Value == "h23") {
-			req.HourCycle = c.Value
-		}
-		// The zone: the one the reader chose; else Cloudflare's guess from where they connect (right unless a VPN, a
-		// proxy or travel misleads it), which their browser then puts right in the page (intl-browser.mjs); else UTC.
-		// The browser tells the server nothing: a cookie every reader brings is one a shared cache keeps every
-		// reader's pages apart by.
-		if c, err := r.Cookie(TimeZoneCookie); err == nil && ValidTimeZone(c.Value) {
-			d.ChosenZone = c.Value
-		}
+		// The zone: Cloudflare's guess from where they connect (right unless a VPN, a proxy or travel misleads it),
+		// which their browser then puts right in the page (intl-browser.mjs); else UTC. The browser tells the server
+		// nothing: a cookie every reader brings is one a shared cache keeps every reader's pages apart by.
 		if s.ConnectionTimeZone != nil && ValidTimeZone(s.ConnectionTimeZone(r)) {
 			d.ConnectionZone = s.ConnectionTimeZone(r)
 		}
 		switch {
-		case d.ChosenZone != "":
-			req.TimeZone, req.TimeZoneChosen, d.ZoneFrom = d.ChosenZone, true, "chosen"
 		case d.ConnectionZone != "":
 			req.TimeZone, d.ZoneFrom = d.ConnectionZone, "connection"
 		default:
@@ -175,39 +164,6 @@ func (s Site) Handler(next http.Handler) http.Handler {
 		r2.URL.Path, r2.URL.RawPath = path, ""
 		next.ServeHTTP(w, r2)
 	})
-}
-
-// Preferences answers the preferences form (POST tz, hc, return): it stores the time zone and clock cookies (an
-// empty value clears one, back to automatic) and redirects to the page the form was on, which renders with them.
-func (s Site) Preferences(w http.ResponseWriter, r *http.Request) {
-	tz, hc := r.FormValue("tz"), r.FormValue("hc")
-	if tz != "" && !ValidTimeZone(tz) {
-		http.Error(w, "unknown time zone", http.StatusBadRequest)
-		return
-	}
-	if hc != "" && hc != "h12" && hc != "h23" {
-		http.Error(w, "unknown hour cycle", http.StatusBadRequest)
-		return
-	}
-	for name, value := range map[string]string{TimeZoneCookie: tz, HourCycleCookie: hc} {
-		c := &http.Cookie{Name: name, Value: value, Path: "/", MaxAge: 365 * 24 * 3600, SameSite: http.SameSiteLaxMode, Secure: secure(r)}
-		if value == "" {
-			c.MaxAge = -1
-		}
-		http.SetCookie(w, c)
-	}
-	http.Redirect(w, r, SafeReturn(r.FormValue("return")), http.StatusSeeOther)
-}
-
-// ConnectionZone is the server's guess of the viewer's time zone, "UTC" without one: "Automatic (…)" in a
-// preferences form.
-func (s Site) ConnectionZone(r *http.Request) string {
-	if s.ConnectionTimeZone != nil {
-		if id := s.ConnectionTimeZone(r); ValidTimeZone(id) {
-			return id
-		}
-	}
-	return "UTC"
 }
 
 func (s Site) origin(r *http.Request) string {

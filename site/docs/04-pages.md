@@ -35,9 +35,6 @@ type Pages struct {
 	// What an admin sees of the system (charter's admin screen): the app at a glance, its bindings, its database.
 	admin screens.Admin `route:"/admin Admin"`
 
-	// The time zone and clock dialog's form, and where it is sent.
-	preferences screens.Preferences `route:"/preferences Preferences"`
-
 	// What the pages call: routes, not pages.
 	paper  NotesPDF   `route:"GET /notes/pdf NotesPDF"`
 	send   NotesSend  `route:"POST /notes/send NotesSend"`
@@ -183,7 +180,7 @@ Those are three lines of the example: a link to a page, a form's target, and one
 <body data-layout={string(mode)} class={bodyClass} { app.Body()... }>
 ```
 
-`app.Body()` on the layout's `<body>` is all of it. A link to another page of the app, and a form, then keeps the document: htmx asks for the next page and puts its body in place of this one's (boost). The scripts, the stylesheet and the theme stay; everything in the body is the next page's, as if it had loaded, so nothing a reader opened on one page (a menu, a dialog) is left open over the next. The body's own attributes come with it (its layout), and so do the page's title and `<html>`'s, which are intl's: the page's language and direction, the reader's time zone and clock, so a page that htmx puts in place in another language is in that language. A list that follows a feed opens its stream as it arrives, and Back shows the page that was there. With htmx's preload extension (`web/main.js`: `hx-preload.js`) the request starts when the link is pressed, before the click is done.
+`app.Body()` on the layout's `<body>` is all of it. A link to another page of the app, and a form, then keeps the document: htmx asks for the next page and puts its body in place of this one's (boost). The scripts, the stylesheet and the theme stay; everything in the body is the next page's, as if it had loaded, so nothing a reader opened on one page (a menu, a dialog) is left open over the next. The body's own attributes come with it (its layout), and so do the page's title and `<html>`'s, which are intl's: the page's language and direction, so a page that htmx puts in place in another language is in that language. A list that follows a feed opens its stream as it arrives, and Back shows the page that was there. With htmx's preload extension (`web/main.js`: `hx-preload.js`) the request starts when the link is pressed, before the click is done.
 
 What is asked for on a press is asked for before the reader has decided, so a `GET` must change nothing. One that does (a link that declines an offer, or chooses a language) is not boosted.
 
@@ -233,7 +230,7 @@ Everything else the Worker answers says `private`: the API, a page that is not s
 - **A copy is kept a day**, and for a week after that it is still given at once while the Worker draws a new one behind it.
 - **A shared page shows nothing it read for the request**: no row of a database, no time in the reader's zone, nothing of who asks. The docs, the theme editor and this site's front page are shared; the example's front page reads its database and is not.
 - **It gives no cookie**, so the language of the last page viewed is not remembered from a shared page. A language the reader chose is.
-- **A reader with a cookie is answered by the Worker**, as before there was a cache. charter gives a reader none until they choose something (a style, a language, a time zone), sign in, read a page in another language than the first, or read a page that reads the database (its bookmark, for five minutes). A cookie your own script sets for every reader takes every reader out of the cache.
+- **A reader with a cookie is answered by the Worker**, as before there was a cache. charter gives a reader none until they choose something (a style, a language), sign in, read a page in another language than the first, or read a page that reads the database (its bookmark, for five minutes). A cookie your own script sets for every reader takes every reader out of the cache.
 
 Not checked before the app runs: that a page which says `Shared` really is the same for everyone. `charter test` asks each of charter's own; a test of yours asks yours.
 

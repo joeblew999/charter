@@ -11,7 +11,7 @@ import (
 )
 
 // Render is Value's gsx renderer (gsx.toml [renderers], the gsx Package renderers pattern): the result in the
-// request's language, time zone and clock, in the element Value.Element says, which js/intl-browser.mjs redoes in
+// request's language and time zone, in the element Value.Element says, which js/intl-browser.mjs redoes in
 // the viewer's own zone.
 func Render(ctx context.Context, v Value) gsx.Node {
 	tag, attrs, text := v.Element(ctx)

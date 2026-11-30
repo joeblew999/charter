@@ -145,7 +145,7 @@ func checkAll(c config.Config, warnMissing bool) int {
 	add(pl...)
 	for child, from := range c.Inherit { // inheriting text only makes sense in the same script
 		script := func(id string) string {
-			s, _ := intl.NewLocale(id).Intl(intl.Call{API: "Locale", Method: "maximize"}, "", "")
+			s, _ := intl.NewLocale(id).Intl(intl.Call{API: "Locale", Method: "maximize"}, "")
 			if parts := strings.Split(s, "-"); len(parts) > 1 {
 				return parts[1]
 			}
@@ -156,7 +156,7 @@ func checkAll(c config.Config, warnMissing bool) int {
 		}
 	}
 	for _, id := range c.Locales { // as Intl writes it: fr-CA, zh-Hant
-		canon, ok := intl.NewLocale("en").Intl(intl.Call{API: "Intl", Method: "getCanonicalLocales", Args: []string{intl.JSON(id)}}, "", "")
+		canon, ok := intl.NewLocale("en").Intl(intl.Call{API: "Intl", Method: "getCanonicalLocales", Args: []string{intl.JSON(id)}}, "")
 		if want := `["` + id + `"]`; !ok || canon != want {
 			add(fmt.Sprintf("%s: %q isn't a locale id as Intl writes it (%s)", config.File, id, canon))
 		}

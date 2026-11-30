@@ -8,7 +8,7 @@ import (
 )
 
 // Value is an Intl call written in markup where its result goes: gsx renders it (Render, registered in gsx.toml
-// [renderers]) with the request's language, time zone and clock, inside an element js/intl-browser.mjs redoes in
+// [renderers]) with the request's language and time zone, inside an element js/intl-browser.mjs redoes in
 // the viewer's own zone:
 //
 //	<p>{ Date(note.CreatedAt, Options("dateStyle", "full")) }</p>
@@ -86,21 +86,10 @@ func List(items []string, opts string) Value {
 // Zone is a time zone's name in the language: "Europe/Berlin · Mitteleuropäische Zeit (GMT+2)".
 func Zone(id string) Value { return Value{kind: "zone", tag: "span", fallback: id, zone: id} }
 
-// Clock is 13:05 written in a clock, to label the choices of HourCycle: "h12", "h23", or "" for the language's own,
-// whichever clock the viewer chose. In an <option>: { intl.Attrs(Clock("h12"))... } and { Clock("h12") |> plain }.
-func Clock(hourCycle string) Value {
-	clock := []string{"viewerClock", "false"} // js/intl.mjs: the language's own clock, not the viewer's
-	if hourCycle != "" {
-		clock = []string{"hourCycle", hourCycle}
-	}
-	opts := Options(append([]string{"hour", "numeric", "minute", "2-digit", "timeZone", "UTC"}, clock...)...)
-	return Date(time.Date(2026, 1, 1, 13, 5, 0, 0, time.UTC), opts)
-}
-
 // Textual is a Msg or a Value: what has a text in the request's language.
 type Textual interface{ text(context.Context) string }
 
-// Text is a Value's or a Msg's text in the request's language, time zone and clock, for Go code (in markup, the
+// Text is a Value's or a Msg's text in the request's language and time zone, for Go code (in markup, the
 // text filter). A Value where Intl can't is its fallback.
 func Text(ctx context.Context, x Textual) string { return x.text(ctx) }
 
@@ -118,19 +107,13 @@ func (v Value) text(ctx context.Context) string {
 	case "zone":
 		s, ok = r.Locale.ZoneName(v.zone)
 	default:
-		s, ok = r.Locale.Intl(v.Call, r.TimeZone, r.HourCycle)
+		s, ok = r.Locale.Intl(v.Call, r.TimeZone)
 	}
 	if !ok {
 		return v.fallback
 	}
 	return s
 }
-
-// Slot marks where js/intl-browser.mjs puts a value in an element's data-template: a translated message rendered with
-// Slot as its argument, so the browser's value lands inside the translator's wording:
-//
-//	<option data-intl="browser-zone" data-template={ locales.Automatic(Slot) }>…</option>
-const Slot = "\ue000"
 
 // Plain is a Value as plain text (PlainText, registered in gsx.toml [renderers]): for attributes, which take no
 // markup, and for text the browser leaves alone. A type has one renderer, so this is a second type (the gsx
@@ -140,7 +123,7 @@ type Plain Value
 // Plain is v as plain text.
 func (v Value) Plain() Plain { return Plain(v) }
 
-// PlainText is Plain's gsx renderer: the Intl result in the request's language, time zone and clock.
+// PlainText is Plain's gsx renderer: the Intl result in the request's language and time zone.
 func PlainText(ctx context.Context, p Plain) string { return Value(p).text(ctx) }
 
 // ISO is t for a <time datetime>: UTC RFC 3339, with milliseconds when it has them.

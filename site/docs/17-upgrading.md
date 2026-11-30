@@ -10,6 +10,14 @@ What you wrote does not, when a release changes how something is written. This p
 
 charter is before 1.0: a release may change how an app is written, and says so here. This page starts at 0.63; it does not cover what changed before that.
 
+## 0.95
+
+The time zone and clock dialog is gone: a time is in the reader's own zone and clock, as their browser has them. An app that had it deletes three things, and the compiler and `go tool charter check` name each:
+
+- `pages/screens/preferences.gsx`, the `preferences screens.Preferences` route in the page tree, and `<screens.PreferencesDialog/>` in the header's tools.
+- Its messages under `[screens]` in every catalog (`preferences`, `preferences_description`, `loading`, `time_zone`, `time_zone_auto`, `hour_cycle`, `hour_cycle_auto`, `save`): `check` names each one no file uses.
+- In Go, if you used them: `intl.Site`'s `Preferences`, `TimeZoneCookie`, `HourCycleCookie`, `ChosenTimeZone`, `HourCycle`, `Clock` and `Slot` are gone, and `Locale.Intl` takes a time zone and no clock. `<html>` has no `data-tz` or `data-hc`.
+
 ## 0.94
 
 Nothing has to change; one line gives the app's own phone app what the header and the footer have.
