@@ -3,8 +3,8 @@ module github.com/joeblew999/charter/site
 go 1.27.1
 
 require (
-	github.com/gsxhq/gsx v0.5.0
-	github.com/jackielii/structpages v0.12.0
+	github.com/gsxhq/gsx v0.5.1
+	github.com/jackielii/structpages v0.14.0
 	github.com/jackielii/tailwind-merge-go v0.0.0-20260726184505-8a911ed0cf9a
 	github.com/joeblew999/charter v0.24.0
 )
