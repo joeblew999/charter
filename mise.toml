@@ -5,10 +5,10 @@
 # on purpose. wrangler and Vite are pinned by package-lock.json. An app made by charter create gets these pins as its
 # own (charter create, charter upgrade).
 [tools]
-go = "1.27.4"
-node = "26.13.1"
+go = "latest"
+node = "latest"
 # By its GitHub releases: Renovate knows it by that name.
-"github:jdx/fnox" = "1.50.0"
+"fnox" = "latest"
 # The Xcode project of an app's iOS app, from its native/ios/project.yml (charter run app:ios). Only a Mac builds iOS.
 xcodegen = { version = "2.49.0", os = ["macos"] }
 # charter dev's certificate: https on this machine, as the app is deployed, for the browser and the phone apps alike
