@@ -13,7 +13,7 @@ node = "latest"
 xcodegen = { version = "2.49.0", os = ["macos"] }
 # charter dev's certificate: https on this machine, as the app is deployed, for the browser and the phone apps alike
 # (mkcert's own authority, which mkcert -install has this machine trust, and charter dev a simulator).
-mkcert = "1.4.4"
+mkcert = "latest"
 
 [settings]
 # The systems charter is built and run on: what mise lock writes into mise.lock.
