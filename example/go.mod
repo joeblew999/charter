@@ -4,8 +4,8 @@ go 1.27.1
 
 require (
 	github.com/danielgtaylor/huma/v2 v2.41.0
-	github.com/gsxhq/gsx v0.5.0
-	github.com/jackielii/structpages v0.12.0
+	github.com/gsxhq/gsx v0.5.1
+	github.com/jackielii/structpages v0.14.0
 	github.com/jackielii/tailwind-merge-go v0.0.0-20260726184505-8a911ed0cf9a
 	github.com/joeblew999/charter v0.44.1
 	github.com/joeblew999/charter/example/sdk/go v0.0.0
