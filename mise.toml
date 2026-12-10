@@ -10,7 +10,7 @@ node = "latest"
 # By its GitHub releases: Renovate knows it by that name.
 "fnox" = "latest"
 # The Xcode project of an app's iOS app, from its native/ios/project.yml (charter run app:ios). Only a Mac builds iOS.
-xcodegen = { version = "2.49.0", os = ["macos"] }
+xcodegen = { version = "latest", os = ["macos"] }
 # charter dev's certificate: https on this machine, as the app is deployed, for the browser and the phone apps alike
 # (mkcert's own authority, which mkcert -install has this machine trust, and charter dev a simulator).
 mkcert = "latest"

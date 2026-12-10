@@ -120,7 +120,7 @@ url = "https://nodejs.org/dist/v26.15.0/node-v26.15.0-win-x64.zip"
 [[tools.xcodegen]]
 version = "2.49.0"
 backend = "aqua:yonaskolb/XcodeGen"
-specifiers = ["2.49.0"]
+specifiers = ["latest"]
 
 [tools.xcodegen."platforms.macos-arm64"]
 checksum = "sha256:ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53"
