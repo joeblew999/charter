@@ -4,21 +4,21 @@ go 1.27.1
 
 require (
 	github.com/BurntSushi/toml v1.6.0
-	github.com/alecthomas/chroma/v3 v3.1.0
-	github.com/chromedp/cdproto v0.160.12
-	github.com/chromedp/chromedp v0.24.1
+	github.com/alecthomas/chroma/v3 v3.1.1
+	github.com/chromedp/cdproto v0.161.7
+	github.com/chromedp/chromedp v0.24.8
 	github.com/customerio/go-juicer v0.4.0
 	github.com/danielgtaylor/huma/v2 v2.41.0
 	github.com/go-jose/go-jose/v4 v4.1.9
 	github.com/go-webauthn/webauthn v0.18.2
-	github.com/gsxhq/gsx v0.5.0
+	github.com/gsxhq/gsx v0.5.1
 	github.com/gsxhq/vite v0.3.2
-	github.com/jackielii/structpages v0.12.0
+	github.com/jackielii/structpages v0.14.0
 	github.com/syumai/workers-go v0.36.0
-	github.com/tailscale/hujson v0.0.0-20261128205455-cb690bbf4833
+	github.com/tailscale/hujson v0.0.0-20261208193648-91791f591629
 	github.com/yuin/goldmark v1.8.7
-	golang.org/x/net v0.63.0
-	modernc.org/sqlite v1.63.0
+	golang.org/x/net v0.65.0
+	modernc.org/sqlite v1.64.0
 )
 
 require (
@@ -43,12 +43,12 @@ require (
 	github.com/tdewolff/parse/v2 v2.8.13 // indirect
 	github.com/tinylib/msgp v1.6.5 // indirect
 	github.com/x448/float16 v0.8.4 // indirect
-	golang.org/x/crypto v0.59.0 // indirect
+	golang.org/x/crypto v0.61.0 // indirect
 	golang.org/x/exp/typeparams v0.0.0-20260611194520-c48552f49976 // indirect
 	golang.org/x/mod v0.43.0 // indirect
 	golang.org/x/sync v0.24.0 // indirect
-	golang.org/x/sys v0.50.0 // indirect
-	golang.org/x/term v0.48.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
+	golang.org/x/term v0.49.0 // indirect
 	golang.org/x/tools v0.52.0 // indirect
 	gopkg.in/ini.v1 v1.67.0 // indirect
 	modernc.org/libc v1.80.1 // indirect
